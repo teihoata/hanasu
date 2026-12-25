@@ -1,22 +1,40 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-// Every browser we support reads woff2, so leave the bigger woff copies out of the build.
-const woff2Only: Plugin = {
-  name: 'woff2-only',
+/** Every character the app can show, from its own source. */
+function written(): Set<number> {
+  const src = fileURLToPath(new URL('./src/', import.meta.url));
+  const files = readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((file) => /\.tsx?$/.test(file));
+  return new Set(files.flatMap((file) => Array.from(readFileSync(src + file, 'utf8'), (char) => char.codePointAt(0) ?? 0)));
+}
+
+// The Japanese font comes in about 120 slices a weight. Keep the ones our own words need, few enough
+// to save for offline use; for anything else a learner types, the phone's Japanese font stands in.
+// Every browser we support reads woff2, so leave the bigger woff copies out too.
+const ourFontSlices: Plugin = {
+  name: 'our-font-slices',
   enforce: 'pre',
   transform(code, id) {
     if (!id.includes('@fontsource') || !id.endsWith('.css')) return null;
-    return code.replace(/,\s*url\([^)]+\.woff\)\s*format\('woff'\)/g, '');
+    const used = [...written()];
+    return code.replace(/,\s*url\([^)]+\.woff\)\s*format\('woff'\)/g, '').replace(/@font-face\s*\{[^}]*\}/g, (face) => {
+      const ranges = (/unicode-range:\s*([^;]+);/.exec(face)?.[1] ?? '').split(',').map((range) => {
+        const [from = 0, to = from] = range.trim().slice(2).split('-').map((hex) => parseInt(hex, 16));
+        return [from, to] as const;
+      });
+      return ranges.some(([from, to]) => used.some((char) => char >= from && char <= to)) ? face : '';
+    });
   },
 };
 
 export default defineConfig({
   root: 'src/web',
   plugins: [
-    woff2Only,
+    ourFontSlices,
     react(),
     tailwindcss(),
     VitePWA({
@@ -44,17 +62,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
-        // The Japanese font is cut into about 120 slices a weight. Keep the ones each phone uses;
-        // until then the phone's own Japanese font stands in.
-        runtimeCaching: [
-          {
-            urlPattern: /\.woff2$/,
-            handler: 'CacheFirst',
-            options: { cacheName: 'fonts', expiration: { maxEntries: 300 } },
-          },
-        ],
       },
     }),
   ],

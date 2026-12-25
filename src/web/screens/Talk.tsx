@@ -1,22 +1,28 @@
 import { Icon } from '../components/Icon.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HeardSpeech } from '../../core/ports.js';
+import { catalog } from '../../content/catalog.js';
+import { findChunk } from '../../content/index.js';
 import type { AcceptedResponse, InputMode, LearnerTurn, Scenario, SpeechEvaluation, TurnId, Utterance } from '../../core/types.js';
 import { AnswerPad } from '../components/AnswerPad.js';
-import { Avatar, Backdrop, type Mood } from '../components/Avatar.js';
+import { Avatar, type Mood } from '../components/Avatar.js';
+import { Backdrop } from '../components/Backdrop.js';
+import { Koto } from '../components/Koto.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
-import { Bar, Button, Replay, TopBar, useSay } from '../components/ui.js';
+import { Bar, Button, Doorway, Replay, TopBar, useSay, Wave } from '../components/ui.js';
 import { judge } from '../../core/judge.js';
 import { buildLexicon } from '../../core/normalize.js';
-import { partnerLine } from '../../core/session.js';
+import { rubyToPlain } from '../../core/ruby.js';
+import { answersLeft, partnerLine } from '../../core/session.js';
 import { practise, recordScene } from '../game/progress.js';
 import { chime } from '../game/sound.js';
-import { useGame } from '../game/state.js';
+import { useGame, useJapaneseVoice } from '../game/state.js';
+import { canSpeakJapanese, hush } from '../game/voice.js';
 import { Summary, type Result } from './Summary.js';
 
 type Entry = { key: number } & (
   | { who: 'partner'; line: Utterance }
-  | { who: 'you'; said: string; evaluation: SpeechEvaluation; answer?: AcceptedResponse }
+  | { who: 'you'; evaluation: SpeechEvaluation }
 );
 
 const badge: Record<SpeechEvaluation['outcome'], string> = {
@@ -33,18 +39,25 @@ export function Talk({ scene, title, twistId }: { scene: Scenario; title: string
 }
 
 function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: string; twistId?: string; onAgain: () => void }) {
-  const { settings, update } = useGame();
-  const { say } = useSay();
+  const { settings, update, progress } = useGame();
+  const say = useSay();
+  const voice = useJapaneseVoice();
+  const [stampsBefore] = useState(progress.scenarios[scene.id]?.stamps ?? 0);
   const twist = scene.twists.find((t) => t.id === twistId);
   const turnOf = useCallback((id: TurnId | null) => scene.turns.find((t) => t.id === id), [scene]);
 
+  /** Nobody speaks until the curtain is open. */
+  const [begun, setBegun] = useState(false);
+  const begin = useCallback(() => setBegun(true), []);
   const [turnId, setTurnId] = useState<TurnId | null>(twist?.startTurnId ?? scene.startTurnId);
   const [log, setLog] = useState<Entry[]>([]);
   const [talking, setTalking] = useState(false);
   const [mood, setMood] = useState<Mood>('idle');
   const [hints, setHints] = useState(0);
   /** A judged answer waiting on the learner: carry on, or try again. */
-  const [verdict, setVerdict] = useState<{ next: TurnId | null; evaluation: SpeechEvaluation } | null>(null);
+  const [verdict, setVerdict] = useState<{ next: TurnId | null; evaluation: SpeechEvaluation; note?: string } | null>(null);
+  /** The partner is saying the learner's line for them. */
+  const [helping, setHelping] = useState(false);
   const [done, setDone] = useState<Result | null>(null);
   const tally = useRef<Result>({ title, spoken: 0, right: 0, total: 0, hesitations: [], lines: [] });
   const hintsUsed = useRef(0);
@@ -54,7 +67,14 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
   /** Learner turns already answered, for the bar. */
   const [cleared, setCleared] = useState(0);
   const turnStarted = useRef(0);
-  const bottom = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLElement>(null);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const turn = turnOf(turnId);
 
   const push = useCallback((entry: Entry extends infer E ? (E extends Entry ? Omit<E, 'key'> : never) : never) => {
@@ -62,10 +82,19 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
     setLog((before) => [...before, { ...entry, key } as Entry]);
   }, []);
 
+  const voices = useRef(0);
   const speak = useCallback(
     async (line: Utterance) => {
+      const mine = ++voices.current;
       setTalking(true);
-      if (await say(line)) setTalking(false);
+      if (await canSpeakJapanese()) {
+        if (alive.current) await say(line);
+      } else {
+        // Nothing to hear: time to read it instead.
+        await new Promise((resolve) => setTimeout(resolve, 700 + rubyToPlain(line.jp).length * 70));
+      }
+      // A newer line may be talking by now.
+      if (mine === voices.current) setTalking(false);
     },
     // `say` changes with every render; the line only needs the newest speed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -75,7 +104,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
   // The partner's turns play themselves. Each is shown once, however often React runs this.
   const shown = useRef<TurnId | null>(null);
   useEffect(() => {
-    if (turnId === null) return;
+    if (turnId === null || !begun) return;
     const current = turnOf(turnId);
     if (!current) return;
     if (current.speaker === 'learner') {
@@ -92,7 +121,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
       shown.current = null;
       setTurnId(current.next);
     });
-  }, [turnId, turnOf, push, speak]);
+  }, [turnId, turnOf, push, speak, begun]);
 
   useEffect(() => {
     if (turnId !== null || done) return;
@@ -103,10 +132,28 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
   }, [turnId, done, scene.id, twist?.id, update]);
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    const log = scroller.current;
+    log?.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
   }, [log.length, verdict, hints, turnId]);
 
-  if (done) return <Summary result={done} partner={scene.id} onAgain={onAgain} />;
+  if (done) {
+    const first = scene.twists[0];
+    return (
+      <Summary
+        result={done}
+        partner={scene.id}
+        stampsBefore={stampsBefore}
+        onward={!twist && first ? { label: 'Try the twist', path: `/talk/${scene.id}/${first.id}` } : undefined}
+        onAgain={onAgain}
+      />
+    );
+  }
+
+  /** もう一度: the same question again, simpler. Asking is a skill, so it costs nothing. */
+  const repeat = (line: Utterance) => {
+    push({ who: 'partner', line });
+    void speak(line);
+  };
 
   const answer = (current: LearnerTurn, heard: HeardSpeech, mode: InputMode) => {
     // Later lines win where a kanji reads two ways, so the accepted answers go last.
@@ -116,12 +163,10 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
       ...current.accepts.map((accepted) => accepted.utterance.jp),
     ]);
     const evaluation = judge(current, heard, { lexicon, inputMode: mode, hesitationMs: heard.firstSoundMs });
-    const landed = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';
+    const ok = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';
     // “Say that again, please” works in every scene.
-    if (!landed && simpler && heard.guesses.some((g) => /もう(一|1|いち)(度|ど)|もういっかい|ゆっくり|mou ?ichido/i.test(g.transcript))) {
-      push({ who: 'partner', line: simpler });
-      void speak(simpler);
-      return;
+    if (!ok && simpler && heard.guesses.some((g) => /もう(一|1|いち)(度|ど)|もういっかい|ゆっくり|mou ?ichido/i.test(g.transcript))) {
+      return repeat(simpler);
     }
     if (evaluation.outcome === 'unheard') {
       setMood('puzzled');
@@ -129,9 +174,8 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
       return;
     }
     const match = current.accepts.find((a) => a.id === evaluation.matchedResponseId);
-    const ok = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';
     const spoken = mode === 'speech' || mode === 'self';
-    push({ who: 'you', said: evaluation.transcript, evaluation, answer: match });
+    push({ who: 'you', evaluation });
     setMood(ok ? 'happy' : 'puzzled');
     chime(ok ? 'good' : 'nudge');
 
@@ -155,10 +199,12 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
         practiceMs: Math.min(60_000, Date.now() - turnStarted.current),
       }),
     );
-    setVerdict({ next: match?.next ?? current.rescue.next, evaluation });
+    // `match.next` may be null: that is the end of the scene, not a missing answer.
+    setVerdict({ next: match ? match.next : current.rescue.next, evaluation, note: match?.quality === 'understood' ? match.note : undefined });
   };
 
   const moveOn = (next: TurnId | null) => {
+    hush();
     setCleared((n) => n + 1);
     setVerdict(null);
     setHints(0);
@@ -169,130 +215,154 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
   const learner = turn?.speaker === 'learner' ? turn : null;
   const model = learner && preferred(learner, settings.focus);
   const outcome = verdict?.evaluation.outcome;
-  const goals = scene.turns.filter((t) => t.speaker === 'learner').length;
+  const landed = outcome === 'natural' || outcome === 'understood';
+  const ahead = answersLeft(scene, turnId);
 
-  const rescue = (current: LearnerTurn) => {
+  const rescue = async (current: LearnerTurn) => {
+    const t = tally.current;
     hintsUsed.current++;
-    tally.current.total++;
-    if (model) tally.current.lines.push({ line: model.utterance });
+    // A miss was counted when it was said.
+    if (!verdict) t.total++;
+    if (model && !t.lines.some((l) => l.line === model.utterance)) t.lines.push({ line: model.utterance });
+    setVerdict(null);
+    setHelping(true);
     push({ who: 'partner', line: current.rescue.line });
-    void speak(current.rescue.line);
+    // Let them finish: the next line would talk over this one.
+    await speak(current.rescue.line);
+    if (!alive.current) return;
+    setHelping(false);
     moveOn(current.rescue.next);
   };
 
   return (
     <div className="talk">
-      <div className="sticky top-0 z-10 bg-paper">
+      <Doorway
+        id={scene.id}
+        title={twist ? `${title}, another day` : title}
+        jp={catalog.find((entry) => entry.id === scene.id)?.titleJp}
+        note={twist?.briefing}
+        onOpen={begin}
+      />
+      <div className="talk-stage">
         <TopBar title={twist ? `${title}: the twist` : title} back={`/scene/${scene.id}`}>
           <span className="w-24">
-            <Bar value={cleared / goals} label="Scene progress" />
+            <Bar value={turnId === null ? 1 : cleared / Math.max(1, cleared + ahead)} label="Scene progress" />
           </span>
         </TopBar>
-        <div className="scene-header !h-32">
+        <div className="scene-header">
           <Backdrop id={scene.id} />
-          <div className="relative flex justify-center">
-            <Avatar id={scene.id} mood={talking ? 'talking' : learner && !verdict ? 'listening' : mood} size={124} />
-          </div>
+          <Avatar id={scene.id} mood={talking ? 'talking' : learner && !verdict && !helping ? 'listening' : mood} size={138} />
         </div>
       </div>
 
-      <main className="page-column space-y-4 pt-4">
-        {twist && <p className="rounded-slip bg-matcha p-3 text-sm text-matcha-ink">{twist.briefing}</p>}
-        <ol className="space-y-4" aria-live="polite">
-          {log.map((entry) =>
+      <main ref={scroller} className="talk-log">
+        <ol className="page-column space-y-3 !pb-0" aria-live="polite">
+          {log.map((entry, i) =>
             entry.who === 'partner' ? (
-              <li key={entry.key} className="mr-6">
-                <Heard line={entry.line} />
+              <li key={entry.key} className="mr-8">
+                <Heard line={entry.line} live={talking && i === log.length - 1} />
               </li>
             ) : (
-              <li key={entry.key} className="ml-10">
-                <Said entry={entry} />
+              <li key={entry.key} className="ml-12 flex justify-end">
+                <Said evaluation={entry.evaluation} />
               </li>
             ),
           )}
         </ol>
+      </main>
 
-        {outcome === 'unheard' && (
-          <p role="status" className="rounded-slip border border-thread bg-slip p-3 text-center">
-            I didn’t hear that. No harm done: try again.
+      <section className="turn-dock" data-tone={landed ? 'good' : undefined} aria-label={learner ? 'Your turn' : 'Their turn'}>
+        {!learner || helping ? (
+          <p key="theirs" className="flex min-h-20 items-center justify-center gap-3 font-bold text-ink-soft" role="status">
+            {turnId === null ? (
+              <Japanese text="お{疲|つか}れさま！" className="text-lg text-ai-ink" />
+            ) : (
+              <>
+                <Wave on={talking} bars={7} /> {voice === false ? 'Read what they say' : 'Listen to them'}
+              </>
+            )}
           </p>
-        )}
-
-        {learner && (
-          <section className="space-y-3 border-t-2 border-dashed border-thread pt-4" aria-label="Your turn">
-            <p className="text-center text-xs font-bold tracking-widest text-shu-ink uppercase">Your turn</p>
-            <p className="text-center text-lg font-bold">{learner.intent}</p>
-
-            {learner.hints.slice(0, hints).map((hint, i) => (
-              <p key={i} className="rounded-slip bg-matcha p-3 text-matcha-ink">
-                <Icon name="bulb" />{' '}
-                {hint.kind === 'idea' ? (
-                  hint.text
-                ) : hint.kind === 'first-words' ? (
-                  <Japanese text={hint.jp} className="font-bold" />
-                ) : (
-                  <ChunkHint scene={scene} id={hint.chunkId} />
-                )}
-              </p>
-            ))}
-
-            {verdict && outcome !== 'unheard' ? (
-              <div className="space-y-3">
-                {outcome !== 'natural' && model && (
-                  <div className="rounded-slip border border-thread bg-slip p-4">
-                    <p className="text-sm font-bold text-ai-ink">A local would say</p>
-                    <Japanese text={model.utterance.jp} className="text-lg font-bold leading-loose" />
-                    <Romaji text={model.utterance.jp} romaji={model.utterance.romaji} />
-                    <p className="mb-2 text-sm text-ink-soft">{model.utterance.en}</p>
-                    <Replay line={model.utterance} />
-                  </div>
-                )}
-                {outcome !== 'missed' && <Button onClick={() => moveOn(verdict.next)}>Continue</Button>}
-                {outcome !== 'natural' && (
-                  <Button kind={outcome === 'missed' ? 'main' : 'quiet'} onClick={() => setVerdict(null)}>
-                    Try again
-                  </Button>
-                )}
-                {outcome === 'missed' && (
-                  <Button kind="quiet" onClick={() => rescue(learner)}>
-                    Let them help
-                  </Button>
+        ) : verdict && outcome !== 'unheard' ? (
+          <div key={`verdict-${log.length}`} className="space-y-3">
+            <div className="flex items-center gap-3" role="status">
+              <Koto mood={outcome === 'natural' ? 'cheer' : landed ? 'happy' : 'puzzled'} size={58} className="shrink-0" />
+              <div>
+                <p className="text-xl font-bold">{outcome && badge[outcome]}</p>
+                {verdict.evaluation.feedback.map((f) => (
+                  <p key={f.message}>{f.message}</p>
+                ))}
+                {verdict.note && <p className="text-sm">{verdict.note}</p>}
+                {verdict.evaluation.inputMode === 'self' && <p className="text-sm text-ink-soft">Marked by you, not checked.</p>}
+              </div>
+            </div>
+            {outcome !== 'natural' && model && (
+              <div className="rounded-slip border-2 border-thread bg-paper p-4 text-ink">
+                <p className="text-sm font-bold text-ai-ink">A local would say</p>
+                <Japanese text={model.utterance.jp} className="text-xl leading-loose font-bold" />
+                <Romaji text={model.utterance.jp} romaji={model.utterance.romaji} />
+                <p className="mb-2 text-sm">{model.utterance.en}</p>
+                <Replay line={model.utterance} />
+              </div>
+            )}
+            {outcome !== 'missed' && (
+              <Button autoFocus onClick={() => moveOn(verdict.next)}>
+                Continue
+              </Button>
+            )}
+            {outcome !== 'natural' && (
+              <Button kind={outcome === 'missed' ? 'main' : 'quiet'} onClick={() => setVerdict(null)}>
+                Try again
+              </Button>
+            )}
+            {outcome === 'missed' && (
+              <Button kind="quiet" onClick={() => void rescue(learner)}>
+                Let them help
+              </Button>
+            )}
+          </div>
+        ) : (
+          model && (
+            <div key={learner.id} className="space-y-3">
+              <div className="text-center">
+                <p className="text-xs font-bold tracking-widest text-shu-ink uppercase">Your turn</p>
+                <p className="text-xl leading-snug font-bold text-balance">{learner.intent}</p>
+              </div>
+              {outcome === 'unheard' && (
+                <p role="status" className="text-center text-sm">
+                  I didn’t hear that. No harm done: try again.
+                </p>
+              )}
+              {learner.hints.slice(0, hints).map((hint, i) => (
+                <p key={i} className="pop rounded-slip bg-matcha px-4 py-2 text-matcha-ink">
+                  <Icon name="bulb" />{' '}
+                  {hint.kind === 'idea' ? hint.text : hint.kind === 'first-words' ? <Japanese text={hint.jp} className="font-bold" /> : <ChunkHint id={hint.chunkId} />}
+                </p>
+              ))}
+              <AnswerPad key={`${learner.id}-${log.length}`} model={model.utterance} onAnswer={(heard, mode) => answer(learner, heard, mode)} />
+              <div className="flex flex-wrap justify-center gap-2 border-t border-dashed border-thread pt-3">
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => {
+                    if (hints >= learner.hints.length) return void rescue(learner);
+                    hintsUsed.current++;
+                    chime('hint');
+                    setHints(hints + 1);
+                  }}
+                >
+                  <Icon name="bulb" />
+                  {hints >= learner.hints.length ? 'Let them help' : 'Hint'}
+                </button>
+                {simpler && (
+                  <button type="button" className="chip" onClick={() => repeat(simpler)}>
+                    <Icon name="repeat" /> <span lang="ja">もう一度</span> Again
+                  </button>
                 )}
               </div>
-            ) : (
-              model && (
-                <>
-                  <AnswerPad key={`${learner.id}-${log.length}`} model={model.utterance} onAnswer={(heard, mode) => answer(learner, heard, mode)} />
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <button
-                      type="button"
-                      className="chip"
-                      onClick={() => {
-                        if (hints >= learner.hints.length) return rescue(learner);
-                        hintsUsed.current++;
-                        setHints(hints + 1);
-                      }}
-                    >
-                      <Icon name="bulb" />
-                      {hints >= learner.hints.length ? 'Let them help' : 'Hint'}
-                    </button>
-                    {simpler && (
-                      <button
-                        type="button"
-                        className="chip"
-                        onClick={() => void speak(simpler)}
-                      >
-                        <span lang="ja">もう一度</span> Again
-                      </button>
-                    )}
-                  </div>
-                </>
-              )
-            )}
-          </section>
+            </div>
+          )
         )}
-        <div ref={bottom} />
-      </main>
+      </section>
     </div>
   );
 }
@@ -302,9 +372,9 @@ function preferred(turn: LearnerTurn, focus: 'polite' | 'casual' = 'polite'): Ac
   return turn.accepts.find((a) => a.register === focus && a.quality === 'natural') ?? turn.accepts[0];
 }
 
-function ChunkHint({ scene, id }: { scene: Scenario; id: string }) {
-  const chunk = scene.introduces.find((c) => c.id === id);
-  if (!chunk) return <span>Think of a phrase you learned earlier: {id.replaceAll('-', ' ')}</span>;
+function ChunkHint({ id }: { id: string }) {
+  const chunk = findChunk(id);
+  if (!chunk) return null;
   return (
     <>
       <Japanese text={chunk.frame} className="font-bold" /> · {chunk.meaning}
@@ -313,19 +383,18 @@ function ChunkHint({ scene, id }: { scene: Scenario; id: string }) {
 }
 
 /** Listen first: a line is sound until it is tapped. Then the Japanese, then the English. */
-function Heard({ line }: { line: Utterance }) {
-  const [shown, setShown] = useState(0);
+function Heard({ line, live }: { line: Utterance; live: boolean }) {
+  const voice = useJapaneseVoice();
+  const [taps, setTaps] = useState(0);
   const [playing, setPlaying] = useState(false);
+  // With no voice to listen to, the words are there from the start.
+  const shown = voice === false ? 1 + (taps % 2) : taps % 3;
   return (
     <div className="bubble">
-      <button type="button" className="block min-h-11 w-full text-left" onClick={() => setShown((shown + 1) % 3)}>
+      <button type="button" className="block min-h-11 w-full text-left" onClick={() => setTaps(taps + 1)}>
         {shown === 0 ? (
           <span className="flex items-center gap-3">
-            <span className="wave !h-6" data-on={playing} aria-hidden="true">
-              {Array.from({ length: 9 }, (_, i) => (
-                <i key={i} style={{ animationDelay: `${(i % 4) * 0.12}s`, height: `${8 + ((i * 7) % 16)}px` }} />
-              ))}
-            </span>
+            <Wave on={playing || live} bars={11} />
             <span className="text-sm text-ink-soft">Tap to read</span>
           </span>
         ) : (
@@ -336,40 +405,29 @@ function Heard({ line }: { line: Utterance }) {
           </>
         )}
       </button>
-      <div className="mt-2">
+      <div className="mt-1 empty:hidden">
         <Replay line={line} onPlay={setPlaying} />
       </div>
     </div>
   );
 }
 
-function Said({ entry }: { entry: Entry & { who: 'you' } }) {
-  const { evaluation } = entry;
-  const good = evaluation.outcome === 'natural';
+/** What the learner said. A slip is marked in place, on what was meant. */
+function Said({ evaluation }: { evaluation: SpeechEvaluation }) {
   return (
-    <div className="bubble you pop">
-      <p className="text-lg font-bold" lang="ja">
-        {entry.said}
-      </p>
-      <p className={`mt-1 w-fit rounded-full border px-3 py-0.5 text-sm font-bold ${good ? 'border-matcha bg-matcha text-matcha-ink' : 'border-thread'}`}>
-        {good ? '✓ ' : ''}
-        {badge[evaluation.outcome]}
+    <div className="bubble you">
+      <p className="text-lg leading-relaxed font-bold" lang="ja">
+        {evaluation.transcript}
       </p>
       {evaluation.outcome === 'close' && (
-        <p className="mt-1" lang="ja">
+        <p className="border-t border-on-ai/30 pt-1" lang="ja">
           {evaluation.pieces.map((piece, i) => (
-            <span key={i} className={piece.status === 'match' ? '' : 'rounded bg-matcha px-0.5 font-bold text-matcha-ink underline'}>
+            <span key={i} className={piece.status === 'match' ? '' : 'mark font-bold'}>
               {piece.expected}
             </span>
           ))}
         </p>
       )}
-      {evaluation.feedback.map((f) => (
-        <p key={f.message} className="mt-1 text-sm">
-          {f.message}
-        </p>
-      ))}
-      {evaluation.inputMode === 'self' && <p className="mt-1 text-xs text-ink-soft">Marked by you, not checked.</p>}
     </div>
   );
 }

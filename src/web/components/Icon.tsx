@@ -13,6 +13,15 @@ const paths = {
   flame: 'M12 3c1 4 6 5 6 11a6 6 0 0 1-12 0c0-3 2-4 2-6 2 1 3 2 3 4 1-2 2-5 1-9z',
   sprout: 'M12 21v-9M12 12C12 7 8 6 4 6c0 4 3 6 8 6zM12 12c0-4 3-7 8-7 0 4-3 7-8 7z',
   gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1',
+  street: 'M4 10l8-6 8 6M6 9v11h12V9M10 20v-6h4v6',
+  chart: 'M5 20v-7M12 20V5M19 20v-10',
+  check: 'M5 12.5l4.5 4.5L19 7.5',
+  back: 'M15 5l-7 7 7 7',
+  save: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14',
+  open: 'M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19h14',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  stop: 'M7 7h10v10H7z',
+  next: 'M9 5l7 7-7 7',
 } as const;
 
 export function Icon({ name, size = 20, className = '' }: { name: keyof typeof paths; size?: number; className?: string }) {

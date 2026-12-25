@@ -115,14 +115,14 @@ export function dueReviews(progress: UserProgress, now: Timestamp): Due[] {
     .sort((a, b) => a.dueAt - b.dueAt);
 }
 
-/** 0 to 1 for a ring: hearing, building and saying each count a third. Three weeks apart is mastered. */
+/** 0 to 1 for one skill with one chunk. Three weeks apart is mastered. */
+export function skillMastery(progress: UserProgress, chunkId: ChunkId, mode: PracticeMode): number {
+  return Math.min(1, Math.log1p(progress.mastery[chunkId]?.[mode]?.intervalDays ?? 0) / Math.log1p(21));
+}
+
+/** 0 to 1 for a ring: hearing, building and saying each count a third. */
 export function chunkMastery(progress: UserProgress, chunkId: ChunkId): number {
-  const modes = progress.mastery[chunkId] ?? {};
-  const total = (['listen', 'form', 'speak'] as const).reduce(
-    (sum, mode) => sum + Math.min(1, Math.log1p(modes[mode]?.intervalDays ?? 0) / Math.log1p(21)),
-    0,
-  );
-  return total / 3;
+  return (['listen', 'form', 'speak'] as const).reduce((sum, mode) => sum + skillMastery(progress, chunkId, mode), 0) / 3;
 }
 
 export function sceneMastery(progress: UserProgress, chunkIds: ChunkId[]): number {

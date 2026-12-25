@@ -1,11 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Capacitor } from '@capacitor/core';
 import type { VoiceInputSupport } from '../../core/ports.js';
 import type { Utterance } from '../../core/types.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
-import { Replay, TopBar } from '../components/ui.js';
-import { showDate } from '../game/progress.js';
-import { useGame, useOnline } from '../game/state.js';
-import { voiceInput, voiceOutput } from '../game/voice.js';
+import { Icon } from '../components/Icon.js';
+import { Replay } from '../components/ui.js';
+import { localDate, showDate } from '../game/progress.js';
+import { useGame, useJapaneseVoice, useOnline } from '../game/state.js';
+import { voiceInput } from '../game/voice.js';
 
 const sample: Utterance = { jp: '{温|あたた}めますか？', en: 'Shall I heat it up?' };
 
@@ -23,7 +25,7 @@ function Toggle({ label, help, on, onChange }: { label: string; help: string; on
 
 function Choice<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }): ReactNode {
   return (
-    <fieldset className="py-2">
+    <fieldset className="py-3">
       <legend className="mb-2 font-bold">{label}</legend>
       <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
         {options.map(([option, name]) => (
@@ -31,7 +33,8 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
             key={option}
             type="button"
             aria-pressed={value === option}
-            className={`min-h-11 rounded-slip border-2 px-2 font-bold ${value === option ? 'border-ai bg-ai text-on-ai' : 'border-thread bg-slip'}`}
+            className="chip !rounded-slip !px-1"
+            data-on={value === option}
             onClick={() => onChange(option)}
           >
             {name}
@@ -42,46 +45,66 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
   );
 }
 
+function Status({ ok, children }: { ok?: boolean; children: ReactNode }) {
+  return (
+    <li className="flex gap-2">
+      <Icon name={ok ? 'check' : 'bulb'} className={`mt-0.5 ${ok ? 'text-matcha-ink' : 'text-ink-soft'}`} size={18} />
+      <span>{children}</span>
+    </li>
+  );
+}
+
 export function Settings() {
   const { progress, settings, set } = useGame();
   const online = useOnline();
-  const [voice, setVoice] = useState<boolean>();
+  const voice = useJapaneseVoice();
   const [input, setInput] = useState<VoiceInputSupport>();
-  const [saved, setSaved] = useState(false);
+  const native = Capacitor.isNativePlatform();
+  const [saved, setSaved] = useState(native);
   useEffect(() => {
-    void voiceOutput.hasJapaneseVoice().then(setVoice);
     void voiceInput.support().then(setInput);
     // In the apps the files are on the phone; on the web the service worker holds them.
-    void navigator.serviceWorker?.getRegistration().then((r) => setSaved(!!r?.active));
-  }, []);
+    if (!native) void navigator.serviceWorker?.getRegistration().then((r) => setSaved(!!r?.active));
+  }, [native]);
 
   return (
-    <div>
-      <TopBar title="Settings" />
-      <main className="page-column space-y-4">
-        <section className="rounded-slip border border-thread bg-slip p-4">
+    <div className="enter">
+      <main className="page-column with-nav space-y-5 pt-[calc(1.25rem+var(--safe-top))]">
+        <h1 className="text-2xl font-bold">Settings</h1>
+        <section className="slip p-4">
           <Japanese text={sample.jp} className="spoken-line block" />
           <Romaji text={sample.jp} romaji={sample.romaji} />
           <Replay line={sample} />
         </section>
-        <section className="divide-y divide-thread">
+        <section className="slip divide-y divide-thread px-4 py-1">
           <Toggle label="Furigana" help="Small kana above kanji" on={settings.furigana !== 'never'} onChange={(on) => set({ furigana: on ? 'always' : 'never' })} />
           <Toggle label="Romaji" help="Roman letters under lines" on={settings.romaji} onChange={(romaji) => set({ romaji })} />
           <Toggle label="Quiet mode" help="Answer with tiles or typing, not your voice" on={settings.quietMode} onChange={(quietMode) => set({ quietMode })} />
+          <Toggle label="Sounds" help="Taps and chimes. Voices always play" on={settings.sounds !== false} onChange={(sounds) => set({ sounds })} />
           <Choice label="Speaking speed" value={settings.speechRate} onChange={(speechRate) => set({ speechRate })} options={[[0.75, 'Slow'], [1, 'Natural'], [1.2, 'Fast']]} />
           <Choice label="Way of talking to practise" value={settings.focus ?? 'polite'} onChange={(focus) => set({ focus })} options={[['polite', 'Polite です'], ['casual', 'Casual']]} />
           <Choice label="Sentences a day" value={settings.dailyGoalSentences} onChange={(dailyGoalSentences) => set({ dailyGoalSentences })} options={[[5, '5'], [10, '10'], [20, '20']]} />
         </section>
-        <section>
+        <section className="slip p-4">
           <h2 className="text-lg font-bold">On this phone</h2>
-          <ul className="mt-2 space-y-1 text-sm">
-            <li>{online ? '✓ Online' : '✗ Offline'}</li>
-            <li>{saved ? '✓ Saved for offline use' : 'Offline copy not saved yet (the installed app has its own)'}</li>
-            <li>{voice === undefined ? 'Checking the voice…' : voice ? '✓ Japanese voice ready' : '✗ No Japanese voice. Add one in your phone’s text-to-speech settings.'}</li>
-            <li>{input === undefined ? 'Checking the microphone…' : input === 'none' ? '✗ Can’t check speech here: record, type or use tiles' : input === 'online' ? '✓ Speech checking (needs a connection)' : '✓ Speech checking on this phone'}</li>
-            <li>Learning since {showDate(new Date(progress.createdAt).toLocaleDateString('sv'))}</li>
+          <ul className="mt-2 space-y-2 text-sm">
+            <Status ok={online}>{online ? 'Online' : 'Offline. Everything but speech checking still works'}</Status>
+            <Status ok={saved}>{saved ? 'Saved for offline use' : 'Not saved for offline use yet. Open it once more while online'}</Status>
+            <Status ok={voice}>
+              {voice === undefined ? 'Checking the voice…' : voice ? 'Japanese voice ready' : 'No Japanese voice, so lines are shown to read. Add one in your phone’s text-to-speech settings'}
+            </Status>
+            <Status ok={input && input !== 'none'}>
+              {input === undefined
+                ? 'Checking the microphone…'
+                : input === 'none'
+                  ? 'Can’t check speech here. Record yourself, type or use tiles'
+                  : input === 'online'
+                    ? 'Speech checking, with a connection'
+                    : 'Speech checking on this phone'}
+            </Status>
           </ul>
-          <p className="mt-3 text-sm text-ink-soft">On iPhone, use Share, then “Add to Home Screen”, so your progress isn’t cleared.</p>
+          {!native && <p className="mt-3 text-sm text-ink-soft">On iPhone, use Share, then “Add to Home Screen”, so your progress isn’t cleared.</p>}
+          <p className="mt-3 text-sm text-ink-soft">Learning since {showDate(localDate(progress.createdAt))}</p>
         </section>
       </main>
     </div>

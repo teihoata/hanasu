@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { scenarios } from '../src/content/index.js';
 import { judge } from '../src/core/judge.js';
-import { answer, currentTurn, next, openHint, rescue, scriptedPartner, startScene } from '../src/core/session.js';
+import { answer, answersLeft, currentTurn, next, openHint, rescue, scriptedPartner, startScene } from '../src/core/session.js';
 
 const konbini = scenarios.find((s) => s.id === 'konbini')!;
 
@@ -46,4 +46,11 @@ test('the scripted partner moves on, or asks again', async () => {
     scriptedPartner.reply({ scenario: konbini, turn, heard: { guesses: [{ transcript }] }, signal: new AbortController().signal });
   await expect(ask('はい、お願いします')).resolves.toMatchObject({ next: { id: 'ask-bag' } });
   await expect(ask('駅はどこですか')).resolves.toMatchObject({ next: { id: 'ask-heat' } });
+});
+
+test('the answers still to give fall to none by the end', () => {
+  for (const scenario of scenarios) {
+    for (const start of [scenario.startTurnId, ...scenario.twists.map((t) => t.startTurnId)]) expect(answersLeft(scenario, start)).toBeGreaterThan(0);
+  }
+  expect(answersLeft(konbini, null)).toBe(0);
 });

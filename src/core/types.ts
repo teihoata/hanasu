@@ -278,6 +278,8 @@ export interface UserSettings {
   speechRate: number;
   /** Where speaking isn't possible: answers are typed or built from tiles. */
   quietMode: boolean;
+  /** Chimes and taps, not voices. Absent means on. */
+  sounds?: boolean;
   dailyGoalSentences: number;
   /** Which way of talking to show first and coach towards. Absent means polite. */
   focus?: 'polite' | 'casual';

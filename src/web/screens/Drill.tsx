@@ -1,21 +1,27 @@
+import { Avatar } from '../components/Avatar.js';
 import { Icon } from '../components/Icon.js';
-import { useEffect, useRef, useState } from 'react';
+import { Koto } from '../components/Koto.js';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HeardSpeech } from '../../core/ports.js';
 import type { InputMode, Scenario, SentenceDrill, Utterance } from '../../core/types.js';
 import { AnswerPad, Tiles } from '../components/AnswerPad.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
-import { Bar, Button, Replay, TopBar, useSay } from '../components/ui.js';
+import { Bar, Button, Doorway, Replay, TopBar, useSay, Wave } from '../components/ui.js';
 import { drillMode, judgeDrill } from '../../core/drills.js';
 import { buildLexicon } from '../../core/normalize.js';
 import type { SpeechOutcome } from '../../core/types.js';
 import { practise } from '../game/progress.js';
 import { chime } from '../game/sound.js';
-import { useGame } from '../game/state.js';
+import { findChunk } from '../../content/index.js';
+import { touched, useGame, useJapaneseVoice } from '../game/state.js';
+import { canSpeakJapanese } from '../game/voice.js';
 import { Summary, type Result } from './Summary.js';
 
 export interface DrillItem {
   scene: Scenario;
   drill: SentenceDrill;
+  /** Ears only: the words stay hidden until the line has been said back. */
+  blind?: boolean;
 }
 
 const kinds: Record<SentenceDrill['kind'], string> = {
@@ -26,14 +32,26 @@ const kinds: Record<SentenceDrill['kind'], string> = {
   respond: 'Answer in time',
 };
 
-/** A run of short drills with a bar that fills, then the look back. `minutes` time-boxes it. */
-export function Drills({ items, title, minutes, back }: { items: DrillItem[]; title: string; minutes?: number; back: string }) {
-  const [round, setRound] = useState(0);
-  return <Run key={round} items={items} title={title} minutes={minutes} back={back} onAgain={() => setRound(round + 1)} />;
+interface DrillRun {
+  items: DrillItem[];
+  title: string;
+  minutes?: number;
+  back: string;
+  onward?: { label: string; path: string };
 }
 
-function Run({ items, title, minutes, back, onAgain }: Parameters<typeof Drills>[0] & { onAgain: () => void }) {
+/** A run of short drills with a bar that fills, then the look back. `minutes` time-boxes it. */
+export function Drills({ items, title, minutes, back, onward }: DrillRun) {
+  const [round, setRound] = useState(0);
+  return <Run key={round} items={items} title={title} minutes={minutes} back={back} onward={onward} onAgain={() => setRound(round + 1)} />;
+}
+
+function Run({ items, title, minutes, back, onward, onAgain }: DrillRun & { onAgain: () => void }) {
   const { update } = useGame();
+  // Opened from a link or a reload, it needs a tap before it may make a sound.
+  const [begun, setBegun] = useState(touched);
+  const [door] = useState(!begun);
+  const begin = useCallback(() => setBegun(true), []);
   const [index, setIndex] = useState(0);
   const [done, setDone] = useState<Result | null>(null);
   const [left, setLeft] = useState((minutes ?? 0) * 60);
@@ -45,12 +63,12 @@ function Run({ items, title, minutes, back, onAgain }: Parameters<typeof Drills>
     started.current = Date.now();
   }, [index]);
   useEffect(() => {
-    if (!minutes) return;
+    if (!minutes || !begun) return;
     const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(timer);
-  }, [minutes]);
+  }, [minutes, begun]);
 
-  if (done) return <Summary result={done} partner={items[0]?.scene.id ?? 'konbini'} onAgain={onAgain} />;
+  if (done) return <Summary result={done} partner={items[0]?.scene.id ?? 'konbini'} onward={onward} onAgain={onAgain} />;
   if (!item) return null;
 
   const finish = (outcome: Outcome) => {
@@ -79,6 +97,7 @@ function Run({ items, title, minutes, back, onAgain }: Parameters<typeof Drills>
 
   return (
     <div>
+      {door && <Doorway id={item.scene.id} title={title} onOpen={begin} />}
       <TopBar title={title} back={back}>
         {minutes && (
           <span className="text-sm font-bold text-ink-soft" role="timer">
@@ -88,7 +107,7 @@ function Run({ items, title, minutes, back, onAgain }: Parameters<typeof Drills>
       </TopBar>
       <main className="page-column space-y-4">
         <Bar value={index / items.length} label={`Drill ${index + 1} of ${items.length}`} />
-        <Drill key={`${index}-${item.drill.id}`} item={item} onResult={finish} onNext={next} last={index + 1 === items.length} />
+        <Drill key={`${index}-${item.drill.id}-${begun}`} ready={begun} item={item} onResult={finish} onNext={next} last={index + 1 === items.length} />
       </main>
     </div>
   );
@@ -96,11 +115,11 @@ function Run({ items, title, minutes, back, onAgain }: Parameters<typeof Drills>
 
 /** Particle and register hints for what's being practised. */
 function Tips({ item }: { item: DrillItem }) {
-  const chunks = item.scene.introduces.filter((c) => item.drill.chunkIds.includes(c.id));
+  const chunks = item.drill.chunkIds.flatMap((id) => findChunk(id) ?? []);
   if (!chunks.length) return null;
   return (
-    <details className="rounded-slip border border-thread bg-slip px-4">
-      <summary className="flex min-h-11 items-center font-bold text-ai-ink">
+    <details className="slip px-4">
+      <summary className="flex min-h-12 items-center font-bold text-ai-ink">
         <Icon name="bulb" className="mr-2" /> Hint
       </summary>
       {chunks.map((chunk) => (
@@ -123,27 +142,44 @@ interface Outcome {
 
 function Drill({
   item,
+  ready,
   onResult,
   onNext,
   last,
 }: {
   item: DrillItem;
+  /** False while the curtain is still closed. */
+  ready: boolean;
   onResult: (outcome: Outcome) => void;
   onNext: () => void;
   last: boolean;
 }) {
-  const { drill, scene } = item;
-  const { say } = useSay();
-  const [result, setResult] = useState<{ good: boolean; message: string } | null>(null);
+  const { drill, scene, blind } = item;
+  const say = useSay();
+  const voice = useJapaneseVoice();
+  const [result, setResult] = useState<{ good: boolean; message: string; picked?: number } | null>(null);
   const [unheard, setUnheard] = useState(false);
   const [left, setLeft] = useState(drill.kind === 'respond' ? drill.seconds : 0);
   const [cued, setCued] = useState(false);
+  const [playing, setPlaying] = useState(false);
 
   const cue: Utterance | null = drill.kind === 'respond' ? drill.cue : drill.kind === 'catch' || drill.kind === 'shadow' ? drill.target : null;
 
   // Heard before it is read.
   useEffect(() => {
-    if (cue) void say(cue).then((finished) => finished && setCued(true));
+    if (!cue || !ready) return;
+    let here = true;
+    void canSpeakJapanese().then(async (can) => {
+      if (!here) return;
+      setPlaying(can);
+      if (can) await say(cue);
+      if (!here) return;
+      setPlaying(false);
+      setCued(true);
+    });
+    return () => {
+      here = false;
+    };
     // Once per drill: the screen is keyed by it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -155,9 +191,9 @@ function Drill({
     return () => clearInterval(timer);
   }, [drill.kind, cued, result]);
 
-  const settle = (good: boolean, message: string, extra: Omit<Outcome, 'success'>) => {
+  const settle = (good: boolean, message: string, extra: Omit<Outcome, 'success'>, picked?: number) => {
     chime(good ? 'good' : 'nudge');
-    setResult({ good, message });
+    setResult({ good, message, picked });
     setUnheard(false);
     onResult({ success: good, ...extra });
   };
@@ -168,7 +204,8 @@ function Drill({
     if (evaluation.outcome === 'unheard') return setUnheard(true);
     const good = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';
     const slow = drill.kind === 'respond' && left === 0;
-    settle(good, good ? (slow ? 'Right, a touch slow.' : 'Nicely said!') : (evaluation.feedback[0]?.message ?? ''), {
+    const praise = mode === 'self' ? 'Said it. You be the judge.' : slow ? 'Right, a touch slow.' : mode === 'speech' ? 'Nicely said!' : 'That’s it!';
+    settle(good, good ? praise : (evaluation.feedback[0]?.message ?? 'Not quite. Compare it with this.'), {
       outcome: evaluation.outcome,
       spoken: mode === 'speech' || mode === 'self',
       said: evaluation.transcript,
@@ -176,42 +213,51 @@ function Drill({
     });
   };
 
+  const readable = !!result || voice === false || (drill.kind === 'shadow' && !blind);
+
   return (
-    <div className="space-y-4">
-      <p className="text-xs font-bold tracking-widest text-ai-ink uppercase">{kinds[drill.kind]}</p>
-      <h2 className="text-xl font-bold">{drill.prompt}</h2>
+    <div className="enter space-y-5">
+      <div>
+        <p className="w-fit rounded-full bg-ai px-3 py-0.5 text-sm font-bold text-on-ai">{blind ? 'By ear' : kinds[drill.kind]}</p>
+        <h2 className="mt-2 text-2xl leading-snug font-bold">{drill.prompt}</h2>
+      </div>
 
       {cue && (
-        <div className="bubble">
-          {drill.kind === 'shadow' || result ? (
-            <>
-              <Japanese text={cue.jp} className="spoken-line block" />
-              <Romaji text={cue.jp} romaji={cue.romaji} />
-              <span className="block text-sm text-ink-soft">{cue.en}</span>
-            </>
-          ) : (
-            <p className="font-bold"><Icon name="ear" /> Listen…</p>
-          )}
-          <div className="mt-2">
-            <Replay line={cue} />
+        <div className="flex items-end gap-1">
+          <Avatar id={scene.id} size={92} mood={playing ? 'talking' : result ? (result.good ? 'happy' : 'puzzled') : 'listening'} />
+          <div className="bubble min-w-0 flex-1 !rounded-bl-[0.35rem] !rounded-tl-[1.35rem]">
+            {readable ? (
+              <>
+                <Japanese text={cue.jp} className="spoken-line block" />
+                <Romaji text={cue.jp} romaji={cue.romaji} />
+                {/* The meaning is the question in a catch drill, so it waits for the answer. */}
+                {(result || drill.kind !== 'catch') && <span className="block text-sm text-ink-soft">{cue.en}</span>}
+              </>
+            ) : (
+              <p className="flex min-h-11 items-center gap-3 font-bold">
+                <Wave on={playing} bars={11} /> {playing ? 'Listen…' : ''}
+              </p>
+            )}
+            <div className="mt-2 empty:hidden">
+              <Replay line={cue} onPlay={setPlaying} />
+            </div>
           </div>
         </div>
       )}
 
       {drill.kind === 'swap' && (
-        <p className="rounded-slip border border-thread bg-slip p-3">
-          Last time: <Japanese text={drill.from.jp} className="font-bold" />
-          <span className="block text-sm text-ink-soft">
-            Keep the frame <Japanese text={drill.frame} />
-          </span>
-        </p>
+        <div className="slip p-4">
+          <p className="text-sm font-bold text-ink-soft">You said</p>
+          <Japanese text={drill.from.jp} className="text-xl leading-loose font-bold" />
+          <p className="text-sm text-ink-soft">
+            Keep the frame <Japanese text={drill.frame} className="font-bold text-ai-ink" />
+          </p>
+        </div>
       )}
 
-      {drill.kind === 'respond' && !result && (
-        <Bar value={left / drill.seconds} label="Time to answer" />
-      )}
+      {drill.kind === 'respond' && !result && <Bar value={left / drill.seconds} label="Time to answer" />}
 
-      {!result && drill.kind !== 'catch' && drill.kind !== 'build' && <Tips item={item} />}
+      {!result && drill.kind !== 'catch' && !blind && <Tips item={item} />}
 
       {unheard && (
         <p role="status" className="text-center">
@@ -219,48 +265,56 @@ function Drill({
         </p>
       )}
 
+      {drill.kind === 'catch' && (
+        <div className="space-y-2.5">
+          {drill.choices.map((choice, i) => (
+            <button
+              key={choice}
+              type="button"
+              className="choice"
+              disabled={!!result}
+              data-state={!result ? undefined : i === drill.answerIndex ? 'right' : 'other'}
+              onClick={() => {
+                const good = i === drill.answerIndex;
+                settle(good, good ? 'You caught it!' : `It was: ${drill.choices[drill.answerIndex]}`, { outcome: good ? 'natural' : 'missed', spoken: false }, i);
+              }}
+            >
+              <i aria-hidden="true">{result && i === drill.answerIndex ? <Icon name="check" /> : i + 1}</i> {choice}
+            </button>
+          ))}
+        </div>
+      )}
+
       {result ? (
-        <div className="space-y-3 pop" role="status">
-          <div className={`rounded-slip p-4 ${result.good ? 'bg-matcha text-matcha-ink' : 'border-2 border-thread bg-slip'}`}>
-            <p className="text-lg font-bold">
-              {result.good ? '✓ ' : ''}
-              {result.message}
-            </p>
-            {drill.kind !== 'catch' && drill.kind !== 'shadow' && (
-              <>
-                <Japanese text={drill.target.jp} className="block text-lg font-bold leading-loose" />
-                <Romaji text={drill.target.jp} romaji={drill.target.romaji} />
-                <span className="block text-sm">{drill.target.en}</span>
-              </>
-            )}
+        <div className="space-y-4" role="status">
+          <div className={`pop flex items-center gap-3 rounded-[1.25rem] p-4 ${result.good ? 'bg-matcha text-matcha-ink [&_rt]:text-inherit' : 'slip'}`}>
+            <Koto mood={result.good ? 'cheer' : 'puzzled'} size={64} className="shrink-0" />
+            <div className="min-w-0">
+              <p className="text-lg font-bold">{result.message}</p>
+              {!cue || drill.kind === 'respond' ? (
+                <>
+                  <Japanese text={drill.target.jp} className="block text-xl leading-loose font-bold" />
+                  <Romaji text={drill.target.jp} romaji={drill.target.romaji} />
+                  <span className="block text-sm">{drill.target.en}</span>
+                </>
+              ) : null}
+            </div>
           </div>
-          {drill.coaching && <p className="rounded-slip border border-thread bg-slip p-3 text-sm">{drill.coaching}</p>}
-          {drill.kind !== 'catch' && <Replay line={drill.target} />}
-          <Button onClick={onNext}>{last ? 'Finish' : 'Next'}</Button>
+          {drill.coaching && (
+            <p className="slip p-4 text-sm">
+              <Icon name="bulb" className="text-ai-ink" /> {drill.coaching}
+            </p>
+          )}
+          {(!cue || drill.kind === 'respond') && <Replay line={drill.target} />}
+          <Button autoFocus onClick={onNext}>
+            {last ? 'Finish' : 'Next'}
+          </Button>
         </div>
       ) : (
         <>
-          {drill.kind === 'catch' && (
-            <div className="space-y-3">
-              {drill.choices.map((choice, i) => (
-                <Button
-                  key={choice}
-                  kind="quiet"
-                  onClick={() => settle(i === drill.answerIndex, i === drill.answerIndex ? 'You caught it!' : `It was: ${drill.choices[drill.answerIndex]}`, { outcome: i === drill.answerIndex ? 'natural' : 'missed', spoken: false })}
-                >
-                  {choice}
-                </Button>
-              ))}
-            </div>
-          )}
-          {drill.kind === 'build' && (
-            <>
-              <Tips item={item} />
-              <Tiles tiles={drill.tiles} extras={drill.extras} onDone={(said) => answer({ guesses: [{ transcript: said }] }, 'tiles')} />
-            </>
-          )}
+          {drill.kind === 'build' && <Tiles tiles={drill.tiles} extras={drill.extras} onDone={(said) => answer({ guesses: [{ transcript: said }] }, 'tiles')} />}
           {drill.kind !== 'catch' && drill.kind !== 'build' && <AnswerPad model={drill.target} onAnswer={answer} />}
-          <button type="button" className="chip mx-auto" onClick={onNext}>
+          <button type="button" className="mx-auto flex min-h-11 items-center px-4 font-bold text-ink-soft" onClick={onNext}>
             Skip
           </button>
         </>

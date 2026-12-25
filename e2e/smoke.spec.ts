@@ -54,6 +54,8 @@ test('map to conversation to summary, by voice', async ({ page }) => {
 test('typing and tiles work where the phone cannot listen, and offline', async ({ page, context }) => {
   await noRecogniser(page);
   await page.goto('/#/talk/konbini');
+  // Opened from a link: browsers stay silent until a tap, so the curtain waits for one.
+  await page.getByRole('button', { name: 'Tap to go in' }).click();
   await expect(page.getByRole('button', { name: 'Record yourself' })).toBeVisible();
   await page.getByRole('button', { name: /Type/ }).click();
   await page.getByLabel('Type your answer in kana or romaji').fill('hai, onegaishimasu');
@@ -68,11 +70,14 @@ test('typing and tiles work where the phone cannot listen, and offline', async (
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Convenience store warm up' })).toBeVisible();
+  // The lettering is saved too, not only the pages.
+  expect(await page.evaluate(() => document.fonts.load('700 20px "Zen Maru Gothic"', '袋温駅').then((faces) => faces.length))).toBeGreaterThan(0);
 });
 
 test('a warm up runs to its summary, and settings stick', async ({ page }) => {
   await noRecogniser(page);
   await page.goto('/#/drill/konbini');
+  await page.getByRole('button', { name: 'Tap to go in' }).click();
   await page.getByRole('button', { name: 'A bag' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Skip' }).click();
@@ -83,5 +88,52 @@ test('a warm up runs to its summary, and settings stick', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('switch', { name: /Romaji/ })).toBeChecked();
   // Nothing may be wider than the phone.
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  for (const path of ['/', '/#/progress', '/#/scene/making-friends', '/#/settings']) {
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+});
+
+test('a blocked microphone says so, offers another way, and can be tried again', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('hanasu.speech-notice', 'yes');
+    class Blocked {
+      onerror: ((e: unknown) => void) | null = null;
+      start() {
+        setTimeout(() => this.onerror?.({ error: 'not-allowed' }), 20);
+      }
+      stop() {}
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: Blocked, webkitSpeechRecognition: Blocked });
+  });
+  await page.goto('/#/talk/cafe');
+  await page.getByRole('button', { name: 'Tap to go in' }).click();
+  await page.getByRole('button', { name: 'Speak', exact: true }).click();
+  await expect(page.getByText(/The microphone is off for Hanasu/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Record yourself' })).toBeVisible();
+  await page.getByRole('button', { name: 'Try the microphone again' }).click();
+  await expect(page.getByRole('button', { name: 'Speak', exact: true })).toBeVisible();
+});
+
+test('progress can be saved to a file and restored', async ({ page }) => {
+  await page.goto('/#/talk/konbini');
+  await page.evaluate(() => Object.assign(navigator, { canShare: undefined }));
+  await page.getByRole('button', { name: 'Tap to go in' }).click();
+  await page.getByRole('button', { name: 'Type' }).click();
+  await page.getByLabel(/Type your answer/).fill('hai, onegaishimasu');
+  await page.getByRole('button', { name: 'Say', exact: true }).click();
+  await expect(page.getByText('Sounds natural')).toBeVisible();
+  await page.evaluate(() => (location.hash = '/progress'));
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save a copy' }).click()]);
+  const file = await download.path();
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.getByLabel('Build it')).toHaveAttribute('aria-valuenow', '0');
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.getByLabel('Progress file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await expect(page.getByText(/isn’t a Hanasu progress file/)).toBeVisible();
+  await page.getByLabel('Progress file').setInputFiles(file);
+  await expect(page.getByText('Your progress is back.')).toBeVisible();
+  await expect(page.getByLabel('Build it')).not.toHaveAttribute('aria-valuenow', '0');
 });

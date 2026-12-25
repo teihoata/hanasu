@@ -86,6 +86,20 @@ export function answer(state: SceneState, evaluation: SpeechEvaluation): SceneSt
   return matched ? goTo(state, matched.next) : { ...state, misses: state.misses + 1 };
 }
 
+/** How many times the learner still has to speak from here, if every answer is the model one. */
+export function answersLeft(scenario: Scenario, from: TurnId | null): number {
+  const seen = new Set<TurnId>();
+  let count = 0;
+  let id = from;
+  while (id !== null && !seen.has(id)) {
+    seen.add(id);
+    const turn = scenario.turns.find((t) => t.id === id);
+    if (turn?.speaker === 'learner') count++;
+    id = (turn?.speaker === 'learner' ? turn.accepts[0]?.next : turn?.next) ?? null;
+  }
+  return count;
+}
+
 /** The partner turn that asked for this answer, to say again. */
 function askedBy(scenario: Scenario, turn: LearnerTurn): PartnerTurn | null {
   return (
