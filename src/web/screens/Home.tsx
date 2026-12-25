@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon.js';
 import { catalog } from '../../content/catalog.js';
 import { scenarios } from '../../content/index.js';
 import type { ScenarioSummary } from '../../core/types.js';
@@ -35,15 +36,13 @@ export function Home() {
           <div className="flex items-center justify-between gap-3">
             <h1 className="text-3xl font-bold">Hanasu</h1>
             <a href="#/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-full border-2 border-thread text-xl">
-              ⚙
+              <Icon name="gear" size={22} />
             </a>
           </div>
           {!online && <p className="mt-2 w-fit rounded-full bg-matcha px-3 py-1 text-sm text-matcha-ink">Offline: everything still works</p>}
           <div className="mt-3 grid grid-cols-2 gap-3">
             <div className="stat">
-              <span aria-hidden="true" className="text-3xl">
-                {run ? '🔥' : '🌱'}
-              </span>
+              <Icon name={run ? 'flame' : 'sprout'} size={34} className="text-ai-ink" />
               <span>
                 <b className="block text-xl leading-tight">{run}</b>
                 <span className="text-sm text-ink-soft">day streak</span>
@@ -51,7 +50,7 @@ export function Home() {
             </div>
             <div className="stat">
               <Ring value={spoken / settings.dailyGoalSentences} size={44}>
-                <span aria-hidden="true">🗣</span>
+                <Icon name="talk" className="text-ai-ink" />
               </Ring>
               <span>
                 <b className="block text-xl leading-tight">
@@ -69,7 +68,7 @@ export function Home() {
               go('/quick');
             }}
           >
-            <span aria-hidden="true">🎙</span> Speak for 3 mins
+            <Icon name="mic" size={24} /> Speak for 3 mins
           </button>
         </div>
       </header>

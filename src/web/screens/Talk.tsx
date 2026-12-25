@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HeardSpeech } from '../../core/ports.js';
 import type { AcceptedResponse, InputMode, LearnerTurn, Scenario, SpeechEvaluation, TurnId, Utterance } from '../../core/types.js';
@@ -215,7 +216,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
 
             {learner.hints.slice(0, hints).map((hint, i) => (
               <p key={i} className="rounded-slip bg-matcha p-3 text-matcha-ink">
-                💡{' '}
+                <Icon name="bulb" />{' '}
                 {hint.kind === 'idea' ? (
                   hint.text
                 ) : hint.kind === 'first-words' ? (
@@ -263,7 +264,8 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
                         setHints(hints + 1);
                       }}
                     >
-                      {hints >= learner.hints.length ? '🤝 Let them help' : '💡 Hint'}
+                      <Icon name="bulb" />
+                      {hints >= learner.hints.length ? 'Let them help' : 'Hint'}
                     </button>
                     {simpler && (
                       <button

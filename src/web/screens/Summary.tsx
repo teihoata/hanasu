@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon.js';
 import { useEffect } from 'react';
 import type { Utterance } from '../../core/types.js';
 import { Avatar } from '../components/Avatar.js';
@@ -21,7 +22,10 @@ export interface Result {
 
 export function Summary({ result, partner, onAgain }: { result: Result; partner: ScenarioId; onAgain: () => void }) {
   const { progress } = useGame();
-  useEffect(() => chime('done'), []);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    chime('done');
+  }, []);
   const wait = result.hesitations.length ? result.hesitations.reduce((a, b) => a + b, 0) / result.hesitations.length / 1000 : null;
   return (
     <main className="page-column space-y-5 pt-[max(2rem,env(safe-area-inset-top))] text-center">
@@ -48,7 +52,7 @@ export function Summary({ result, partner, onAgain }: { result: Result; partner:
         ))}
       </dl>
       <p className="text-ink-soft">
-        🔥 {streak(progress)}-day streak · {spokenToday(progress)} sentences today
+        <Icon name="flame" /> {streak(progress)}-day streak · {spokenToday(progress)} sentences today
       </p>
       {result.lines.length > 0 && (
         <section className="text-left">

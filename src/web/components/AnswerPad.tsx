@@ -1,3 +1,4 @@
+import { Icon } from './Icon.js';
 import { useEffect, useRef, useState } from 'react';
 import type { HeardSpeech, VoiceInputSupport } from '../../core/ports.js';
 import { rubyPieces, rubyToPlain } from '../../core/ruby.js';
@@ -132,7 +133,8 @@ export function AnswerPad({ model, onAnswer }: { model: Utterance; onAnswer: (he
           .filter((w) => w !== way)
           .map((w) => (
             <button key={w} type="button" className="chip" onClick={() => setWay(w)}>
-              {w === 'speak' ? '🎙 Speak' : w === 'type' ? '⌨ Type' : '🀫 Tiles'}
+              <Icon name={w === 'speak' ? 'mic' : w === 'type' ? 'keyboard' : 'tiles'} />
+              {w === 'speak' ? 'Speak' : w === 'type' ? 'Type' : 'Tiles'}
             </button>
           ))}
       </div>

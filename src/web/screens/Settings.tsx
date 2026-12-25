@@ -74,7 +74,7 @@ export function Settings() {
         <section>
           <h2 className="text-lg font-bold">On this phone</h2>
           <ul className="mt-2 space-y-1 text-sm">
-            <li>{online ? '🟢 Online' : '🟠 Offline'}</li>
+            <li>{online ? '✓ Online' : '✗ Offline'}</li>
             <li>{saved ? '✓ Saved for offline use' : 'Offline copy not saved yet (the installed app has its own)'}</li>
             <li>{voice === undefined ? 'Checking the voice…' : voice ? '✓ Japanese voice ready' : '✗ No Japanese voice. Add one in your phone’s text-to-speech settings.'}</li>
             <li>{input === undefined ? 'Checking the microphone…' : input === 'none' ? '✗ Can’t check speech here: record, type or use tiles' : input === 'online' ? '✓ Speech checking (needs a connection)' : '✓ Speech checking on this phone'}</li>

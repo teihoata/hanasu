@@ -1,3 +1,4 @@
+import { Icon } from './Icon.js';
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import type { Utterance } from '../../core/types.js';
 import { useGame } from '../game/state.js';
@@ -97,10 +98,10 @@ export function Replay({ line, onPlay }: { line: Utterance; onPlay?: (on: boolea
   return (
     <span className="flex gap-2">
       <button type="button" className="chip" onClick={() => play(false)} aria-label="Play">
-        <span aria-hidden="true">▶</span> Play
+        <Icon name="play" size={16} /> Play
       </button>
       <button type="button" className="chip" onClick={() => play(true)} aria-label="Play slowly">
-        <span aria-hidden="true">🐢</span> Slow
+        <Icon name="slow" /> Slow
       </button>
     </span>
   );

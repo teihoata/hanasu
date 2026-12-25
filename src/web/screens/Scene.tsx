@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon.js';
 import { useState } from 'react';
 import type { Scenario } from '../../core/types.js';
 import { Avatar, Backdrop } from '../components/Avatar.js';
@@ -53,15 +54,16 @@ export function SceneScreen({ scene, title }: { scene: Scenario; title: string }
 
         <div className="space-y-3">
           <Button kind="quiet" onClick={() => void listenIn()}>
-            {listening ? '■ Stop' : '👂 Listen in (no text)'}
+            <Icon name="ear" /> {listening ? 'Stop listening' : 'Listen in (no text)'}
           </Button>
           <Button kind="quiet" onClick={() => start(`/drill/${scene.id}`)}>
-            🔁 Warm up · {scene.drills.length} drills
+            <Icon name="repeat" /> Warm up · {scene.drills.length} drills
           </Button>
-          <Button onClick={() => start(`/talk/${scene.id}`)}>💬 Your turn: start talking</Button>
+          <Button onClick={() => start(`/talk/${scene.id}`)}>
+            <Icon name="talk" /> Your turn: start talking</Button>
           {scene.twists.map((twist) => (
             <Button key={twist.id} kind="quiet" disabled={!stamps} onClick={() => start(`/talk/${scene.id}/${twist.id}`)}>
-              🎲 {stamps ? 'Twist: another day' : 'Twist (finish the scene first)'}
+              <Icon name="dice" /> {stamps ? 'Twist: another day' : 'Twist (finish the scene first)'}
             </Button>
           ))}
         </div>

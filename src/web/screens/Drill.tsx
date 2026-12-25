@@ -1,3 +1,4 @@
+import { Icon } from '../components/Icon.js';
 import { useEffect, useRef, useState } from 'react';
 import type { HeardSpeech } from '../../core/ports.js';
 import type { InputMode, Scenario, SentenceDrill, Utterance } from '../../core/types.js';
@@ -97,7 +98,9 @@ function Tips({ item }: { item: DrillItem }) {
   if (!chunks.length) return null;
   return (
     <details className="rounded-slip border border-thread bg-slip px-4">
-      <summary className="flex min-h-11 items-center font-bold text-ai-ink">💡 Hint</summary>
+      <summary className="flex min-h-11 items-center font-bold text-ai-ink">
+        <Icon name="bulb" className="mr-2" /> Hint
+      </summary>
       {chunks.map((chunk) => (
         <p key={chunk.id} className="pb-3 text-sm">
           <Japanese text={chunk.frame} className="font-bold" /> · {chunk.meaning}
@@ -181,7 +184,7 @@ function Drill({
               <span className="block text-sm text-ink-soft">{cue.en}</span>
             </>
           ) : (
-            <p className="font-bold">👂 Listen…</p>
+            <p className="font-bold"><Icon name="ear" /> Listen…</p>
           )}
           <div className="mt-2">
             <Replay line={cue} />
