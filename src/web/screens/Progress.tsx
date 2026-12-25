@@ -3,11 +3,13 @@ import { Capacitor } from '@capacitor/core';
 import { catalog } from '../../content/catalog.js';
 import { scenarios } from '../../content/index.js';
 import { dueChunks, exportProgress, growth, localDate, type Growth, parseProgress, sentencesSpoken, skillMastery, streak as runs } from '../../core/progress.js';
+import { exportWithDiary, showSpace, spaceUsed, takesIn } from '../../core/diary.js';
 import type { PracticeMode } from '../../core/types.js';
 import { Avatar } from '../components/Avatar.js';
 import { Icon } from '../components/Icon.js';
 import { Koto } from '../components/Koto.js';
 import { Bar, Button, Seals } from '../components/ui.js';
+import { restoreTakes, useTakes } from '../game/diary.js';
 import { showDate } from '../game/progress.js';
 import { go, useGame } from '../game/state.js';
 
@@ -64,6 +66,8 @@ export function ProgressScreen() {
   const { progress, settings, update } = useGame();
   const [now] = useState(() => Date.now());
   const [note, setNote] = useState('');
+  const takes = useTakes() ?? [];
+  const [withVoice, setWithVoice] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const run = runs(progress, now);
   const total = sentencesSpoken(progress);
@@ -79,7 +83,7 @@ export function ProgressScreen() {
   });
   const most = Math.max(settings.dailyGoalSentences, ...week.map((day) => day.said));
 
-  const file = () => new File([exportProgress(progress)], `hanasu-${localDate(now)}.json`, { type: 'application/json' });
+  const file = () => new File([withVoice ? exportWithDiary(progress, takes) : exportProgress(progress)], `hanasu-${localDate(now)}.json`, { type: 'application/json' });
   const canShare = () => !!navigator.canShare?.({ files: [file()] });
   const save = async () => {
     const copy = file();
@@ -101,10 +105,17 @@ export function ProgressScreen() {
   const restore = async (chosen: File | undefined) => {
     if (!chosen) return;
     try {
-      const saved = parseProgress(await chosen.text());
+      const text = await chosen.text();
+      const saved = parseProgress(text);
+      const voices = takesIn(text);
       if (!window.confirm(`Replace what’s on this phone with the copy that has ${sentencesSpoken(saved)} sentences?`)) return;
-      update(() => saved);
-      setNote('Your progress is back.');
+      // Whether to be reminded belongs to this phone, and so does its permission.
+      update((p) => ({ ...saved, settings: { ...saved.settings, reminder: p.settings.reminder } }));
+      const back = await restoreTakes(voices).then(
+        () => true,
+        () => false,
+      );
+      setNote(!back ? 'Your progress is back, but there was no room for the recordings.' : voices.length ? 'Your progress and recordings are back.' : 'Your progress is back.');
     } catch {
       setNote('That isn’t a Hanasu progress file. Nothing was changed.');
     }
@@ -137,6 +148,17 @@ export function ProgressScreen() {
       </dl>
 
       <ThenAndNow growth={growth(progress, now)} />
+
+      {(settings.voiceDiary || takes.length > 0) && (
+        <a href="#/diary" className="slip flex items-center gap-3 p-4">
+          <Icon name="mic" size={26} className="text-ai-ink" />
+          <span className="flex-1">
+            <b className="block">Voice diary</b>
+            <span className="text-sm text-ink-soft">{takes.length ? 'Hear your first time beside your newest' : 'Your first recording comes after your next session'}</span>
+          </span>
+          <Icon name="next" />
+        </a>
+      )}
 
       <section>
         <h2 className="text-lg font-bold">This week</h2>
@@ -209,6 +231,15 @@ export function ProgressScreen() {
       <section className="slip space-y-3 p-4">
         <h2 className="font-bold">Keep a copy</h2>
         <p className="text-sm text-ink-soft">Everything stays on this phone. Save a copy before you change phones, or if you use Safari without adding Hanasu to your home screen.</p>
+        {takes.length > 0 && (
+          <label className="flex min-h-11 items-center justify-between gap-4 text-sm">
+            <span>
+              <b className="block">Put my voice recordings in the copy</b>
+              <span className="text-ink-soft">{showSpace(spaceUsed(takes))}. Anyone with the file could hear them</span>
+            </span>
+            <input type="checkbox" role="switch" className="switch" checked={withVoice} onChange={(event) => setWithVoice(event.target.checked)} />
+          </label>
+        )}
         <div className="grid grid-cols-2 gap-3">
           {/* Android's web view can neither download a made file nor share one. */}
           {(!Capacitor.isNativePlatform() || canShare()) && (

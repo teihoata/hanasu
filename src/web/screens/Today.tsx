@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { scenarios } from '../../content/index.js';
 import { catalog } from '../../content/catalog.js';
+import type { Utterance } from '../../core/types.js';
 import { dueChunks, growth, recordPractice } from '../../core/progress.js';
 import { bringBack, MAX_REVIEWS, nextTalk } from '../../core/today.js';
+import { DiaryMoment } from '../components/Diary.js';
 import { Icon } from '../components/Icon.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
 import { Koto } from '../components/Koto.js';
+import { ReminderOffer } from '../components/Reminder.js';
 import { Bar, Button, Doorway, Petals, Replay, TopBar } from '../components/ui.js';
 import { spokenToday, streak } from '../game/progress.js';
+import { canRecord } from '../game/record.js';
 import { chime } from '../game/sound.js';
 import { go, touched, useGame } from '../game/state.js';
 import { planToday, titleOf } from '../game/today.js';
@@ -33,16 +37,18 @@ function Session({ onAgain }: { onAgain: () => void }) {
   const begin = useCallback(() => setBegun(true), []);
   const { tally, mark, meant, add } = useTally('Today');
   const before = useRef(steps);
-  const [done, setDone] = useState<Result | null>(null);
+  /** Lines that came out right, aloud: one of them may go in the voice diary. */
+  const said = useRef<Utterance[]>([]);
+  const [done, setDone] = useState<{ result: Result; said: Utterance[] } | null>(null);
   const step = steps[index];
 
-  if (done) return <Finished result={done} onAgain={onAgain} />;
+  if (done) return <Finished {...done} onAgain={onAgain} />;
   if (!step) return null;
 
   const next = () => {
     if (index + 1 < steps.length) return setIndex(index + 1);
     update((p) => recordPractice(p, { at: Date.now(), session: true }));
-    setDone(tally.current);
+    setDone({ result: tally.current, said: said.current });
   };
 
   if (step.kind === 'talk') {
@@ -80,6 +86,7 @@ function Session({ onAgain }: { onAgain: () => void }) {
           onResult={(outcome) => {
             mark(item, outcome);
             before.current = steps;
+            if (outcome.success && outcome.spoken) said.current.push(step.drill.target);
             if (!outcome.success) setSteps(bringBack(steps, index));
           }}
           onMeant={() => {
@@ -93,8 +100,9 @@ function Session({ onAgain }: { onAgain: () => void }) {
   );
 }
 
-function Finished({ result, onAgain }: { result: Result; onAgain: () => void }) {
-  const { progress } = useGame();
+function Finished({ result, said, onAgain }: { result: Result; said: Utterance[]; onAgain: () => void }) {
+  const { progress, settings } = useGame();
+  const [diaryAnswered] = useState(settings.voiceDiary !== undefined || settings.quietMode || !canRecord());
   const [now] = useState(() => Date.now());
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -148,6 +156,10 @@ function Finished({ result, onAgain }: { result: Result; onAgain: () => void }) 
           </p>
         </section>
       )}
+
+      <DiaryMoment said={said} />
+      {/* One question a visit. */}
+      {diaryAnswered && <ReminderOffer />}
 
       <div className="space-y-3">
         <Button onClick={() => go('/')}>Done for today</Button>

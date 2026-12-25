@@ -8,6 +8,9 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App.js';
 import { chime, unlockSound } from './game/sound.js';
+import { stopTakes } from './game/diary.js';
+import { stopRecording } from './game/record.js';
+import { openFromReminder } from './game/reminders.js';
 import { hush, unlockVoice } from './game/voice.js';
 
 // The native apps carry their files with them; a service worker there would only serve stale ones.
@@ -17,6 +20,7 @@ else {
   void NativeApp.addListener('backButton', ({ canGoBack }) => (canGoBack ? window.history.back() : void NativeApp.exitApp()));
   // The strip behind the clock is always indigo cloth, so the clock is always light.
   void SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => {});
+  openFromReminder();
 }
 
 // Any tap turns the voice and the sounds on, and again after a call or another app took them.
@@ -30,8 +34,13 @@ document.addEventListener(
   },
   true,
 );
-// Nobody wants their pocket to talk.
-document.addEventListener('visibilitychange', () => document.hidden && hush());
+// Nobody wants their pocket to talk, or to listen.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  hush();
+  stopTakes();
+  stopRecording();
+});
 
 // Ask the browser not to clear progress when space runs short.
 void navigator.storage?.persist?.();

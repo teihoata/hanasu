@@ -376,6 +376,10 @@ export interface UserSettings {
   focus?: 'polite' | 'casual';
   /** What people call the learner, in kana, for the scenes that ask. */
   name?: string;
+  /** The daily reminder, in the phone apps only. Absent until she has been asked. */
+  reminder?: { on: boolean; /** 24-hour, "19:00". */ time: string };
+  /** Whether to keep a voice diary. Absent until she has been asked. */
+  voiceDiary?: boolean;
   /** The scripted partner always works. The AI one needs a connection and a server that offers it. */
   partner: 'scripted' | 'ai';
 }

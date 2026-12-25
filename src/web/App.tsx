@@ -4,8 +4,10 @@ import { playScene } from '../content/index.js';
 import { listeningLines } from '../core/drills.js';
 import { Icon } from './components/Icon.js';
 import { SCENARIO_IDS, type Scenario } from '../core/types.js';
+import { useReminders } from './game/reminders.js';
 import { GameProvider, useGame, useRoute } from './game/state.js';
 import { Drills, type DrillItem } from './screens/Drill.js';
+import { DiaryScreen } from './screens/Diary.js';
 import { Home } from './screens/Home.js';
 import { ProgressScreen } from './screens/Progress.js';
 import { SceneScreen } from './screens/Scene.js';
@@ -24,6 +26,7 @@ export function App() {
 
 function Screen() {
   const { progress, settings } = useGame();
+  useReminders();
   // The first visit, until she leaves it. Anyone with something saved has been here before.
   const [first, setFirst] = useState(() => !progress.placement && !progress.days.length && !Object.keys(progress.scenarios).length);
   const [page = '', id, extra] = useRoute();
@@ -45,6 +48,8 @@ function Screen() {
         <Settings />
       ) : page === 'progress' ? (
         <ProgressScreen />
+      ) : page === 'diary' ? (
+        <DiaryScreen />
       ) : page === 'today' ? (
         <Today />
       ) : page === 'scene' && scene ? (
@@ -66,7 +71,7 @@ function Screen() {
 }
 
 function Nav({ page }: { page: string }) {
-  const here = page === 'settings' || page === 'progress' ? page : '';
+  const here = page === 'settings' || page === 'progress' ? page : page === 'diary' ? 'progress' : '';
   return (
     <nav className="dock-nav" aria-label="Main">
       {(
