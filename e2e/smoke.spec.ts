@@ -37,6 +37,7 @@ test('map to conversation to summary, by voice', async ({ page }) => {
   // A slip is named, and can be tried again.
   await mic.click();
   await expect(page.getByText('So close')).toBeVisible();
+  await expect(page.getByText(/Use は here, not を/)).toBeVisible();
   await page.getByRole('button', { name: 'Try again' }).click();
   await mic.click();
   await page.getByRole('button', { name: 'Continue' }).click();

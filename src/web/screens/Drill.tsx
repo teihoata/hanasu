@@ -163,7 +163,7 @@ function Drill({
   };
 
   const answer = (heard: HeardSpeech, mode: InputMode) => {
-    const lexicon = buildLexicon([drill.target.jp, ...scene.introduces.flatMap((c) => c.examples.map((e) => e.jp))]);
+    const lexicon = buildLexicon([...scene.introduces.flatMap((c) => c.examples.map((e) => e.jp)), drill.target.jp]);
     const evaluation = judgeDrill(drill, heard, { lexicon, inputMode: mode, hesitationMs: heard.firstSoundMs });
     if (evaluation.outcome === 'unheard') return setUnheard(true);
     const good = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';

@@ -109,10 +109,11 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
   if (done) return <Summary result={done} partner={scene.id} onAgain={onAgain} />;
 
   const answer = (current: LearnerTurn, heard: HeardSpeech, mode: InputMode) => {
+    // Later lines win where a kanji reads two ways, so the accepted answers go last.
     const lexicon = buildLexicon([
-      ...current.accepts.map((accepted) => accepted.utterance.jp),
-      ...scene.introduces.flatMap((c) => c.examples.map((e) => e.jp)),
       ...(asked.current ? [asked.current.jp] : []),
+      ...scene.introduces.flatMap((c) => c.examples.map((e) => e.jp)),
+      ...current.accepts.map((accepted) => accepted.utterance.jp),
     ]);
     const evaluation = judge(current, heard, { lexicon, inputMode: mode, hesitationMs: heard.firstSoundMs });
     const landed = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';
