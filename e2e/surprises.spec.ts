@@ -4,12 +4,15 @@ import { phone, speak } from './player.js';
 /** Off the expected path, by voice: the partner answers what she said, and the scene goes on from there. */
 
 const saidByThem = (page: Page, words: string) => expect.poll(() => page.evaluate(() => window.heard ?? '')).toContain(words);
+/** The first way of saying each line: they have several, and pick one. */
+const sameWords = (page: Page) => page.addInitScript(() => (Math.random = () => 0));
 const go = (page: Page) => page.getByRole('button', { name: 'Continue' }).click();
 
 test('a café that listens: questions, another drink, a changed mind and a no', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   await phone(page);
+  await sameWords(page);
   await page.goto('/#/talk/cafe');
   await page.getByRole('button', { name: 'Tap to go in' }).click();
   await expect(page.getByText('Your turn')).toBeVisible();
