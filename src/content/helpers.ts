@@ -160,3 +160,41 @@ export const payment = slot(
   v('スイカ', 'suika', 'with Suica'),
   v('ペイペイ', 'peipei', 'with PayPay'),
 );
+
+// ---------------------------------------------------------------------------------------------
+// Off the path: see content/surprises/
+
+/** Answers that make sense, and what they say to them. Without `next` it is still her turn. */
+export const other = (said: string[], line: Utterance, next?: TurnId | null) => ({ said, line, ...(next === undefined ? {} : { next }) });
+
+/** What she asks about, in any of these words, and what they tell her. */
+export const about = (words: string[], line: Utterance, ...turns: TurnId[]) => ({ about: words, line, ...(turns.length ? { turns } : {}) });
+
+/** Other ways to pay. */
+export const morePay: VariationValue[] = [
+  v('クレジットカード', 'kurejitto kaado', 'by credit card'),
+  v('パスモ', 'pasumo', 'with Pasmo'),
+  v('カード', 'kaado', 'by card'),
+  v('{現金|げんきん}', 'genkin', 'in cash'),
+  v('スイカ', 'suika', 'with Suica'),
+  v('ペイペイ', 'peipei', 'with PayPay'),
+];
+
+export const cardOrCash = u('カードですか、{現金|げんきん}ですか？', 'kaado desu ka, genkin desu ka', 'By card, or in cash?');
+
+const HOURS: [string, string, string, string][] = [
+  ['{一時|いちじ}', 'ichiji', 'one', 'half past one'], ['{二時|にじ}', 'niji', 'two', 'half past two'], ['{三時|さんじ}', 'sanji', 'three', 'half past three'], ['{四時|よじ}', 'yoji', 'four', 'half past four'],
+  ['{五時|ごじ}', 'goji', 'five', 'half past five'], ['{六時|ろくじ}', 'rokuji', 'six', 'half past six'], ['{七時|しちじ}', 'shichiji', 'seven', 'half past seven'], ['{八時|はちじ}', 'hachiji', 'eight', 'half past eight'],
+  ['{九時|くじ}', 'kuji', 'nine', 'half past nine'], ['{十時|じゅうじ}', 'juuji', 'ten', 'half past ten'], ['{十一時|じゅういちじ}', 'juuichiji', 'eleven', 'half past eleven'], ['{十二時|じゅうにじ}', 'juuniji', 'twelve', 'half past twelve'],
+];
+
+/** Every hour and half hour. */
+export const clock: VariationValue[] = HOURS.flatMap(([jp, romaji, hour, half]) => [
+  v(jp, romaji, hour),
+  v(jp.replace('|', '半|').replace('}', 'はん}'), `${romaji} han`, half),
+]);
+
+export const weekdays: VariationValue[] = [
+  v('{月曜日|げつようび}', 'getsuyoubi', 'Monday'), v('{火曜日|かようび}', 'kayoubi', 'Tuesday'), v('{水曜日|すいようび}', 'suiyoubi', 'Wednesday'), v('{木曜日|もくようび}', 'mokuyoubi', 'Thursday'),
+  v('{金曜日|きんようび}', 'kinyoubi', 'Friday'), v('{土曜日|どようび}', 'doyoubi', 'Saturday'), v('{日曜日|にちようび}', 'nichiyoubi', 'Sunday'),
+];

@@ -6,7 +6,7 @@
  * second screen. Within a slot every value comes round before any repeats.
  */
 import { rubyToPlain } from './ruby.js';
-import type { DialogueTurn, Scenario, TurnId, VariationSlot, VariationValue } from './types.js';
+import type { DialogueTurn, Scenario, Surprises, TurnId, VariationSlot, VariationValue } from './types.js';
 
 /** A small seeded generator (mulberry32), from 0 up to 1. */
 export function seeded(seed: number): () => number {
@@ -56,11 +56,13 @@ export function pickValue(slot: VariationSlot, play: number): VariationValue {
 export type Picks = Record<string, VariationValue>;
 
 const PLACE = /<([A-Za-z]\w*)(?:\.(\w+))?(:jp)?>/g;
-const JAPANESE = new Set(['jp', 'frame', 'tiles', 'extras', 'name', 'keys']);
+const JAPANESE = new Set(['jp', 'frame', 'tiles', 'extras', 'name', 'keys', 'about', 'said']);
 
 function fill(text: string, key: string, picks: Picks): string {
-  return text.replace(PLACE, (_, name: string, fact: string | undefined, plain: string | undefined) => {
+  return text.replace(PLACE, (place, name: string, fact: string | undefined, plain: string | undefined) => {
     const id = name.charAt(0).toLowerCase() + name.slice(1);
+    // What she chooses is only known once she has said it.
+    if (id === 'said' && !picks.said) return place;
     const value = fact ? picks[id]?.with?.[fact] : picks[id];
     if (!value) throw new Error(`Nothing to put in <${name}${fact ? `.${fact}` : ''}> in "${text}"`);
     if (plain) return rubyToPlain(value.jp);
@@ -80,8 +82,13 @@ export function fillAll<T>(value: T, picks: Picks, key = ''): T {
   return value;
 }
 
-const exits = (turn: DialogueTurn): (TurnId | null)[] =>
-  turn.speaker === 'partner' ? [turn.next] : [...turn.accepts.map((answer) => answer.next), turn.rescue.next];
+/** Everywhere a turn can lead, surprises too. */
+export function exits(turn: DialogueTurn, surprises?: Surprises): (TurnId | null)[] {
+  if (turn.speaker === 'partner') return [turn.next];
+  const { others = [], refusal } = surprises?.turns?.[turn.id] ?? {};
+  const off = [...others, ...(refusal ? [refusal] : [])].flatMap((reply) => (reply.next === undefined ? [] : [reply.next]));
+  return [...turn.accepts.map((answer) => answer.next), turn.rescue.next, ...off];
+}
 
 /** Other values of the slots a turn listens for, to go among its tiles. */
 function decoysFor(turn: DialogueTurn, slots: VariationSlot[], picks: Picks): string[] {
@@ -108,16 +115,18 @@ export function withPicks(scene: Scenario, picks: Picks): Scenario {
   const met = new Set<TurnId | null>([filled.startTurnId, ...filled.twists.map((twist) => twist.startTurnId)]);
   for (const id of met) {
     const turn = id === null ? undefined : byId.get(id);
-    if (turn) for (const next of exits(turn)) met.add(next);
+    if (turn) for (const next of exits(turn, filled.surprises)) met.add(next);
   }
   return { ...filled, turns: turns.filter((turn) => met.has(turn.id)) };
 }
 
 /** The scene as it goes on its nth play, counting from 0. `fixed` sets slots by hand, like her name. */
 export function vary(scene: Scenario, play: number, fixed: Picks = {}): Scenario {
-  const picks = Object.fromEntries((scene.slots ?? []).map((slot) => [slot.id, fixed[slot.id] ?? pickValue(slot, play)]));
-  return withPicks(scene, picks);
+  return withPicks(scene, picksFor(scene, play, fixed));
 }
+
+export const picksFor = (scene: Scenario, play: number, fixed: Picks = {}): Picks =>
+  Object.fromEntries((scene.slots ?? []).map((slot) => [slot.id, fixed[slot.id] ?? pickValue(slot, play)]));
 
 /**
  * Every value of every slot at least once: what the tests check. The first is the first play, then

@@ -1,4 +1,5 @@
 import { rubyPieces, rubyToPlain, rubyToReading } from './ruby.js';
+import { exits as exitsOf } from './variation.js';
 import type { RubyText, Scenario, TurnId } from './types.js';
 
 /**
@@ -57,7 +58,7 @@ export function scenarioProblems(scenario: Scenario, knownChunkIds: Iterable<str
       exits.set(turn.id, [turn.next]);
       continue;
     }
-    exits.set(turn.id, [...turn.accepts.map((answer) => answer.next), turn.rescue.next]);
+    exits.set(turn.id, exitsOf(turn, scenario.surprises));
     unique(`turn "${turn.id}": answer`, turn.accepts.map((answer) => answer.id));
     if (turn.accepts[0]?.quality !== 'natural') problems.push(`turn "${turn.id}": the first answer must be a natural one`);
     if (turn.hints.length === 0) problems.push(`turn "${turn.id}" has no hints`);
@@ -105,7 +106,7 @@ function bare(jp: RubyText): string {
 
 /** Every piece of Japanese in the scene, wherever it sits: Japanese only ever lives under these keys. */
 function japaneseIn(value: unknown, key = ''): RubyText[] {
-  if (typeof value === 'string') return ['jp', 'frame', 'tiles', 'extras', 'name', 'keys', 'decoys'].includes(key) ? [value] : [];
+  if (typeof value === 'string') return ['jp', 'frame', 'tiles', 'extras', 'name', 'keys', 'decoys', 'about', 'said'].includes(key) ? [value] : [];
   if (Array.isArray(value)) return value.flatMap((item) => japaneseIn(item, key));
   if (value && typeof value === 'object') return Object.entries(value).flatMap(([k, v]) => japaneseIn(v, k));
   return [];

@@ -102,6 +102,45 @@ export interface Scenario {
   slots?: VariationSlot[];
   /** Situations to say a chunk in with nothing to lean on. The daily session draws on these. */
   recalls?: SentenceDrill[];
+  /** What the partner does with real answers off the path. Kept in content/surprises/, one file a scene. */
+  surprises?: Surprises;
+}
+
+/**
+ * What a partner can do beyond the script. All of it is optional: surprises.ts has something
+ * sensible to say in any scene, and this makes it fit the place. `<slots>` work here too.
+ */
+export interface Surprises {
+  /** Other values she may choose for a slot, that a play never starts with: another drink, another time. */
+  also?: Record<string, VariationValue[]>;
+  /** The slot that holds her name. Any name in kana will do. */
+  name?: string;
+  /** Words of theirs she may ask about, and how they explain each one. */
+  words?: { about: RubyText[]; line: Utterance }[];
+  /** Questions she may put to them. `turns` limits one to where it makes sense. */
+  asks?: { about: RubyText[]; line: Utterance; turns?: TurnId[] }[];
+  /** How they get her attention when she says nothing. */
+  call?: Utterance;
+  turns?: Record<TurnId, TurnSurprises>;
+}
+
+export interface TurnSurprises {
+  /** The question again as one a “yes” can answer, and then a yes is the model answer. */
+  help?: Utterance;
+  /** An easier way to ask that isn't a yes-or-no: a couple of things to choose from. */
+  nudge?: Utterance;
+  /** Sensible answers the script doesn't lead to. Without `next` it is still her turn. */
+  others?: { said: RubyText[]; line: Utterance; next?: TurnId | null }[];
+  /** When she politely says no. Without `next` it is still her turn. */
+  refusal?: { line: Utterance; next?: TurnId | null };
+  /** She named something else where only one thing was on offer. `<said>` is what she named. */
+  otherwise?: Utterance;
+  /** What they say to a different choice, in place of “〜, is it?”. `<said>` is what she chose. */
+  takes?: Utterance;
+  /** The answer needs all of these slots: what to ask when she has only given the others. */
+  missing?: Record<string, Utterance>;
+  /** Who is talking here, when it isn't the scene's partner. */
+  voice?: Register;
 }
 
 /** One thing that changes between plays: the drink, the platform, the price. */
