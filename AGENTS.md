@@ -18,7 +18,9 @@ against: add optional fields freely, but don't rename or remove one without upda
 | `npm run check` | typecheck, lint, test and build: what CI runs |
 | `npm run test:e2e` | Playwright against the build; run `npm run build` first |
 | `npm run icons` | redraws the app icons after changing `scripts/build-icons.ts` |
-| `npm run cap:sync` | builds and copies into the native projects, once they exist |
+| `npm run cap:sync` | builds and copies into `android/` and `ios/` |
+| `npm run cap:android` / `cap:ios` | syncs, then opens Android Studio / Xcode (iOS needs a Mac with CocoaPods) |
+| `npm run android:apk` | a debug APK; needs JDK 21 and the Android SDK |
 
 ## Playwright on herdr-vm
 

@@ -279,6 +279,8 @@ export interface UserSettings {
   /** Where speaking isn't possible: answers are typed or built from tiles. */
   quietMode: boolean;
   dailyGoalSentences: number;
+  /** Which way of talking to show first and coach towards. Absent means polite. */
+  focus?: 'polite' | 'casual';
   /** The scripted partner always works. The AI one needs a connection and a server that offers it. */
   partner: 'scripted' | 'ai';
 }

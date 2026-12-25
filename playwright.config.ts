@@ -9,7 +9,7 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: { baseURL: `http://127.0.0.1:${port}`, trace: 'retain-on-failure' },
-  projects: [{ name: 'phone', use: devices['Pixel 7'] }],
+  projects: [{ name: 'phone', use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } } }],
   webServer: {
     command: 'node dist/server/index.js',
     url: `http://127.0.0.1:${port}/health`,
