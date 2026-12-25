@@ -21,6 +21,8 @@ export interface Utterance {
   en: string;
   /** A bundled recording, as a path under /audio. Without one, the device's Japanese voice reads it. */
   audio?: string;
+  /** Hepburn with spaces between words, particles as said (wa, e, o). */
+  romaji?: string;
 }
 
 /** How formal a line is. Staff speak keigo; the learner mostly answers in polite, friends in casual. */
@@ -89,6 +91,10 @@ export interface Scenario {
   startTurnId: TurnId;
   /** The same place on another day: played after the main run, without hints. */
   twists: ScenarioTwist[];
+  /** How things are done here: manners and habits worth knowing. */
+  tips?: string[];
+  /** Polite or casual: who speaks how in this scene, and what that means for the learner. */
+  registerNote?: string;
 }
 
 export interface ScenarioTwist {
@@ -157,6 +163,10 @@ interface DrillBase {
   /** The situation, in English. */
   prompt: string;
   target: Utterance;
+  /** Why it is put together this way, particles above all. Shown after an attempt. */
+  coaching?: string;
+  /** Other sentences that are just as right. */
+  alternatives?: Utterance[];
 }
 
 /** A short drill that gets one chunk ready for the scene. */

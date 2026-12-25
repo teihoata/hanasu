@@ -10,14 +10,14 @@ const konbini: Scenario = {
       frame: 'お{願|ねが}いします',
       meaning: 'Yes please',
       usage: 'After はい, this is how you accept an offer. はい alone sounds unfinished.',
-      examples: [{ jp: 'はい、お{願|ねが}いします。', en: 'Yes, please.' }],
+      examples: [{ jp: 'はい、お{願|ねが}いします。', romaji: 'hai, onegaishimasu', en: 'Yes, please.' }],
     },
     {
       id: 'daijoubu-desu',
       frame: '〜は{大丈夫|だいじょうぶ}です',
       meaning: "I'm fine without 〜",
       usage: 'The soft way to turn something down. いいえ on its own sounds abrupt.',
-      examples: [{ jp: '{袋|ふくろ}は{大丈夫|だいじょうぶ}です。', en: "I don't need a bag, thanks." }],
+      examples: [{ jp: '{袋|ふくろ}は{大丈夫|だいじょうぶ}です。', romaji: 'fukuro wa daijoubu desu', en: "I don't need a bag, thanks." }],
     },
     {
       id: 'de-onegaishimasu',
@@ -25,19 +25,25 @@ const konbini: Scenario = {
       meaning: 'With 〜, please',
       usage: 'Names the way you want something done: by card, hot, to take away.',
       examples: [
-        { jp: 'カードでお{願|ねが}いします。', en: 'By card, please.' },
-        { jp: '{現金|げんきん}でお{願|ねが}いします。', en: 'In cash, please.' },
+        { jp: 'カードでお{願|ねが}いします。', romaji: 'kaado de onegaishimasu', en: 'By card, please.' },
+        { jp: '{現金|げんきん}でお{願|ねが}いします。', romaji: 'genkin de onegaishimasu', en: 'In cash, please.' },
       ],
     },
   ],
   reviews: [],
+  tips: [
+    'You needn’t greet the assistant back after いらっしゃいませ. A small nod is plenty.',
+    'Put cash or your card on the little tray rather than handing it over.',
+    'Bags cost a few yen, so you are always asked. ポイントカードはお持ちですか is a point card: answer ないです.',
+  ],
+  registerNote: 'The assistant speaks keigo, very formal shop Japanese. You only need plain polite です and ます.',
   drills: [
     {
       id: 'catch-bag',
       kind: 'catch',
       chunkIds: ['daijoubu-desu'],
       prompt: 'What is the assistant asking about?',
-      target: { jp: '{袋|ふくろ}はご{利用|りよう}ですか？', en: 'Would you like a bag?' },
+      target: { jp: '{袋|ふくろ}はご{利用|りよう}ですか？', romaji: 'fukuro wa go riyou desu ka', en: 'Would you like a bag?' },
       choices: ['A bag', 'Chopsticks', 'A point card'],
       answerIndex: 0,
     },
@@ -46,14 +52,14 @@ const konbini: Scenario = {
       kind: 'shadow',
       chunkIds: ['daijoubu-desu'],
       prompt: 'Turn down a bag, politely.',
-      target: { jp: '{袋|ふくろ}は{大丈夫|だいじょうぶ}です。', en: "I don't need a bag, thanks." },
+      target: { jp: '{袋|ふくろ}は{大丈夫|だいじょうぶ}です。', romaji: 'fukuro wa daijoubu desu', en: "I don't need a bag, thanks." },
     },
     {
       id: 'build-card',
       kind: 'build',
       chunkIds: ['de-onegaishimasu'],
       prompt: 'You want to pay by card.',
-      target: { jp: 'カードでお{願|ねが}いします。', en: 'By card, please.' },
+      target: { jp: 'カードでお{願|ねが}いします。', romaji: 'kaado de onegaishimasu', en: 'By card, please.' },
       tiles: ['カード', 'で', 'お{願|ねが}いします'],
       extras: ['を', 'に'],
     },
@@ -63,18 +69,18 @@ const konbini: Scenario = {
       chunkIds: ['de-onegaishimasu'],
       prompt: 'Your card is declined. Pay in cash instead.',
       frame: '〜でお{願|ねが}いします',
-      from: { jp: 'カードでお{願|ねが}いします。', en: 'By card, please.' },
-      target: { jp: '{現金|げんきん}でお{願|ねが}いします。', en: 'In cash, please.' },
+      from: { jp: 'カードでお{願|ねが}いします。', romaji: 'kaado de onegaishimasu', en: 'By card, please.' },
+      target: { jp: '{現金|げんきん}でお{願|ねが}いします。', romaji: 'genkin de onegaishimasu', en: 'In cash, please.' },
     },
     {
       id: 'respond-heat',
       kind: 'respond',
       chunkIds: ['onegaishimasu'],
       prompt: 'You want it hot. Answer before the assistant moves on.',
-      cue: { jp: '{温|あたた}めますか？', en: 'Shall I heat it up?' },
+      cue: { jp: '{温|あたた}めますか？', romaji: 'atatamemasu ka', en: 'Shall I heat it up?' },
       seconds: 4,
-      target: { jp: 'はい、お{願|ねが}いします。', en: 'Yes, please.' },
-      alternatives: [{ jp: 'お{願|ねが}いします。', en: 'Please.' }],
+      target: { jp: 'はい、お{願|ねが}いします。', romaji: 'hai, onegaishimasu', en: 'Yes, please.' },
+      alternatives: [{ jp: 'お{願|ねが}いします。', romaji: 'onegaishimasu', en: 'Please.' }],
     },
   ],
   startTurnId: 'ask-heat',
@@ -82,9 +88,9 @@ const konbini: Scenario = {
     {
       id: 'ask-heat',
       speaker: 'partner',
-      line: { jp: 'お{弁当|べんとう}、{温|あたた}めますか？', en: 'Shall I heat up your bento?' },
-      variants: [{ jp: 'こちら、{温|あたた}めますか？', en: 'Shall I heat this up?' }],
-      simpler: { jp: '{温|あたた}めますか？', en: 'Heat it up?' },
+      line: { jp: 'お{弁当|べんとう}、{温|あたた}めますか？', romaji: 'obentou, atatamemasu ka', en: 'Shall I heat up your bento?' },
+      variants: [{ jp: 'こちら、{温|あたた}めますか？', romaji: 'kochira, atatamemasu ka', en: 'Shall I heat this up?' }],
+      simpler: { jp: '{温|あたた}めますか？', romaji: 'atatamemasu ka', en: 'Heat it up?' },
       next: 'answer-heat',
     },
     {
@@ -94,7 +100,7 @@ const konbini: Scenario = {
       accepts: [
         {
           id: 'yes-please',
-          utterance: { jp: 'はい、お{願|ねが}いします。', en: 'Yes, please.' },
+          utterance: { jp: 'はい、お{願|ねが}いします。', romaji: 'hai, onegaishimasu', en: 'Yes, please.' },
           register: 'polite',
           quality: 'natural',
           chunkIds: ['onegaishimasu'],
@@ -102,7 +108,7 @@ const konbini: Scenario = {
         },
         {
           id: 'no-thanks',
-          utterance: { jp: 'あ、{大丈夫|だいじょうぶ}です。', en: "Oh, it's fine as it is." },
+          utterance: { jp: 'あ、{大丈夫|だいじょうぶ}です。', romaji: 'a, daijoubu desu', en: "Oh, it's fine as it is." },
           register: 'polite',
           quality: 'natural',
           chunkIds: ['daijoubu-desu'],
@@ -110,7 +116,7 @@ const konbini: Scenario = {
         },
         {
           id: 'heat-it',
-          utterance: { jp: '{温|あたた}めてください。', en: 'Heat it, please.' },
+          utterance: { jp: '{温|あたた}めてください。', romaji: 'atatamete kudasai', en: 'Heat it, please.' },
           register: 'polite',
           quality: 'understood',
           note: 'Clear, but it sounds like an instruction. They offered, so はい、お願いします is all you need.',
@@ -124,16 +130,16 @@ const konbini: Scenario = {
         { kind: 'first-words', jp: 'はい、お…' },
       ],
       rescue: {
-        line: { jp: '{温|あたた}めますね。', en: "I'll heat it up, then." },
+        line: { jp: '{温|あたた}めますね。', romaji: 'atatamemasu ne', en: "I'll heat it up, then." },
         next: 'ask-bag',
       },
     },
     {
       id: 'ask-bag',
       speaker: 'partner',
-      line: { jp: '{袋|ふくろ}はご{利用|りよう}ですか？', en: 'Would you like a bag?' },
-      variants: [{ jp: 'レジ{袋|ぶくろ}はお{使|つか}いになりますか？', en: 'Will you be using a carrier bag?' }],
-      simpler: { jp: '{袋|ふくろ}、いりますか？', en: 'Do you need a bag?' },
+      line: { jp: '{袋|ふくろ}はご{利用|りよう}ですか？', romaji: 'fukuro wa go riyou desu ka', en: 'Would you like a bag?' },
+      variants: [{ jp: 'レジ{袋|ぶくろ}はお{使|つか}いになりますか？', romaji: 'reji bukuro wa otsukai ni narimasu ka', en: 'Will you be using a carrier bag?' }],
+      simpler: { jp: '{袋|ふくろ}、いりますか？', romaji: 'fukuro, irimasu ka', en: 'Do you need a bag?' },
       next: 'answer-bag',
     },
     {
@@ -143,7 +149,7 @@ const konbini: Scenario = {
       accepts: [
         {
           id: 'bag-fine',
-          utterance: { jp: '{袋|ふくろ}は{大丈夫|だいじょうぶ}です。', en: "I don't need a bag, thanks." },
+          utterance: { jp: '{袋|ふくろ}は{大丈夫|だいじょうぶ}です。', romaji: 'fukuro wa daijoubu desu', en: "I don't need a bag, thanks." },
           register: 'polite',
           quality: 'natural',
           chunkIds: ['daijoubu-desu'],
@@ -151,7 +157,7 @@ const konbini: Scenario = {
         },
         {
           id: 'fine',
-          utterance: { jp: '{大丈夫|だいじょうぶ}です。', en: "I'm fine, thanks." },
+          utterance: { jp: '{大丈夫|だいじょうぶ}です。', romaji: 'daijoubu desu', en: "I'm fine, thanks." },
           register: 'polite',
           quality: 'natural',
           chunkIds: ['daijoubu-desu'],
@@ -159,7 +165,7 @@ const konbini: Scenario = {
         },
         {
           id: 'dont-need',
-          utterance: { jp: 'いりません。', en: "I don't need one." },
+          utterance: { jp: 'いりません。', romaji: 'irimasen', en: "I don't need one." },
           register: 'polite',
           quality: 'understood',
           note: 'Correct, but a little curt. 大丈夫です says the same thing more softly.',
@@ -173,15 +179,15 @@ const konbini: Scenario = {
         { kind: 'first-words', jp: '{袋|ふくろ}は…' },
       ],
       rescue: {
-        line: { jp: '{袋|ふくろ}なしでよろしいですね。', en: 'No bag, then.' },
+        line: { jp: '{袋|ふくろ}なしでよろしいですね。', romaji: 'fukuro nashi de yoroshii desu ne', en: 'No bag, then.' },
         next: 'ask-chopsticks',
       },
     },
     {
       id: 'ask-chopsticks',
       speaker: 'partner',
-      line: { jp: 'お{箸|はし}はお{付|つ}けしますか？', en: 'Shall I put in some chopsticks?' },
-      simpler: { jp: 'お{箸|はし}、いりますか？', en: 'Do you need chopsticks?' },
+      line: { jp: 'お{箸|はし}はお{付|つ}けしますか？', romaji: 'ohashi wa otsuke shimasu ka', en: 'Shall I put in some chopsticks?' },
+      simpler: { jp: 'お{箸|はし}、いりますか？', romaji: 'ohashi, irimasu ka', en: 'Do you need chopsticks?' },
       next: 'answer-chopsticks',
     },
     {
@@ -191,7 +197,7 @@ const konbini: Scenario = {
       accepts: [
         {
           id: 'two-pairs',
-          utterance: { jp: 'はい、{二膳|にぜん}お{願|ねが}いします。', en: 'Yes, two pairs, please.' },
+          utterance: { jp: 'はい、{二膳|にぜん}お{願|ねが}いします。', romaji: 'hai, nizen onegaishimasu', en: 'Yes, two pairs, please.' },
           register: 'polite',
           quality: 'natural',
           chunkIds: ['onegaishimasu'],
@@ -199,7 +205,7 @@ const konbini: Scenario = {
         },
         {
           id: 'two-things',
-          utterance: { jp: 'はい、{二|ふた}つお{願|ねが}いします。', en: 'Yes, two, please.' },
+          utterance: { jp: 'はい、{二|ふた}つお{願|ねが}いします。', romaji: 'hai, futatsu onegaishimasu', en: 'Yes, two, please.' },
           register: 'polite',
           quality: 'understood',
           note: 'Everyone will understand. Pairs of chopsticks have their own counter: 二膳.',
@@ -213,15 +219,15 @@ const konbini: Scenario = {
         { kind: 'first-words', jp: 'はい、{二膳|にぜん}…' },
       ],
       rescue: {
-        line: { jp: '{二膳|にぜん}お{入|い}れしますね。', en: "I'll put in two pairs." },
+        line: { jp: '{二膳|にぜん}お{入|い}れしますね。', romaji: 'nizen oire shimasu ne', en: "I'll put in two pairs." },
         next: 'ask-payment',
       },
     },
     {
       id: 'ask-payment',
       speaker: 'partner',
-      line: { jp: 'お{支払|しはら}いはいかがなさいますか？', en: 'How would you like to pay?' },
-      simpler: { jp: 'お{支払|しはら}いは？', en: 'How are you paying?' },
+      line: { jp: 'お{支払|しはら}いはいかがなさいますか？', romaji: 'oshiharai wa ikaga nasaimasu ka', en: 'How would you like to pay?' },
+      simpler: { jp: 'お{支払|しはら}いは？', romaji: 'oshiharai wa', en: 'How are you paying?' },
       next: 'answer-payment',
     },
     {
@@ -231,7 +237,7 @@ const konbini: Scenario = {
       accepts: [
         {
           id: 'by-card',
-          utterance: { jp: 'カードでお{願|ねが}いします。', en: 'By card, please.' },
+          utterance: { jp: 'カードでお{願|ねが}いします。', romaji: 'kaado de onegaishimasu', en: 'By card, please.' },
           register: 'polite',
           quality: 'natural',
           chunkIds: ['de-onegaishimasu'],
@@ -239,7 +245,7 @@ const konbini: Scenario = {
         },
         {
           id: 'card-ok',
-          utterance: { jp: 'カードは{使|つか}えますか？', en: 'Can I use a card?' },
+          utterance: { jp: 'カードは{使|つか}えますか？', romaji: 'kaado wa tsukaemasu ka', en: 'Can I use a card?' },
           register: 'polite',
           quality: 'natural',
           chunkIds: [],
@@ -252,20 +258,20 @@ const konbini: Scenario = {
         { kind: 'first-words', jp: 'カードで…' },
       ],
       rescue: {
-        line: { jp: 'カードですね。こちらにどうぞ。', en: 'Card, is it? Just here, please.' },
+        line: { jp: 'カードですね。こちらにどうぞ。', romaji: 'kaado desu ne. kochira ni douzo', en: 'Card, is it? Just here, please.' },
         next: 'goodbye',
       },
     },
     {
       id: 'card-yes',
       speaker: 'partner',
-      line: { jp: 'はい、お{使|つか}いいただけます。こちらにどうぞ。', en: 'Yes, you can. Just here, please.' },
+      line: { jp: 'はい、お{使|つか}いいただけます。こちらにどうぞ。', romaji: 'hai, otsukai itadakemasu. kochira ni douzo', en: 'Yes, you can. Just here, please.' },
       next: 'goodbye',
     },
     {
       id: 'goodbye',
       speaker: 'partner',
-      line: { jp: 'ありがとうございました。またお{越|こ}しくださいませ。', en: 'Thank you. Please come again.' },
+      line: { jp: 'ありがとうございました。またお{越|こ}しくださいませ。', romaji: 'arigatou gozaimashita. mata okoshi kudasaimase', en: 'Thank you. Please come again.' },
       next: null,
     },
   ],
