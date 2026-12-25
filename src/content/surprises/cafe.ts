@@ -83,7 +83,7 @@ const cafe: Surprises = {
       refusal: { line: u('かしこまりました。{申|もう}し{訳|わけ}ございません。またお{待|ま}ちしております。', 'kashikomarimashita. moushiwake gozaimasen. mata omachi shite orimasu', "Certainly. I'm very sorry. We hope to see you again."), next: null },
     },
     instead: {
-      otherwise: u('{申|もう}し{訳|わけ}ございません、<said>もないんです。<other>はいかがですか？', 'moushiwake gozaimasen, <said> mo nai ndesu. <other> wa ikaga desu ka', "I'm so sorry, we're out of <said> too. How about <other>?"),
+      otherwise: u('{申|もう}し{訳|わけ}ございません、<said>はないんです。<other>はいかがですか？', 'moushiwake gozaimasen, <said> wa nai ndesu. <other> wa ikaga desu ka', "I'm so sorry, we're out of <said> too. How about <other>?"),
       others: [other(['ほかに{何|なに}がありますか', '{何|なに}がありますか'], u('{今日|きょう}は、<other>だけなんです。', 'kyou wa, <other> dake nan desu', 'Today it is only <other>.'))],
       refusal: { line: u('かしこまりました。またお{待|ま}ちしております。', 'kashikomarimashita. mata omachi shite orimasu', 'Certainly. We hope to see you again.'), next: null },
     },

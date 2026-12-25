@@ -21,6 +21,9 @@ const clinic: Surprises = {
       v('{一昨日|おととい}', 'ototoi', 'since the day before yesterday'),
       v('{昨日|きのう}の{夜|よる}', 'kinou no yoru', 'since last night'),
       v('{二日前|ふつかまえ}', 'futsuka mae', 'for two days'),
+      v('{二日|ふつか}', 'futsuka', 'for two days'),
+      v('{三日|みっか}', 'mikka', 'for three days'),
+      v('{三日前|みっかまえ}', 'mikka mae', 'for three days'),
       v('{四日前|よっかまえ}', 'yokka mae', 'for four days'),
       v('{一週間前|いっしゅうかんまえ}', 'isshuukan mae', 'for a week'),
       v('{月曜日|げつようび}', 'getsuyoubi', 'since Monday'),
@@ -54,7 +57,7 @@ const clinic: Surprises = {
       others: [
         other(['{熱|ねつ}があります', '{熱|ねつ}があるんです', '{熱|ねつ}です'], u('{熱|ねつ}ですか。それはつらいですね。どこか{痛|いた}いところはありますか？', 'netsu desu ka. sore wa tsurai desu ne. doko ka itai tokoro wa arimasu ka', 'A fever? That must be hard. Does anything hurt?')),
         other(['{咳|せき}が{出|で}ます', '{咳|せき}が{出|で}るんです', '{風邪|かぜ}です', '{風邪|かぜ}をひきました', '{風邪|かぜ}をひいたんです', '{鼻水|はなみず}が{出|で}ます'], u('{風邪|かぜ}かもしれませんね。どこか{痛|いた}いところはありますか？', 'kaze kamo shiremasen ne. doko ka itai tokoro wa arimasu ka', 'It may be a cold. Does anything hurt?')),
-        other(['{気持|きも}ちが{悪|わる}いです', '{気分|きぶん}が{悪|わる}いです', '{具合|ぐあい}が{悪|わる}いです', '{調子|ちょうし}が{悪|わる}いです', '{体調|たいちょう}が{悪|わる}いです', '{痛|いた}いです', '{痛|いた}いんです'], u('それはつらいですね。どこが{痛|いた}いですか？', 'sore wa tsurai desu ne. doko ga itai desu ka', 'That must be hard. Where does it hurt?')),
+        other(['{気持|きも}ちが{悪|わる}いです', '{気分|きぶん}が{悪|わる}いです', '{具合|ぐあい}が{悪|わる}いです', '{調子|ちょうし}が{悪|わる}いです', '{体調|たいちょう}が{悪|わる}いです', '{痛|いた}いです', '{痛|いた}いんです', '{少|すこ}し{痛|いた}いです'], u('それはつらいですね。どこが{痛|いた}いですか？', 'sore wa tsurai desu ne. doko ga itai desu ka', 'That must be hard. Where does it hurt?')),
         other(['{薬|くすり}をください', '{薬|くすり}はありますか', '{薬|くすり}が{欲|ほ}しいんですが'], u('はい。どこが{痛|いた}いですか？', 'hai. doko ga itai desu ka', 'Yes. Where does it hurt?')),
       ],
     },

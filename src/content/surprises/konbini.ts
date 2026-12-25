@@ -28,6 +28,7 @@ const konbini: Surprises = {
   turns: {
     'answer-heat': {
       others: [
+        other(['そのままで', 'そのままでいいです', 'そのままで{大丈夫|だいじょうぶ}です', '{冷|つめ}たいままで', '{冷|つめ}たいままでいいです'], u('かしこまりました。そのままですね。', 'kashikomarimashita. sono mama desu ne', 'Certainly. Just as it is.'), '<afterHeat>'),
         other(['レンジはありますか', '{自分|じぶん}で{温|あたた}めます', '{自分|じぶん}でします'], u('レンジはあちらです。ご{自由|じゆう}にお{使|つか}いください。', 'renji wa achira desu. gojiyuu ni otsukai kudasai', 'The microwave is over there. Please help yourself.'), '<afterHeat>'),
         other(['{少|すこ}しだけお{願|ねが}いします', '{少|すこ}しだけ{温|あたた}めてください', '{少|すこ}し{温|あたた}めてください'], u('{少|すこ}しだけですね。かしこまりました。', 'sukoshi dake desu ne. kashikomarimashita', 'Just a little. Certainly.'), '<afterHeat>'),
       ],

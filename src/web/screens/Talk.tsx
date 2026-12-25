@@ -1,19 +1,19 @@
 import { Icon } from '../components/Icon.js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { HeardSpeech } from '../../core/ports.js';
 import { catalog } from '../../content/catalog.js';
-import { findChunk, playScene } from '../../content/index.js';
-import type { AcceptedResponse, InputMode, LearnerTurn, Scenario, ScenarioId, SpeechEvaluation, TurnId, UserProgress, Utterance } from '../../core/types.js';
+import { findChunk, openScene } from '../../content/index.js';
+import type { AcceptedResponse, InputMode, LearnerTurn, ScenarioId, SpeechEvaluation, TurnId, UserProgress, Utterance } from '../../core/types.js';
 import { AnswerPad } from '../components/AnswerPad.js';
 import { Avatar, type Mood } from '../components/Avatar.js';
 import { Backdrop } from '../components/Backdrop.js';
 import { Koto } from '../components/Koto.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
 import { Bar, Button, Doorway, MeantTheSame, Replay, TopBar, useSay, Wave } from '../components/ui.js';
-import { judge } from '../../core/judge.js';
-import { buildLexicon } from '../../core/normalize.js';
 import { rubyToPlain } from '../../core/ruby.js';
+import { withPicks } from '../../core/variation.js';
 import { answersLeft, partnerLine } from '../../core/session.js';
+import { type Memory, type Play, type Reply, type ReplyKind, respond } from '../../core/surprises.js';
 import { amend, hesitation, practise, recordScene } from '../game/progress.js';
 import { chime } from '../game/sound.js';
 import { useGame, useJapaneseVoice } from '../game/state.js';
@@ -29,9 +29,30 @@ const badge: Record<SpeechEvaluation['outcome'], string> = {
   natural: 'Sounds natural',
   understood: 'They’d understand',
   close: 'So close',
-  missed: 'Not quite',
+  missed: 'They didn’t follow',
   unheard: 'I didn’t hear that',
 };
+
+/** What she did there, when it wasn't an answer yet. Every one of these is something people do. */
+const notes: Partial<Record<ReplyKind, string>> = {
+  again: 'Asked again. That is good Japanese, and it costs nothing.',
+  slower: 'You asked, and they slow down.',
+  word: 'You asked about a word, and they told you.',
+  stuck: 'Not knowing is fine. They made it easier.',
+  question: 'They answered you. It’s still your turn.',
+  language: 'They’ll go slowly. Any words you have will do.',
+  wait: 'They’ll wait.',
+  social: 'Nicely said. It’s still your turn.',
+  partial: 'Half of it is there. They need one more thing.',
+  changed: 'You changed your mind, and they followed.',
+  correction: 'Not quite what they said. Listen once more.',
+  refusal: 'They took that as a no, and they still need an answer.',
+  unplaced: 'They didn’t catch that, so they asked in another way.',
+  silence: 'I didn’t hear that. No harm done: try again.',
+};
+
+/** How long she may think before they say something, if she hasn't touched anything. */
+const PATIENCE = 15_000;
 
 interface TalkProps {
   id: ScenarioId;
@@ -51,8 +72,10 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
   const { settings, update, progress } = useGame();
   // Set once: the count goes up at the end, and the scene on screen must not change with it.
   const [play] = useState(progress.scenarios[id]?.plays ?? 0);
-  const [scene] = useState<Scenario | undefined>(() => playScene(id, play, settings.name));
-  if (!scene) throw new Error(`There is no scene "${id}"`);
+  // What she chooses changes the rest of it: the drink they repeat, the time they write down.
+  const [live, setLive] = useState<Play | undefined>(() => openScene(id, play, settings.name));
+  if (!live) throw new Error(`There is no scene "${id}"`);
+  const { scene } = live;
   const say = useSay();
   const voice = useJapaneseVoice();
   const [stampsBefore] = useState(progress.scenarios[scene.id]?.stamps ?? 0);
@@ -68,15 +91,20 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
   const [mood, setMood] = useState<Mood>('idle');
   const [hints, setHints] = useState(0);
   /** A judged answer waiting on the learner: carry on, or try again. */
-  const [verdict, setVerdict] = useState<{ next: TurnId | null; evaluation: SpeechEvaluation; note?: string } | null>(null);
+  const [verdict, setVerdict] = useState<{ next: TurnId | null; evaluation: SpeechEvaluation; line?: Utterance | null; note?: string } | null>(null);
+  /** Something other than an answer: they replied, and it is still her turn. */
+  const [aside, setAside] = useState<{ kind: ReplyKind; mode?: InputMode } | null>(null);
+  /** Goes up with each thing said, for a fresh answer pad. */
+  const [attempt, setAttempt] = useState(0);
+  const memory = useRef<Memory>({});
+  const history = useRef<NonNullable<Memory['history']>>([]);
   /** The partner is saying the learner's line for them. */
   const [helping, setHelping] = useState(false);
   const [done, setDone] = useState<Result | null>(null);
   const tally = useRef<Result>({ title, spoken: 0, right: 0, total: 0, hesitations: [], lines: [] });
   const hintsUsed = useRef(0);
   const count = useRef(0);
-  const asked = useRef<Utterance | null>(null);
-  const [simpler, setSimpler] = useState<Utterance | null>(null);
+  const [askerId, setAskerId] = useState<TurnId | null>(null);
   /** Learner turns already answered, for the bar. */
   const [cleared, setCleared] = useState(0);
   const turnStarted = useRef(0);
@@ -92,6 +120,8 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
     };
   }, []);
   const turn = turnOf(turnId);
+  const asker = turnOf(askerId);
+  const simpler = asker?.speaker === 'partner' ? (asker.simpler ?? asker.line) : null;
 
   const push = useCallback((entry: Entry extends infer E ? (E extends Entry ? Omit<E, 'key'> : never) : never) => {
     const key = ++count.current;
@@ -100,11 +130,11 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
 
   const voices = useRef(0);
   const speak = useCallback(
-    async (line: Utterance) => {
+    async (line: Utterance, slow = false) => {
       const mine = ++voices.current;
       setTalking(true);
       if (await canSpeakJapanese()) {
-        if (alive.current) await say(line);
+        if (alive.current) await say(line, slow);
       } else {
         // Nothing to hear: time to read it instead.
         await new Promise((resolve) => setTimeout(resolve, 700 + rubyToPlain(line.jp).length * 70));
@@ -119,20 +149,24 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
 
   // The partner's turns play themselves. Each is shown once, however often React runs this.
   const shown = useRef<TurnId | null>(null);
+  const hers = useRef<TurnId | null>(null);
   useEffect(() => {
     if (turnId === null || !begun) return;
     const current = turnOf(turnId);
     if (!current) return;
     if (current.speaker === 'learner') {
+      // A choice of hers can change the scene in the middle of her turn. It is the same turn.
+      if (hers.current === turnId) return;
+      hers.current = turnId;
       turnStarted.current = Date.now();
       waiting.current = turnStarted.current;
       return;
     }
     if (shown.current === turnId) return;
     shown.current = turnId;
+    hers.current = null;
     const line = partnerLine(current);
-    asked.current = line;
-    setSimpler(current.simpler ?? line);
+    setAskerId(current.id);
     push({ who: 'partner', line });
     void speak(line).then(() => {
       shown.current = null;
@@ -153,7 +187,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
   useEffect(() => {
     const log = scroller.current;
     log?.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
-  }, [log.length, verdict, hints, turnId]);
+  }, [log.length, verdict, aside, hints, turnId]);
 
   if (done) {
     const played = progress.scenarios[scene.id]?.finishedTwistIds ?? [];
@@ -175,41 +209,59 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
     void speak(line);
   };
 
+  const about = (): Memory => ({ ...memory.current, asker: asker?.speaker === 'partner' ? asker : undefined, history: history.current });
+
+  /** They say something to what she said, and it is still her turn. */
+  const stay = (reply: Reply, mode?: InputMode) => {
+    memory.current = { tries: (memory.current.tries ?? 0) + 1, helped: reply.helped, given: reply.given ?? memory.current.given };
+    if (reply.picks) setLive({ ...live, picks: reply.picks, scene: withPicks(live.template, reply.picks) });
+    if (reply.line) {
+      push({ who: 'partner', line: reply.line });
+      void speak(reply.line, reply.slow);
+    }
+    setAside({ kind: reply.kind, mode });
+  };
+
   const answer = (current: LearnerTurn, heard: HeardSpeech, mode: InputMode, startedAt?: number) => {
-    // Later lines win where a kanji reads two ways, so the accepted answers go last.
-    const lexicon = buildLexicon([
-      ...(asked.current ? [asked.current.jp] : []),
-      ...scene.introduces.flatMap((c) => c.examples.map((e) => e.jp)),
-      ...current.accepts.map((accepted) => accepted.utterance.jp),
-    ]);
-    const evaluation = judge(current, heard, { lexicon, inputMode: mode, hesitationMs: hesitation(waiting.current, startedAt, heard.firstSoundMs) });
-    const ok = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';
-    // “Say that again, please” works in every scene.
-    if (!ok && simpler && heard.guesses.some((g) => /もう(一|1|いち)(度|ど)|もういっかい|ゆっくり|mou ?ichido/i.test(g.transcript))) {
-      return repeat(simpler);
-    }
-    if (evaluation.outcome === 'unheard') {
-      setMood('puzzled');
-      setVerdict({ next: current.id, evaluation });
-      return;
-    }
-    const match = current.accepts.find((a) => a.id === evaluation.matchedResponseId);
+    const reply = respond(live, current, heard, about(), { inputMode: mode, hesitationMs: hesitation(waiting.current, startedAt, heard.firstSoundMs) });
+    const { evaluation, kind } = reply;
     const spoken = mode === 'speech' || mode === 'self';
+    setAttempt((n) => n + 1);
+    if (kind === 'silence') {
+      setMood('puzzled');
+      return stay(reply, mode);
+    }
     waiting.current = 0;
     push({ who: 'you', evaluation });
+    const t = tally.current;
+    if (spoken) t.spoken++;
+    const practiceMs = Math.min(60_000, Date.now() - turnStarted.current);
+
+    // Asking, choosing half of it, changing her mind: she spoke, and nothing was right or wrong.
+    if (reply.next === undefined && kind !== 'unplaced') {
+      setMood('idle');
+      update((p) => practise(p, { chunkIds: [], mode: spoken ? 'speak' : 'form', outcome: 'understood', hintsUsed: hints, spoken, practiceMs }));
+      return stay(reply, mode);
+    }
+
+    // Her choice is part of the scene from here on, the model answer included.
+    const now = reply.picks ? withPicks(live.template, reply.picks) : scene;
+    const turnNow = now.turns.find((other): other is LearnerTurn => other.id === current.id && other.speaker === 'learner') ?? current;
+    const ok = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';
+    const match = turnNow.accepts.find((a) => a.id === evaluation.matchedResponseId);
+    const model = preferred(turnNow, settings.focus);
     setMood(ok ? 'happy' : 'puzzled');
     chime(ok ? 'good' : 'nudge');
 
-    const model = preferred(current, settings.focus);
-    const t = tally.current;
     t.total++;
     if (ok) t.right++;
-    if (spoken) t.spoken++;
     if (evaluation.hesitationMs !== undefined) t.hesitations.push(evaluation.hesitationMs);
-    if (evaluation.outcome !== 'natural' && model && !t.lines.some((l) => l.line === model.utterance)) {
+    // Where she said something else that works, there is nothing to put right.
+    const elsewhere = ok && !match;
+    if (evaluation.outcome !== 'natural' && !elsewhere && model && !t.lines.some((l) => l.line === model.utterance)) {
       t.lines.push({ line: model.utterance, said: evaluation.transcript, note: match?.note });
     }
-    const chunkIds = (match ?? model)?.chunkIds ?? [];
+    const chunkIds = elsewhere ? [] : ((match ?? model)?.chunkIds ?? []);
     beforeAnswer.current = { progress, chunkIds, spoken };
     update((p) =>
       practise(p, {
@@ -220,11 +272,20 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
         hintsUsed: hints,
         spoken,
         hesitationMs: evaluation.hesitationMs,
-        practiceMs: Math.min(60_000, Date.now() - turnStarted.current),
+        practiceMs,
       }),
     );
-    // `match.next` may be null: that is the end of the scene, not a missing answer.
-    setVerdict({ next: match ? match.next : current.rescue.next, evaluation, note: match?.quality === 'understood' ? match.note : undefined });
+
+    if (reply.next === undefined) {
+      const before = aside?.kind === 'unplaced';
+      stay(reply, mode);
+      // They ask again first, as people do. The answer is shown only if that didn't help.
+      if (before) setVerdict({ next: current.rescue.next, evaluation });
+      return;
+    }
+    setAside(null);
+    if (reply.picks) setLive({ ...live, picks: reply.picks, scene: now });
+    setVerdict({ next: reply.next, evaluation, line: reply.line, note: match?.quality === 'understood' ? match.note : undefined });
   };
 
   /** A right answer that isn't on the list. The conversation goes on as if it were. */
@@ -235,15 +296,26 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
     t.right++;
     t.lines = t.lines.filter((entry) => entry.line !== preferred(current, settings.focus)?.utterance);
     chime('good');
-    moveOn((preferred(current, settings.focus) ?? current.rescue).next);
+    void moveOn((preferred(current, settings.focus) ?? current.rescue).next);
   };
 
-  const moveOn = (next: TurnId | null) => {
+  /** To the next turn, after anything they say to her answer first. */
+  const moveOn = async (next: TurnId | null, line?: Utterance | null) => {
     hush();
+    if (turnId) history.current.push({ turnId, responseId: verdict?.evaluation.matchedResponseId ?? '' });
+    memory.current = {};
     setCleared((n) => n + 1);
     setVerdict(null);
+    setAside(null);
     setHints(0);
     setMood('idle');
+    if (line) {
+      setHelping(true);
+      push({ who: 'partner', line });
+      await speak(line);
+      if (!alive.current) return;
+      setHelping(false);
+    }
     setTurnId(next);
   };
 
@@ -257,17 +329,13 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
     const t = tally.current;
     hintsUsed.current++;
     // A miss was counted when it was said.
-    if (!verdict) t.total++;
+    if (!verdict && aside?.kind !== 'unplaced') t.total++;
     if (model && !t.lines.some((l) => l.line === model.utterance)) t.lines.push({ line: model.utterance });
-    setVerdict(null);
-    setHelping(true);
-    push({ who: 'partner', line: current.rescue.line });
     // Let them finish: the next line would talk over this one.
-    await speak(current.rescue.line);
-    if (!alive.current) return;
-    setHelping(false);
-    moveOn(current.rescue.next);
+    await moveOn(current.rescue.next, current.rescue.line);
   };
+
+  const quiet = begun && learner && !verdict && !helping && !aside && !talking;
 
   return (
     <div className="talk" data-play={play} data-scene={id} data-twist={twist?.id}>
@@ -278,6 +346,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
         note={twist?.briefing ?? (onDone && scene.briefing)}
         onOpen={begin}
       />
+      {quiet && <Patience key={learner.id} onQuiet={() => stay(respond(live, learner, { guesses: [] }, about()))} />}
       <div className="talk-stage">
         <TopBar title={twist ? `${title}: the twist` : title} back={back}>
           <span className="w-24">
@@ -317,7 +386,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
               </>
             )}
           </p>
-        ) : verdict && outcome !== 'unheard' ? (
+        ) : verdict ? (
           <div key={`verdict-${log.length}`} className="space-y-3">
             <div className="flex items-center gap-3" role="status">
               <Koto mood={outcome === 'natural' ? 'cheer' : landed ? 'happy' : 'puzzled'} size={58} className="shrink-0" />
@@ -330,7 +399,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
                 {verdict.evaluation.inputMode === 'self' && <p className="text-sm text-ink-soft">Marked by you, not checked.</p>}
               </div>
             </div>
-            {outcome !== 'natural' && model && (
+            {outcome !== 'natural' && (outcome === 'missed' || verdict.evaluation.matchedResponseId) && model && (
               <div className="rounded-slip border-2 border-thread bg-paper p-4 text-ink">
                 <p className="text-sm font-bold text-ai-ink">A local would say</p>
                 <Japanese text={model.utterance.jp} className="text-xl leading-loose font-bold" />
@@ -340,7 +409,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
               </div>
             )}
             {outcome !== 'missed' && (
-              <Button autoFocus onClick={() => moveOn(verdict.next)}>
+              <Button autoFocus onClick={() => void moveOn(verdict.next, verdict.line)}>
                 Continue
               </Button>
             )}
@@ -364,9 +433,10 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
                 <p className="text-xs font-bold tracking-widest text-shu-ink uppercase">Your turn</p>
                 <p className="text-xl leading-snug font-bold text-balance">{learner.intent}</p>
               </div>
-              {outcome === 'unheard' && (
+              {aside && (
                 <p role="status" className="text-center text-sm">
-                  I didn’t hear that. No harm done: try again.
+                  {/* They spoke up because she was quiet; nothing was said for the phone to miss. */}
+                  {aside.kind === 'silence' && !aside.mode ? 'Take your time. Hints are below if you want one.' : notes[aside.kind]}
                 </p>
               )}
               {learner.hints.slice(0, hints).map((hint, i) => (
@@ -375,7 +445,9 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
                   {hint.kind === 'idea' ? hint.text : hint.kind === 'first-words' ? <Japanese text={hint.jp} className="font-bold" /> : <ChunkHint id={hint.chunkId} />}
                 </p>
               ))}
-              <AnswerPad key={`${learner.id}-${log.length}`} model={model.utterance} decoys={learner.decoys} onAnswer={(heard, mode, startedAt) => answer(learner, heard, mode, startedAt)} />
+              <AnswerPad key={`${learner.id}-${attempt}`} model={model.utterance} decoys={learner.decoys} onAnswer={(heard, mode, startedAt) => answer(learner, heard, mode, startedAt)} />
+              {/* Where the answer was in what they said, there is a right one. */}
+              {aside?.kind === 'unplaced' && !learner.keys && aside.mode !== 'tiles' && <MeantTheSame onClick={() => meantTheSame(learner)} />}
               <div className="flex flex-wrap justify-center gap-2 border-t border-dashed border-thread pt-3">
                 <button
                   type="button"
@@ -402,6 +474,28 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
       </section>
     </div>
   );
+}
+
+/** She may freeze. After a while they say something kind, once, and only if she has touched nothing. */
+function Patience({ onQuiet }: { onQuiet: () => void }) {
+  const speakUp = useEffectEvent(onQuiet);
+  useEffect(() => {
+    const since = Date.now();
+    const timer = setInterval(() => {
+      if (document.hidden || Date.now() - since < PATIENCE) return;
+      leave();
+      speakUp();
+    }, 1000);
+    const leave = () => {
+      clearInterval(timer);
+      document.removeEventListener('pointerdown', leave);
+      document.removeEventListener('keydown', leave);
+    };
+    document.addEventListener('pointerdown', leave);
+    document.addEventListener('keydown', leave);
+    return leave;
+  }, []);
+  return null;
 }
 
 /** The model answer in the way of talking the learner is after, when the scene has one. */

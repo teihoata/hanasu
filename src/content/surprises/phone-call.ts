@@ -1,5 +1,5 @@
 import type { Surprises } from '../../core/types.js';
-import { about, clock, other, u, v, weekdays } from '../helpers.js';
+import { about, clock, dates, other, u, v, weekdays } from '../helpers.js';
 
 const party = (jp: string, romaji: string, en: string, staff: [string, string]) => v(jp, romaji, en, { staff: v(staff[0], staff[1], en) });
 
@@ -7,7 +7,7 @@ const phone: Surprises = {
   name: 'me',
   call: u('もしもし？', 'moshi moshi', 'Hello?'),
   also: {
-    day: [...weekdays, v('{明後日|あさって}', 'asatte', 'the day after tomorrow'), v('{来週|らいしゅう}の{土曜日|どようび}', 'raishuu no doyoubi', 'Saturday next week'), v('{来週|らいしゅう}の{金曜日|きんようび}', 'raishuu no kinyoubi', 'Friday next week'), v('{今日|きょう}', 'kyou', 'today')],
+    day: [...weekdays, ...dates, v('{明後日|あさって}', 'asatte', 'the day after tomorrow'), v('{来週|らいしゅう}の{土曜日|どようび}', 'raishuu no doyoubi', 'Saturday next week'), v('{来週|らいしゅう}の{金曜日|きんようび}', 'raishuu no kinyoubi', 'Friday next week'), v('{今日|きょう}', 'kyou', 'today')],
     time: clock,
     open: weekdays,
     party: [

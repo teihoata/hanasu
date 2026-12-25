@@ -13,6 +13,7 @@ const izakaya: Surprises = {
       drink('ジンジャーエール', 'jinjaa eeru', 'ginger ale', 'a ginger ale'),
       drink('オレンジジュース', 'orenji juusu', 'orange juice', 'an orange juice'),
       drink('お{水|みず}', 'omizu', 'water', 'a water'),
+      drink('{水|みず}', 'mizu', 'water', 'a water'),
       drink('お{茶|ちゃ}', 'ocha', 'tea', 'a tea'),
       drink('ワイン', 'wain', 'wine', 'a wine'),
       drink('ノンアルコールビール', 'nonarukooru biiru', 'alcohol-free beer', 'an alcohol-free beer'),

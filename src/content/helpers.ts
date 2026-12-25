@@ -13,6 +13,8 @@ import type {
   VariationSlot,
   VariationValue,
 } from '../core/types.js';
+import { kanaToRomaji } from '../core/romaji.js';
+import { rubyToReading } from '../core/ruby.js';
 
 /** A line: Japanese with furigana, its romaji, and what an English speaker would say. */
 export const u = (jp: string, romaji: string, en: string): Utterance => ({ jp, romaji, en });
@@ -198,3 +200,16 @@ export const weekdays: VariationValue[] = [
   v('{月曜日|げつようび}', 'getsuyoubi', 'Monday'), v('{火曜日|かようび}', 'kayoubi', 'Tuesday'), v('{水曜日|すいようび}', 'suiyoubi', 'Wednesday'), v('{木曜日|もくようび}', 'mokuyoubi', 'Thursday'),
   v('{金曜日|きんようび}', 'kinyoubi', 'Friday'), v('{土曜日|どようび}', 'doyoubi', 'Saturday'), v('{日曜日|にちようび}', 'nichiyoubi', 'Sunday'),
 ];
+
+const DATES = [
+  '{一日|ついたち}', '{二日|ふつか}', '{三日|みっか}', '{四日|よっか}', '{五日|いつか}', '{六日|むいか}', '{七日|なのか}', '{八日|ようか}', '{九日|ここのか}', '{十日|とおか}',
+  '{十一日|じゅういちにち}', '{十二日|じゅうににち}', '{十三日|じゅうさんにち}', '{十四日|じゅうよっか}', '{十五日|じゅうごにち}', '{十六日|じゅうろくにち}', '{十七日|じゅうしちにち}', '{十八日|じゅうはちにち}', '{十九日|じゅうくにち}', '{二十日|はつか}',
+  '{二十一日|にじゅういちにち}', '{二十二日|にじゅうににち}', '{二十三日|にじゅうさんにち}', '{二十四日|にじゅうよっか}', '{二十五日|にじゅうごにち}', '{二十六日|にじゅうろくにち}', '{二十七日|にじゅうしちにち}', '{二十八日|にじゅうはちにち}', '{二十九日|にじゅうくにち}', '{三十日|さんじゅうにち}', '{三十一日|さんじゅういちにち}',
+];
+
+/** The 1st to the 31st. */
+export const dates: VariationValue[] = DATES.map((jp, i) => {
+  const n = i + 1;
+  const ending = n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th';
+  return v(jp, kanaToRomaji(rubyToReading(jp)), `the ${n}${ending}`);
+});

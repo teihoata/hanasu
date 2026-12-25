@@ -16,7 +16,7 @@ const friends: Surprises = {
       hobby('アニメ', 'anime', 'anime', ['アニメを{見|み}るの', 'anime wo miru no', 'watching anime'], ['{映画館|えいがかん}に{行|い}き', 'eigakan ni iki', 'go to the cinema'], ['{映画館|えいがかん}に{行|い}か', 'eigakan ni ika']),
       hobby('ヨガ', 'yoga', 'yoga', ['ヨガをするの', 'yoga wo suru no', 'doing yoga'], ['ヨガに{行|い}き', 'yoga ni iki', 'go to yoga'], ['ヨガに{行|い}か', 'yoga ni ika']),
     ],
-    from: [v('アメリカ', 'amerika', 'the US'), v('アイルランド', 'airurando', 'Ireland'), v('{南|みなみ}アフリカ', 'minami afurika', 'South Africa'), v('シンガポール', 'shingapooru', 'Singapore'), v('フランス', 'furansu', 'France'), v('ドイツ', 'doitsu', 'Germany'), v('{中国|ちゅうごく}', 'chuugoku', 'China'), v('{韓国|かんこく}', 'kankoku', 'Korea'), v('インド', 'indo', 'India')],
+    from: [v('アメリカ', 'amerika', 'the US'), v('アイルランド', 'airurando', 'Ireland'), v('{南|みなみ}アフリカ', 'minami afurika', 'South Africa'), v('シンガポール', 'shingapooru', 'Singapore'), v('フランス', 'furansu', 'France'), v('ドイツ', 'doitsu', 'Germany'), v('{中国|ちゅうごく}', 'chuugoku', 'China'), v('{韓国|かんこく}', 'kankoku', 'Korea'), v('インド', 'indo', 'India'), v('{日本|にほん}', 'nihon', 'Japan')],
     day: weekdays,
     later: weekdays,
     time: clock,

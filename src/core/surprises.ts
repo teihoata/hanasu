@@ -55,6 +55,9 @@ export type ReplyKind =
   | 'partial'
   | 'unplaced';
 
+/** They put the answer to her. After “is that all right?” 大丈夫です is a yes; after “how about…?” it is a no. */
+export type Offer = boolean | 'all-right';
+
 export interface Reply {
   kind: ReplyKind;
   evaluation: SpeechEvaluation;
@@ -67,7 +70,7 @@ export interface Reply {
   /** What her choice changed. The rest of the scene is to be played with these. */
   picks?: Picks;
   /** They offered the answer as a question, so a plain yes will do now. */
-  helped?: boolean;
+  helped?: Offer;
   /** Slots she has settled on this turn, while they ask for the rest. */
   given?: string[];
 }
@@ -78,7 +81,7 @@ export interface Memory {
   asker?: PartnerTurn;
   /** How often this turn has already gone nowhere, silence included. */
   tries?: number;
-  helped?: boolean;
+  helped?: Offer;
   given?: string[];
   /** Answers already given, oldest first. */
   history?: { turnId: TurnId; responseId: string }[];
@@ -161,7 +164,8 @@ function join(...lines: (Utterance | null | undefined)[]): Utterance {
 
 /** Kanji these patterns need that the scenes may not have. */
 const SPELLINGS = [
-  '{一度|いちど}', '{一回|いっかい}', '{何度|なんど}',   '{分か|わか}る', '{分から|わから}ない', '{言|い}う', '{言葉|ことば}', '{意味|いみ}', '{聞|き}く', '{取|と}る', '{遅|おそ}い', '{早|はや}い', '{速|はや}い', '{速|はや}すぎる', '{話|はな}す',
+  '{一度|いちど}', '{一回|いっかい}', '{何度|なんど}', '{好|す}き', '{嫌|きら}い', '{使|つか}う', '{番|ばん}', '{前|まえ}', '{二日|ふつか}', '{三日|みっか}', '{四日|よっか}', '{五日|いつか}', '{苦手|にがて}',
+  '{分か|わか}る', '{分から|わから}ない', '{言|い}う', '{言葉|ことば}', '{意味|いみ}', '{聞|き}く', '{取|と}る', '{遅|おそ}い', '{早|はや}い', '{速|はや}い', '{速|はや}すぎる', '{話|はな}す',
   '{知|し}る', '{英語|えいご}', '{日本語|にほんご}', '{待|ま}つ', '{少々|しょうしょう}', '{少|すこ}し', '{結構|けっこう}', '{遠慮|えんりょ}', '{今度|こんど}', '{今日|きょう}', '{今|いま}',
   '{考|かんが}える', '{違|ちが}う', '{要|い}る', '{他|ほか}', '{難|むずか}しい', '{忘|わす}れる', '{繰|く}り{返|かえ}す', '{止|や}める', '{辞|や}める', '{来|き}ます', '{食|た}べる', '{飲|の}む', '{行|い}く',
   '{何時|なんじ}', '{何人|なんにん}', '{別|べつ}', '{持|も}つ', '{後|あと}', '{大|おお}きい', '{小|ちい}さい',
@@ -183,7 +187,7 @@ const BARE_NO = /^(いいえ|いえ|いや|ううん|のう)+$/;
 /** Softer ones come first; the learner is told when hers was blunt. */
 const SOFT_NO =
   /(だいじょうぶです|けっこうです|ちょっと|(^|いえ|いや|は|もう|じゃあ|やっぱり)いいです|えんりょ(します|しておきます)|またこんど(にします|おねがいします)?|また(に|あとで)?(します|きます)|かんがえます)$/;
-const BLUNT_NO = /(いりません|いらないです|いらない|やめます|やめておきます|やめときます|きゃんせる(します|おねがいします|で)?|むりです|だめです|いやです|いやだ|できません)$/;
+const BLUNT_NO = /(いりません|いらないです|いらない|やめます|やめておきます|やめときます|きゃんせる(します|おねがいします|で)?|むりです|だめです|いやです|いやだ|できません|きらいです|にがてです|すきじゃない(です)?|すきではありません)$/;
 const CHANGED = /(やっぱり|やっぱ|やはり)(?!$)|(?:です|ます|ください|はい)あ?(?:いいえ|いえ|いや|ちがいます|ちがう)(?=.)/g;
 const NEGATIVE = /(ません|ない|じゃなく|ではなく|きらい|にがて)/;
 const QUESTION = /(か|かな|かね)$|なに|なん(ですか|時|じ|ぷん)|どこ|いくら|いつ|どう|どれ|どちら|だれ|(?<!い)たい(んです|です)/;
@@ -218,16 +222,27 @@ const spell = (jp: string, lexicon?: Lexicon) => {
   const plain = rubyToPlain(jp);
   return [bare(rubyToReading(jp)), isRomaji(plain) ? plain.toLowerCase().replace(/[^a-z0-9]/g, '') : bare(plain, lexicon)].filter((form) => form.length > 1);
 };
-/** They put the answer to her, so a yes will do: “the matcha latte is popular, how about that?” */
-const offers = (line: Utterance) => {
-  const text = rubyToPlain(line.jp);
-  return /(よろしい|いい|大丈夫|いかが|お一つ|なさいます)(です)?か？$/.test(text) && !/(何|どれ|どちら|どなた)[^。？]*？$/.test(text);
+const offers = (line: Utterance): Offer => {
+  const text = rubyToPlain(line.jp).split(/[。？！]\s*(?=.)/).at(-1) ?? '';
+  if (/何|どれ|どちら|どなた|いつ/.test(text)) return false;
+  return /(よろしい|いい|大丈夫)(です|でしょう)?か？$/.test(text) ? 'all-right' : /(いかがです|いかがでしょう|どうです|お一つ|なさいます|ましょう)か？$/.test(text);
 };
+/** Asking for a thing by asking whether it can be had. */
+const CAN_HAVE = /(は|も)?(ありますか|できますか|つかえますか|あいていますか|あいてますか|ございますか)$/;
+/** A request or a suggestion, though it ends like a question. */
+const PLEASE = /((を|で)?(もらえますか|いただけますか|くれますか|おねがいできますか)|で(も)?(いい|だいじょうぶ)ですか|は(どう|いかが)(ですか|でしょうか)?|は(いい|だいじょうぶ)ですか)$/;
 const isQuestion = (line: Utterance) => /(か|？|\?)[？?。]*$/.test(rubyToPlain(line.jp).trim());
+
+/** 駅 in 駅はどこ, and not in 東京駅 or, spelled out, in anything that happens to have えき in it. */
+function alone(written: string, form: string, raw: string, text: string): boolean {
+  const at = raw.indexOf(written);
+  if (at >= 0) return !(/^\p{Script=Han}/u.test(written) && at > 0 && /\p{Script=Han}/u.test(raw.charAt(at - 1)));
+  return new RegExp(`(^|[、をはがのも]|はい|いいえ|いえ|じゃあ|すみません)${form}(?=$|です|は|を|が|の|で|に|も|あれるぎい)`).test(text);
+}
 
 /** The longest of these values in what she said, so アイスコーヒー isn't taken for コーヒー. */
 function named(values: { slot: string; value: VariationValue; facts: Iterable<string | undefined> }[], ears: Ears) {
-  const text = ears.text.replace(NOT_VALUES, '、');
+  const text = ears.text.replace(NOT_VALUES, '、').replace(/ぐらい|くらい|ごろ/g, '');
   let best: { slot: string; value: VariationValue; length: number } | null = null;
   for (const { slot, value, facts } of values) {
     for (const fact of facts) {
@@ -235,7 +250,7 @@ function named(values: { slot: string; value: VariationValue; facts: Iterable<st
       if (!jp) continue;
       for (const form of spell(jp, ears.lexicon)) {
         // Two sounds turn up inside other words (先生 has a 生 in it), so those have to stand on their own.
-        const there = form.length > 2 ? text.includes(form) : new RegExp(`(^|[、をはがのもと])${form}`).test(text);
+        const there = text.includes(form) && (form.length > 2 || alone(rubyToPlain(jp), form, ears.raw, text));
         if (form.length > (best?.length ?? 0) && there) best = { slot, value, length: form.length };
       }
       // 歯, 目 and 胃 are one sound each: only the kanji can tell them from anything else.
@@ -247,12 +262,14 @@ function named(values: { slot: string; value: VariationValue; facts: Iterable<st
 
 /** サラ from サラです, 私はサラです, サラと申します. Kana only: a name in kanji has no reading to show. */
 function nameIn(ears: Ears): VariationValue | null {
-  const raw = isRomaji(ears.raw) ? ears.text : ears.raw.normalize('NFKC').replace(/[\s、。,.!！]/g, '');
+  const typed = isRomaji(ears.raw);
+  const raw = typed ? normalize(ears.raw.toLowerCase().replace(/m(?=[mbp])/g, 'n').replace(/([b-df-hj-np-tvz])y\b/g, '$1i').replace(/l/g, 'r').replace(/v/g, 'b').replace(/c(?!h)/g, 'k')) : ears.raw.normalize('NFKC').replace(/[\s、。,.!！]/g, '');
   const said = /^(?:はい|あの|えっと|すみません|はじめまして)*(?:(?:私|わたし)(?:の名前|のなまえ)?は|名前は|なまえは|(?:予約|よやく)(?:した|している|していた))?([\p{Script=Katakana}ー・]{2,14}|[\p{Script=Hiragana}ー]{2,8}?)(?:です|ともうします|と申します|といいます|と言います|でお願いします|でおねがいします|でよやく.*|で予約.*)(?:よろしく.*)?$/u.exec(raw)?.[1];
   if (!said || /^(はい|いいえ|だいじょうぶ|そう|それ|これ|ここ|いい|けっこう|だめ|なん|どこ|よやく|ひとり|ふたり|わたし|チェックイン)/.test(said)) return null;
   const jp = said.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
   const romaji = kanaToRomaji(jp.replace(/・/g, ''));
-  return { jp, romaji, en: romaji.charAt(0).toUpperCase() + romaji.slice(1) };
+  const spelled = (typed && /([a-z]+)[\s,]*(?:desu|to )/i.exec(ears.raw)?.[1]) || romaji;
+  return { jp, romaji, en: spelled.charAt(0).toUpperCase() + spelled.slice(1) };
 }
 
 /** A near miss with another word where the meaning is: “cake, please” is no slip for “cookie, please”. */
@@ -314,7 +331,7 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
   const source = turn.keys && [asker, ...scene.turns].find((t): t is PartnerTurn => t?.speaker === 'partner' && (turn.keys ?? []).every((key) => t.line.jp.includes(key)));
   const detail = source?.simpler && turn.keys?.every((key) => source.simpler?.jp.includes(key)) ? source.simpler : source?.line;
   const easier = off.help ?? off.nudge ?? question ?? detail ?? stock.prompt;
-  const helped = !!off.help || memory.helped;
+  const helped: Offer = off.help ? offers(off.help) || true : (memory.helped ?? false);
   /** Still her turn, and nothing held against her. */
   const stay = (kind: ReplyKind, line: Utterance, extra: Partial<Reply> = {}): Reply => ({
     kind,
@@ -372,7 +389,9 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
     const filled = fillAll(written, now);
     const result = judge(filled, { guesses: [{ transcript: said.raw, confidence: heard.confidence }] }, judging);
     // In her own words, but only where it could be an answer.
-    if (!got(result) && (NEGATIVE.test(said.text) || QUESTION.test(said.text) || /[？?]$/.test(said.raw.trim()))) return null;
+    // “Only cash” names cash, for all its ない.
+    const words = said.text.replace(/しか(ない|ありません|もって).*$/, '');
+    if (!got(result) && (NEGATIVE.test(words) || ((QUESTION.test(words) || /[？?]$/.test(said.raw.trim())) && !PLEASE.test(words)))) return null;
     const names = Object.values(changed);
     const way = got(result) ? result : { ...result, outcome: 'understood' as const, matchedResponseId: filled.accepts[0]?.id ?? null, pieces: [], feedback: [{ kind: 'praise' as const, message: 'They got what you meant from that.' }] };
     return { picks: now, changed: names, settled, evaluation: { ...way, transcript: heard.transcript }, turn: filled };
@@ -404,6 +423,17 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
     return go('choice', next, choice.evaluation, repeats && !off.takes ? null : echo(...choice.changed), message, { picks: choice.picks });
   };
 
+  /** She named a Wednesday where the answer it came near has a Sunday. */
+  const strays = (said: Ears, accepts: AcceptedResponse[], result: SpeechEvaluation): boolean => {
+    const model = accepts.find((answer) => answer.id === result.matchedResponseId)?.utterance.jp ?? '';
+    return slots.some(({ id }) => {
+      const values = valuesOf(id).map((value) => ({ slot: id, value, facts: [undefined] }));
+      const theirs = named(values, { raw: rubyToPlain(model), text: bare(model, lexicon), lexicon });
+      const hers = named(values, said);
+      return !!theirs && !!hers && rubyToPlain(theirs.value.jp) !== rubyToPlain(hers.value.jp);
+    });
+  };
+
   /** One of the answers written for this turn alone. */
   const other = (said: Ears, exact: boolean, at: TurnSurprises = off): Reply | null => {
     const others = at.others ?? [];
@@ -415,7 +445,7 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
     if (!accepts.length) return null;
     const result = judge({ accepts }, { guesses: [{ transcript: said.raw, confidence: heard.confidence }] }, judging);
     const reply = others[Number(result.matchedResponseId?.split('-')[1] ?? -1)];
-    if (!reply || (exact ? !got(result) : result.outcome !== 'close' || wrongWord({ accepts }, result))) return null;
+    if (!reply || (exact ? !got(result) : result.outcome !== 'close' || wrongWord({ accepts }, result) || strays(said, accepts, result))) return null;
     const from = { ...result, transcript: heard.transcript, matchedResponseId: null };
     return reply.next === undefined ? stay('question', reply.line, { helped: offers(reply.line) }) : go('choice', reply.next, from, reply.line, 'Not what they expected, and they went with it.');
   };
@@ -469,13 +499,19 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
     if (no) return { ...no, kind: 'changed' };
   }
 
-  if (memory.helped && YES.test(ears.text)) {
+  const says = (offer: Offer | undefined) => !!offer && YES.test(ears.text) && (offer === 'all-right' || !/(だいじょうぶ|いい)です$/.test(ears.text));
+  if (says(memory.helped)) {
     const [model] = turn.accepts;
     return go('answer', model?.next ?? null, understood(model, `Yes was enough, now they had asked. On your own: ${rubyToPlain(model?.utterance.jp ?? '')}`), null);
   }
 
   const exactly = other(ears, true);
   if (exactly) return exactly;
+  // “How about an iced tea, then?” “Yes.” They put it to her, so that is an answer.
+  if (asker && says(offers(asker.simpler && isQuestion(asker.simpler) ? asker.simpler : asker.line)) && (!turn.keys || turn.keys.every((key) => asker.line.jp.includes(key)))) {
+    const [model] = turn.accepts;
+    return go('answer', model?.next ?? null, understood(model, `Yes was enough. To say the whole thing: ${rubyToPlain(model?.utterance.jp ?? '')}`), null);
+  }
 
   // --- Getting the conversation back on its feet ---
   if (LANGUAGE.test(ears.text)) return stay('language', join(stock.language, plain), { slow: true });
@@ -496,7 +532,8 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
   // --- They said one thing and she heard another ---
   if (turn.keys) {
     const written = template.turns.find((t) => t.id === turn.id);
-    const keys = turn.keys.map((key) => spell(key, lexicon));
+    // 一番 for 一番線 will do.
+    const keys = turn.keys.map((key) => spell(key, lexicon).map((form) => form.replace(/ばんせん$/, 'ばん')));
     const missed = keys.some((forms) => !forms.some((form) => ears.text.includes(form)));
     const listening = slotsIn((written?.speaker === 'learner' && written.keys) || []);
     const facts = (id: string) => listening.get(id) ?? [undefined];
@@ -506,6 +543,12 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
       if (off.otherwise && instead) return stay('correction', fillAll(off.otherwise, { said: instead.value }), { helped: offers(off.otherwise) });
       const near = evaluation.outcome === 'close' || evaluation.similarity >= 0.6;
       // A bare yes doesn't show she caught it, so they make sure, as people do. A second one will do.
+      // To “we do have iced tea”, a please is an order.
+      if (/おねがいします$/.test(ears.text) && YES.test(ears.text) && /お{願|ください/.test(turn.accepts[0]?.utterance.jp ?? '')) {
+        return go('answer', turn.accepts[0]?.next ?? null, understood(turn.accepts[0], `They knew what you meant. To name it: ${rubyToPlain(turn.accepts[0]?.utterance.jp ?? '')}`), null);
+      }
+      const declines = off.refusal && /(だいじょうぶ|いい)です$/.test(ears.text) ? refuse(ears) : null;
+      if (declines) return declines;
       if (detail && !memory.helped && ACK.test(ears.text)) return stay('again', join(stock.again, detail), { helped: true });
       if ((instead || near) && detail && !(QUESTION.test(ears.text) && !near)) return stay('correction', join(stock.no, detail));
     } else if (!NEGATIVE.test(ears.text) && !QUESTION.test(ears.text) && evaluation.outcome === 'missed') {
@@ -514,11 +557,21 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
   }
 
   // --- Another choice, or the expected one in her own words ---
+  const can = CAN_HAVE.exec(ears.text);
+  if (can && register === 'keigo' && !turn.keys && /ください|お{願|ねが}い|にします/.test(turn.accepts[0]?.utterance.jp ?? '')) {
+    const thing = ears.text.slice(0, can.index);
+    const choice = chosen(turn, { raw: thing, text: thing, lexicon });
+    const value = choice?.picks[choice.settled[0] ?? ''];
+    if (choice && value) {
+      const line = fillAll(u('はい、{大丈夫|だいじょうぶ}です。<said>になさいますか？', 'hai, daijoubu desu. <said> ni nasaimasu ka', 'Yes, that is fine. Would you like <said>?'), { said: value });
+      return stay('question', line, { picks: choice.picks, given: choice.settled, helped: true });
+    }
+  }
   const swapped = /^(.+?)(?:じゃなくて|ではなくて|じゃなく|ではなく)(.+)$/.exec(ears.text)?.[2];
   const choice = choose(swapped ? { raw: swapped, text: swapped, lexicon } : ears);
   if (choice) return choice;
 
-  if (evaluation.outcome === 'close' && !wrongWord(turn, evaluation)) return go('answer', nextOf(turn, evaluation), evaluation, null);
+  if (evaluation.outcome === 'close' && !wrongWord(turn, evaluation) && !strays(ears, turn.accepts, evaluation)) return go('answer', nextOf(turn, evaluation), evaluation, null);
   const nearly = other(ears, false);
   if (nearly) return nearly;
 
@@ -541,6 +594,14 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
     const [model] = answers;
     if (model) return go('answer', model.next, understood(model, `It works. ${rubyToPlain(model.utterance.jp)} sounds more finished.`), null);
   }
+  // 温めて, to “shall I heat it up?”: the question's own words back are a yes.
+  const back = ears.text.replace(/^(はい|ええ|うん)+/, '');
+  const agrees = turn.accepts.find(({ utterance }) => /^(はい|うん)/.test(normalize(rubyToReading(utterance.jp))));
+  if (agrees && question && back.length > 3 && !NEGATIVE.test(back) && !QUESTION.test(back) && bare(rubyToReading(question.jp)).includes(back.slice(0, 4))) {
+    return go('answer', agrees.next, understood(agrees, 'They got what you meant from that.'), null);
+  }
+  // Yes to “what would you like?”: heard, and still to be answered.
+  if (yes) return stay('social', easier, { helped });
   if (WAIT.test(ears.text)) return stay('wait', stock.wait);
   const refused = refuse(ears);
   if (refused) return refused;
