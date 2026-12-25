@@ -54,6 +54,14 @@ What Duolingo has and Hanasu leaves out on purpose: hearts, leagues, gems, guilt
     seven o'clock after you had agreed on eight; ramen was ordered in a unit for tofu; the inn said a
     booking "existed" where it had been "found"; a pharmacist answered "since yesterday" with
     "recently, then". All corrected, and twelve scenes were re-read line by line.
+11. **It couldn't follow a surprise.** "Not quite", with nothing said back, was all you got for a
+    question, another choice, a changed mind or a polite no. Near misses were worse: ask for four and
+    the scene went on with two; say your head hurts and they sold you something for your throat.
+    *Now:* the partner answers what was said. You can ask again, ask them to slow down, ask what a
+    word means, say you don't know, choose something else, change your mind, say no, ask something
+    back, or say nothing. What you choose is used from then on: the drink, the time, your name. If
+    they can't place it they say so and ask in an easier way, and the model answer waits until that
+    hasn't helped either. None of it is counted against you except an answer they couldn't place.
 
 ### Not fixed
 
@@ -64,8 +72,10 @@ What Duolingo has and Hanasu leaves out on purpose: hearts, leagues, gems, guilt
    decision about storing voice on the phone.
 3. **The voice is the phone's own.** Real recordings, with noise and different speakers, would train
    the ear better.
-4. **It can't follow a surprise.** The partner is scripted. Say something sensible but off the path
-   and the conversation carries on as if you had given the expected answer.
+4. **It follows common surprises, not every one.** The partner knows words, patterns and the things
+   each scene has written down. "The biggest one", a cake the café has never heard of, or a name in
+   kanji still gets "sorry?" and an easier question. A long sentence that happens to name a drink can
+   be taken for an order. Only a real model of the language would do better.
 5. **Twelve places run out in time.** By the simulation all are met in about a month. After that it is
    twists, new details and reviews. New scenes are the next thing to write.
 6. **Saying a phone number or spelling your name** isn't practised, though real bookings ask for both.
@@ -94,6 +104,18 @@ typing mistakes and not wrong choices. These are the ones I'm least sure of.
 | Pharmacy | 胃薬 for お腹が痛い, 痛み止め for 腰が痛い | What a pharmacist would reach for |
 | Phone booking | お電話が少し遠いようなのですが… | Taught here as "I can't hear you" |
 | Phone booking | 〜でしたら、八時からお席がございます | Natural way to offer the only free time |
+| Any shop | お客様？, then the question again, when nothing is said | Kind, or does it sound impatient? |
+| Any shop | 申し訳ございません、もう一度よろしいですか？ | Natural for "sorry, could you say that again?" |
+| Any shop | はい、大丈夫です。〜になさいますか？, to "do you have…?" | Would staff say はい、ございます instead? |
+| Café, izakaya | 水ですね | Rude without お? It repeats what the learner said |
+| Ramen shop | では、ねぎ抜きでお作りしますね | Usual words for leaving something out |
+| Izakaya | あ、そうか。じゃあ、お茶にしよう, to someone who doesn't drink | Warm enough from a boss? |
+| Making friends | 〜はちょっと…。〜でもいいですか？ | Friendly way to hold on to the first time? |
+| Pharmacy | それが入っていないお薬にしますね, about an allergy | Would a pharmacist say this, or ask more first? |
+| Phone booking | 〜も満席なんです | Right for a time the caller suggests |
+
+The replies to surprises (`src/content/surprises/`) are several hundred new lines. All of them need a
+native read; these are only the ones I doubt most.
 
 Readings chosen where two are common: 七時 しちじ, 十分 じゅっぷん, 三階 さんがい, 何階 なんがい,
 明日 あした, 四名様 よんめいさま.
@@ -103,6 +125,8 @@ Readings chosen where two are common: 七時 しちじ, 十分 じゅっぷん, 
 - Whether the phone hears a learner's Japanese well enough, above all short answers such as ないです.
 - Whether time to speak is measured well. It relies on the phone saying when it first heard a voice;
   some browsers may say so late or not at all, and then nothing is counted.
+- What the phone writes down when she hesitates, mumbles or says only えっと, and so which reply she gets.
+- Whether 15 seconds is the right wait before the partner says something to someone who has frozen.
 - How the Japanese voice sounds, and whether numbers and times are read as the furigana says.
 - Whether 8 minutes feels like 8 minutes. It is worked out at 25 seconds a drill and 22 an answer.
 - Whether it makes someone want to come back tomorrow.

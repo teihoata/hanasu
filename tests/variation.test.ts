@@ -37,7 +37,7 @@ test.each(scenes)('%s is sound whichever way it goes', (_id, template) => {
   const others = scenarios.filter((s) => s.id !== template.id).flatMap((s) => s.introduces.map((chunk) => chunk.id));
   for (const scene of everyVersion(template)) {
     expect(scenarioProblems(scene, others)).toEqual([]);
-    expect(JSON.stringify(scene)).not.toMatch(/<[A-Za-z]|undefined/);
+    expect(JSON.stringify(scene)).not.toMatch(/<(?!said)[A-Za-z]|undefined/i);
     for (const { jp, romaji } of utterances(scene)) {
       expect([jp, sounds(romaji ?? '')]).toEqual([jp, sounds(kanaToRomaji(rubyToReading(jp).replace(/[^\p{L}]/gu, '')))]);
     }

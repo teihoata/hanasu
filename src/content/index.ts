@@ -1,11 +1,17 @@
-import type { Chunk, ChunkId, Scenario, ScenarioId } from '../core/types.js';
+import type { Chunk, ChunkId, Scenario, ScenarioId, Surprises } from '../core/types.js';
 import { kanaToRomaji } from '../core/romaji.js';
-import { type Picks, vary } from '../core/variation.js';
+import type { Play } from '../core/surprises.js';
+import { type Picks, picksFor, vary, withPicks } from '../core/variation.js';
+
+const surprises = import.meta.glob<Surprises>('./surprises/*.ts', { eager: true, import: 'default' });
 
 /** Every written scene, with `<slots>` still in it. A new file in scenarios/ is picked up by itself: there is no list to edit. */
 export const templates: Scenario[] = Object.values(
   import.meta.glob<Scenario>('./scenarios/*.ts', { eager: true, import: 'default' }),
-);
+).map((scene) => {
+  const own = surprises[`./surprises/${scene.id}.ts`];
+  return own ? { ...scene, surprises: own } : scene;
+});
 
 /** Every scene as it goes the first time. */
 export const scenarios: Scenario[] = templates.map((scene) => vary(scene, 0));
@@ -14,6 +20,14 @@ export const scenarios: Scenario[] = templates.map((scene) => vary(scene, 0));
 export function playScene(id: ScenarioId, play: number, name?: string): Scenario | undefined {
   const scene = templates.find((t) => t.id === id);
   return scene && vary(scene, play, named(name));
+}
+
+/** The same, with what the partner needs to change it when she chooses something else. */
+export function openScene(id: ScenarioId, play: number, name?: string): Play | undefined {
+  const template = templates.find((t) => t.id === id);
+  if (!template) return undefined;
+  const picks = picksFor(template, play, named(name));
+  return { template, picks, scene: withPicks(template, picks) };
 }
 
 const named = (name?: string): Picks => (name ? { me: { jp: name, romaji: kanaToRomaji(name), en: name } } : {});

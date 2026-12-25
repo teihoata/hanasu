@@ -128,6 +128,11 @@ back to the last row. Voices vary by phone, so `Utterance.audio` lets a scene ca
 compare every recogniser guess with every accepted answer, take the nearest, then line up the pieces
 to find the one slip worth mentioning. Same input, same result.
 
+**Off the path, without AI:** when the answer isn't one of those, `core/surprises.ts` works out what a
+person would do about it: say it again, explain a word, take another choice and use it from then on,
+accept a no, answer a question, wait. Each scene's own replies are in `content/surprises/`. What it
+can't place gets "sorry?" and an easier question, never a pretend success.
+
 ### Optional AI partner
 
 A second `ConversationPartner` for free talk once a scene is mastered. Off unless the server has a

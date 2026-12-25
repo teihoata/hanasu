@@ -40,6 +40,9 @@ no heavy build beside it. The VM swaps and stalls otherwise. If the browser is m
   first value of each is the first play. A turn's `keys` are details she must have heard, so its
   `intent` must not name them. Give each new chunk two `recalls` or more. `src/core/variation.ts` has
   the rules, and `tests/variation.test.ts` checks every version.
+- What a partner says to answers off the path is in `src/content/surprises/<id>.ts`, found by itself; a
+  scene without one still gets the general replies. `src/core/surprises.ts` decides which reply fits. It
+  must never pass an answer it can't place: add the answer to `tests/surprises.cases.ts` first.
 - Saved progress is version 2. Changing its shape needs a step from every earlier version in
   `parseProgress`, with a test.
 - Colours come from `src/web/theme.css` (`bg-paper`, `text-ink`, `bg-ai`). Tailwind's own palette is

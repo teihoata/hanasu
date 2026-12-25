@@ -46,7 +46,8 @@ test('map to conversation to summary, by voice', async ({ page }) => {
     await mic.click();
     await page.getByRole('button', { name: 'Continue' }).click();
   }
-  await expect(page.getByRole('heading', { name: 'Convenience store done' })).toBeVisible();
+  // With no voice, the goodbye stays up for as long as it takes to read: about four seconds.
+  await expect(page.getByRole('heading', { name: 'Convenience store done' })).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole('button', { name: 'Back to the street' }).click();
   await expect(page.getByRole('img', { name: '2 of 3 stamps' })).toBeVisible();
