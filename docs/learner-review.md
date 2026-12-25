@@ -16,8 +16,8 @@ version on a real phone. Both lists are at the end.
 | It always knows what's next | You chose | Due phrases, then the next place, then a conversation to use them in |
 | Short, with an end | 3 minutes, no real end | About 8 minutes, an end screen, and what's coming tomorrow |
 | You see yourself move | Totals and stamps | Your first week beside this week: seconds before you speak, sentences aloud, phrases said unaided |
-| Something new each day | The same nine tasks every day | New details every play; a new place or a twist nearly every day |
-| Enough content for months | 12 scenes, one twist each | 12 scenes, 3 or 4 twists each, details that change, and 80-odd recall situations |
+| Something new each day | The same nine tasks every day | New details every play; a new place about twice a week, or a twist |
+| Enough content for months | 12 scenes, one twist each | 24 scenes, 3 or 4 twists each, details that change, and 162 recall situations |
 
 What Duolingo has and Hanasu leaves out on purpose: hearts, leagues, gems, guilt, reminders that nag.
 
@@ -27,8 +27,7 @@ What Duolingo has and Hanasu leaves out on purpose: hearts, leagues, gems, guilt
 
 1. **The daily button served the same nine tasks every day.** Over four days there were 9 new tasks,
    then 0, 0 and 0. *Now:* a session is planned from what is due, what was missed and what comes
-   next. In a 90-day simulation no two days running were the same, none was empty, and all twelve
-   places and every twist came up.
+   next. In a 90-day simulation no two days running were the same and none was empty.
 2. **Conversations could be answered from memory.** Three plays of the convenience store asked the
    same four things for the same four answers. *Now:* orders, prices, times, platforms, floors and
    small detours change with each play. Every scene has a turn that only passes if you repeat what
@@ -76,9 +75,43 @@ What Duolingo has and Hanasu leaves out on purpose: hearts, leagues, gems, guilt
    each scene has written down. "The biggest one", a cake the café has never heard of, or a name in
    kanji still gets "sorry?" and an easier question. A long sentence that happens to name a drink can
    be taken for an order. Only a real model of the language would do better.
-5. **Twelve places run out in time.** By the simulation all are met in about a month. After that it is
-   twists, new details and reviews. New scenes are the next thing to write.
-6. **Saying a phone number or spelling your name** isn't practised, though real bookings ask for both.
+5. **Your own name in letters isn't practised.** "Giving your details" spells a friend's name, because
+   Hanasu only knows yours in kana. Asking for the spelling in Settings would make it your own.
+
+## Twelve more places (26/12/2026)
+
+There are now 24. In order: taxi, parcel at the door, post office; taking something back, hair salon,
+seeing the sights; a new neighbour, work, visiting someone's home; lost property, giving your details,
+running late. Each has 7 drills, 6 or 8 recall situations, 3 or 4 twists, details that change, its own
+drawing and its own person. Between them they teach 38 phrases, and each brings back older ones.
+
+**When new material runs out.** In a simulation of one session a day, with every ninth day off:
+
+| | The last new place | The last new twist |
+| --- | --- | --- |
+| Before, 12 places | about a month | within 90 days |
+| Now, 24 places | day 104, three and a half months | about day 155, five months |
+
+It was the same for a learner who slips one time in five and never improves, and for one who gets
+surer with practice. The improving one meets places faster at first. `tests/months.test.ts` runs both.
+
+**The planner needed a change, or half the new places would never have come.** It held new places back
+while more than 12 phrases were due. With 40 or more phrases known, that many are due on any ordinary
+day: the first run met 13 places in 90 days, then almost no more. Now a new place also opens for every
+four days practised, unless you are just back from a break. A session brings back up to 12 phrases
+where it stopped at 8, and still takes about 8 minutes. The end screen never announces more than 12.
+
+**Someone who slips a lot carries a backlog.** After four months the learner who never improves has about
+60 phrases waiting, against about 25 for the one who does. They are never shown it as a debt, but some
+phrases come back later than they should.
+
+**Phone numbers and letters** needed work underneath. A number is matched digit by digit however the
+phone writes it (090-1234-5678, 09012345678 or in kana). The voice is given ゼロきゅうゼロ and エス
+instead of figures and letters. The first number practised is a made-up one, 090-1234-5678.
+
+**Surprises work there too.** Each new place has its own replies: other choices, words explained, questions
+answered, a polite no. Writing them turned up a fault in the older places as well. A bare いいえ could pass as
+an answer to “where to?”, or as a yes to “how about three?”. Now it is heard as a no, or she is asked again.
 
 ## Lines for a native speaker to check
 
@@ -113,12 +146,42 @@ typing mistakes and not wrong choices. These are the ones I'm least sure of.
 | Making friends | 〜はちょっと…。〜でもいいですか？ | Friendly way to hold on to the first time? |
 | Pharmacy | それが入っていないお薬にしますね, about an allergy | Would a pharmacist say this, or ask more first? |
 | Phone booking | 〜も満席なんです | Right for a time the caller suggests |
+| Taxi | 歩いた方が早いかもしれませんね | Would a driver say this in heavy traffic? |
+| Taxi | この先、右に曲がってよろしいですか？ | The usual way a driver checks a turn |
+| Parcel at the door | サインは大丈夫です, for "no need to sign" | Clear, or could it be taken either way? |
+| Parcel at the door | お疲れ様です, said to a courier | Kind, or a little familiar? |
+| Post office | 到着までの日数ですね, 料金ですね | Stiff as a clerk's way of helping you out |
+| Post office | 葉書は、どの国でも百円です | The price needs checking from time to time |
+| Taking something back | 開かないんです, read ひらかない for an umbrella | ひらく or あく |
+| Hair salon | はい、お疲れ様でした, at the end of the cut | Usual from a stylist to a customer? |
+| Hair salon | 眉の上でお願いします | Enough on its own for a fringe? |
+| Seeing the sights | お国はどちらですか？ | Friendly, or a little personal now? |
+| Seeing the sights | 天ぷらは初めてです | Natural for "I've never had it" |
+| A new neighbour | お一人ですか？ ご家族もご一緒ですか？ | Too direct on the first day? |
+| A new neighbour | 細かいことを言って、すみません | Right after raising a noise problem? |
+| Work | 〜をくださいと伝えてもらえますか？ | Natural way to leave a message with a colleague |
+| Work | 山本さんは今、会議中です | Using さん about a colleague, inside the company |
+| Visiting someone's home | …お帰りなさい, when you come back from the toilet | Warm joke, or odd? |
+| Visiting someone's home | 苦手なんです, about a dish on the table | Kind enough to the cook? |
+| Lost property | どんなかばんでしょうか？ | Whether real staff ask it this way |
+| Lost property | 真ん中に乗っていました | Clear for "the middle of the train"? |
+| Giving your details | つづりは〜です, letters one by one | Whether スペル is what people say now |
+| Giving your details | バナナのビーです | Common way to make a letter clear? |
+| Giving your details | ゼロ in phone numbers, not れい or まる | Which sounds most usual |
+| Running late | 今新宿にいる beside まだ新宿 | Which a friend would really say |
+| Running late | 〜が止まってて、〜くらい遅れそう | Rhythm and particles in casual speech |
+| Dentist, by phone | 念のため、もう一度申し上げます | Natural for reading a wrong number back again? |
+| Dentist, by phone | 保険証がなくても、大丈夫です | True of most clinics, and how it would be said? |
+| Hair salon | 〜くらい切ってもよろしいですか？ | Would a stylist ask permission this way? |
+| Visiting someone's home | まあ、すごい！, to someone who likes 納豆 | Friendly, or patronising? |
+| Work | 早いですね, to someone who has finished | Fine from a senior colleague? |
 
 The replies to surprises (`src/content/surprises/`) are several hundred new lines. All of them need a
 native read; these are only the ones I doubt most.
 
 Readings chosen where two are common: 七時 しちじ, 十分 じゅっぷん, 三階 さんがい, 何階 なんがい,
-明日 あした, 四名様 よんめいさま.
+明日 あした, 四名様 よんめいさま, 紅葉 こうよう,
+二十分 にじゅっぷん, 四十分 よんじゅっぷん, 四 よん and 七 なな inside a phone or booking number.
 
 ## What only a real phone can show
 
@@ -128,5 +191,8 @@ Readings chosen where two are common: 七時 しちじ, 十分 じゅっぷん, 
 - What the phone writes down when she hesitates, mumbles or says only えっと, and so which reply she gets.
 - Whether 15 seconds is the right wait before the partner says something to someone who has frozen.
 - How the Japanese voice sounds, and whether numbers and times are read as the furigana says.
+- How the Japanese voice sounds, and whether numbers and times are read as the furigana says. Phone
+  numbers are sent as kana, which may come out flat or run together.
+- Whether the phone hears a spoken phone number or a spelled name at all, and how it writes them.
 - Whether 8 minutes feels like 8 minutes. It is worked out at 25 seconds a drill and 22 an answer.
 - Whether it makes someone want to come back tomorrow.

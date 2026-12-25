@@ -129,7 +129,6 @@ const bookingDetails: Scenario = {
       'Your number is <number>. Listen to them read it back: have they got it?',
       [
         ...oks('correct', 'offer-time', ['denwa-bangou-wa'], u('いいえ、<number>です。', 'iie, <number> desu', "No, it's <number>."), u('いいえ、{違|ちが}います。<number>です。', 'iie, chigaimasu. <number> desu', "No, that's not right. It's <number>."), u('いいえ、<number.bare>です。', 'iie, <number.bare> desu', "No, it's <number.bare>."), u('すみません、<number>です。', 'sumimasen, <number> desu', "Sorry, it's <number>.")),
-        ok('not-right', u('いいえ、{違|ちが}います。', 'iie, chigaimasu', "No, that's not right."), 'offer-time'),
       ],
       ['Two digits changed places, or the start was off. Say いいえ, then the whole number again.', 'denwa-bangou-wa', 'いいえ、…'],
       rescue(u('{失礼|しつれい}しました。<number>ですね。', 'shitsurei shimashita. <number> desu ne', 'I beg your pardon. <number>.'), 'offer-time'),

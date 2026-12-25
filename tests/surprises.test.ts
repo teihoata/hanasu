@@ -136,7 +136,9 @@ test.each(scenes)('%s never pretends to follow, and can always be asked again', 
     for (const [said, kind] of [['もう一度お願いします', 'again'], ['すみません、もう一回言ってください', 'again'], ['mou ichido onegaishimasu', 'again'], ['ゆっくり話してください', 'slower'], ['英語でお願いします', 'language'], ['ちょっと待ってください', 'wait'], ['', 'silence']] as const) {
       const reply = respond(play, turn, hear(said), memory);
       const own = play.scene.surprises?.turns?.[turnId]?.others?.some((other) => other.said.some((jp) => plain(jp) === plain(said)));
-      if (!own && (reply.kind !== kind || reply.next !== undefined || !reply.line)) wrong.push(`${turnId}: ${said} got ${reply.kind}`);
+      // The scene may expect it: “just a moment” is a good answer to the doorbell.
+      const expected = said !== '' && reply.kind === 'answer' && turn.accepts.some((answer) => plain(answer.utterance.jp).includes(plain(said)));
+      if (!own && !expected && (reply.kind !== kind || reply.next !== undefined || !reply.line)) wrong.push(`${turnId}: ${said} got ${reply.kind}`);
     }
   }
   expect(wrong).toEqual([]);

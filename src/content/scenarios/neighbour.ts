@@ -194,7 +194,7 @@ const neighbour: Scenario = {
       rescue(u('<quiet>からでお{願|ねが}いします。', '<quiet> kara de onegaishimasu', 'From <quiet>, please.'), 'all-good'),
       { keys: ['<quiet>'] },
     ),
-    partner('all-good', u('ありがとうございます。{言|い}いにくいことを、すみません。', 'arigatou gozaimasu. iinikui koto wo, sumimasen', "Thank you. I'm sorry to have to bring it up."), 'still-friends'),
+    partner('all-good', u('ありがとうございます。{細|こま}かいことを{言|い}って、すみません。', 'arigatou gozaimasu. komakai koto wo itte, sumimasen', "Thank you. I'm sorry to fuss."), 'still-friends'),
     learner(
       'still-friends',
       'Smooth it over, and end on a good note',
@@ -205,7 +205,7 @@ const neighbour: Scenario = {
       rescue(u('じゃあ、おやすみなさい。', 'jaa, oyasuminasai', 'Good night, then.'), null),
     ),
 
-    partner('too-many', u('こんにちは。{実家|じっか}から<fruit>がたくさん{届|とど}いたんです。よかったら、どうぞ。', 'konnichiwa. jikka kara <fruit> ga takusan todoita ndesu. yokattara, douzo', "Hello. My parents have sent me lots of <fruit>. Please, have some."), 'accept-fruit', { simpler: u('<fruit>です。どうぞ。', '<fruit> desu. douzo', "They're <fruit>. Please.") }),
+    partner('too-many', u('こんにちは。{親戚|しんせき}から<fruit>がたくさん{届|とど}いたんです。よかったら、どうぞ。', 'konnichiwa. shinseki kara <fruit> ga takusan todoita ndesu. yokattara, douzo', "Hello. My relatives have sent me lots of <fruit>. Please, have some."), 'accept-fruit', { simpler: u('<fruit>です。どうぞ。', '<fruit> desu. douzo', "They're <fruit>. Please.") }),
     learner(
       'accept-fruit',
       'What a surprise. Accept, warmly',

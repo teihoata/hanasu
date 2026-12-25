@@ -19,7 +19,7 @@ const runningLate: Scenario = {
   ],
   slots: [
     slot('here', v('{新宿|しんじゅく}', 'shinjuku', 'Shinjuku'), v('{渋谷|しぶや}', 'shibuya', 'Shibuya'), v('{品川|しながわ}', 'shinagawa', 'Shinagawa'), v('{上野|うえの}', 'ueno', 'Ueno')),
-    slot('why', v('{電車|でんしゃ}が{止|と}まってて', 'densha ga tomattete', 'the trains have stopped'), v('{電車|でんしゃ}を{間違|まちが}えて', 'densha wo machigaete', 'you took the wrong train'), v('{寝坊|ねぼう}しちゃって', 'nebou shichatte', 'you overslept')),
+    slot('why', v('{電車|でんしゃ}が{止|と}まってて', 'densha ga tomattete', 'the trains have stopped', { me: v('{電車|でんしゃ}が{止|と}まってて', 'densha ga tomattete', 'the trains have stopped') }), v('{電車|でんしゃ}を{間違|まちが}えて', 'densha wo machigaete', 'you took the wrong train', { me: v('{電車|でんしゃ}を{間違|まちが}えて', 'densha wo machigaete', 'I took the wrong train') }), v('{寝坊|ねぼう}しちゃって', 'nebou shichatte', 'you overslept', { me: v('{寝坊|ねぼう}しちゃって', 'nebou shichatte', 'I overslept') })),
     slot('minutes', v('{十五分|じゅうごふん}', 'juugofun', 'fifteen minutes'), v('{二十分|にじゅっぷん}', 'nijuppun', 'twenty minutes'), v('{十分|じゅっぷん}', 'juppun', 'ten minutes'), v('{三十分|さんじゅっぷん}', 'sanjuppun', 'half an hour')),
     slot('seat', v('{窓|まど}の{近|ちか}く', 'mado no chikaku', 'near the window'), v('{二階|にかい}', 'nikai', 'upstairs'), v('{一番奥|いちばんおく}', 'ichiban oku', 'right at the back')),
     slot('drink', v('アイスコーヒー', 'aisu koohii', 'an iced coffee'), v('ホットココア', 'hotto kokoa', 'a hot chocolate'), v('{紅茶|こうちゃ}', 'koucha', 'a tea')),
@@ -70,8 +70,8 @@ const runningLate: Scenario = {
       'say-late',
       'It’s because <why>. You’ll be about <minutes> late',
       [
-        ...say('late', 'its-fine', ['okuresou'], u('<why>、<minutes>くらい{遅|おく}れそう。', '<why>, <minutes> kurai okuresou', "I'll be about <minutes> late."), u('ごめん、<why>。<minutes>くらい{遅|おく}れそう。', 'gomen, <why>. <minutes> kurai okuresou', "Sorry. I'll be about <minutes> late."), u('<minutes>くらい{遅|おく}れそう。', '<minutes> kurai okuresou', "I'll be about <minutes> late."), u('ごめん、<minutes>くらい{遅|おく}れそう。', 'gomen, <minutes> kurai okuresou', "Sorry, I'll be about <minutes> late.")),
-        ...say('late-plain', 'its-fine', [], u('<minutes>くらい{遅|おく}れる。', '<minutes> kurai okureru', "I'll be about <minutes> late."), u('<why>、<minutes>くらい{遅|おく}れる。', '<why>, <minutes> kurai okureru', "I'll be about <minutes> late.")),
+        ...say('late', 'its-fine', ['okuresou'], u('<why>、<minutes>くらい{遅|おく}れそう。', '<why>, <minutes> kurai okuresou', "<Why.me>, so I'll be about <minutes> late."), u('ごめん、<why>。<minutes>くらい{遅|おく}れそう。', 'gomen, <why>. <minutes> kurai okuresou', "Sorry, <why.me>. I'll be about <minutes> late."), u('<minutes>くらい{遅|おく}れそう。', '<minutes> kurai okuresou', "I'll be about <minutes> late."), u('ごめん、<minutes>くらい{遅|おく}れそう。', 'gomen, <minutes> kurai okuresou', "Sorry, I'll be about <minutes> late.")),
+        ...say('late-plain', 'its-fine', [], u('<minutes>くらい{遅|おく}れる。', '<minutes> kurai okureru', "I'll be about <minutes> late."), u('<why>、<minutes>くらい{遅|おく}れる。', '<why>, <minutes> kurai okureru', "<Why.me>, so I'll be about <minutes> late.")),
         meh('late-stiff', u('<minutes>くらい{遅|おく}れそうです。', '<minutes> kurai okuresou desu', "I'll be about <minutes> late."), 'its-fine', STIFF, ['okuresou']),
       ],
       ['The reason ends in て, which leads straight on. Then the minutes, “about”, “look like being late”.', 'okuresou', '<why>、…'],

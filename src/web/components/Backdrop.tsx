@@ -796,7 +796,7 @@ const places: Record<ScenarioId, (id: string) => ReactNode> = {
       </g>
       <Counter top={c.cream} front={c.plum} />
       {/* The till, and the thing you've brought back */}
-      <path d="M30 192h48l6 34H24z" fill={c.steel} />
+      <path d="M30 192h48l6 34H24z" fill={c.kaki} />
       <rect x="34" y="180" width="40" height="22" rx="3" fill={c.night} />
       <path d="M40 188h20M40 194h12" stroke={c.glow} strokeWidth="2.5" />
       <path d="M296 196h50v30h-50z" fill={c.cream} />

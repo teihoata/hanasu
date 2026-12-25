@@ -284,7 +284,7 @@ function Clothes({ outfit, cloth }: { outfit: Outfit; cloth: string }) {
     case 'homely':
       return (
         <>
-          <path d="M22 176q-2-48 38-54h40q40 6 38 54z" fill="var(--art-peach)" />
+          <path d="M22 176q-2-48 38-54h40q40 6 38 54z" fill="var(--art-rose)" />
           <path d="M54 124q-4 14 0 24M106 124q4 14 0 24" stroke={cloth} strokeWidth="9" fill="none" />
           <path d="M44 144q36 12 72 0l6 32H38z" fill={cloth} />
           <path d="M66 160h28v10q-14 8-28 0z" fill="var(--art-glow)" />
@@ -393,7 +393,7 @@ const Hand = ({ d, cx, cy, cloth }: { d: string; cx: number; cy: number; cloth: 
 /** The person you are talking to. They lean in to listen, and it shows when they have understood. */
 export function Avatar({ id, mood = 'idle', size = 120 }: { id: ScenarioId; mood?: Mood; size?: number }) {
   const { hair, tone, outfit, cloth, glasses } = cast[id];
-  const sleeve = outfit === 'lab' ? '#fff' : outfit === 'apron' || outfit === 'headset' ? white : outfit === 'homely' ? 'var(--art-peach)' : cloth;
+  const sleeve = outfit === 'lab' ? '#fff' : outfit === 'apron' || outfit === 'headset' ? white : outfit === 'homely' ? 'var(--art-rose)' : cloth;
   return (
     <svg viewBox="0 0 160 176" width={size} height={size * 1.1} className="avatar" data-mood={mood} lang="ja" aria-hidden="true">
       <g className="head">
