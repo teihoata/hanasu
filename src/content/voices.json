@@ -1,0 +1,350 @@
+{
+ "welcome": {
+  "file": "welcome-05be1253.bin",
+  "bytes": 55000
+ },
+ "booking-details": {
+  "file": "booking-details-f071ad49.bin",
+  "bytes": 4327564
+ },
+ "cafe": {
+  "file": "cafe-a18284ac.bin",
+  "bytes": 2788504
+ },
+ "clinic": {
+  "file": "clinic-5138efb7.bin",
+  "bytes": 1562044
+ },
+ "daily-chat": {
+  "file": "daily-chat-7b73e0a1.bin",
+  "bytes": 2025820
+ },
+ "delivery": {
+  "file": "delivery-224c682f.bin",
+  "bytes": 1126036
+ },
+ "directions": {
+  "file": "directions-46c582b6.bin",
+  "bytes": 1178584
+ },
+ "hair-salon": {
+  "file": "hair-salon-8a3f9479.bin",
+  "bytes": 1259920
+ },
+ "home-visit": {
+  "file": "home-visit-7305fd8d.bin",
+  "bytes": 1294252
+ },
+ "izakaya": {
+  "file": "izakaya-37629c1e.bin",
+  "bytes": 2304304
+ },
+ "konbini": {
+  "file": "konbini-412dfd54.bin",
+  "bytes": 1354780
+ },
+ "lost-property": {
+  "file": "lost-property-0270cfbc.bin",
+  "bytes": 1668568
+ },
+ "making-friends": {
+  "file": "making-friends-6df5e70d.bin",
+  "bytes": 2970124
+ },
+ "neighbour": {
+  "file": "neighbour-a8dfa1d6.bin",
+  "bytes": 1355884
+ },
+ "phone-call": {
+  "file": "phone-call-ae3d3302.bin",
+  "bytes": 4999516
+ },
+ "post-office": {
+  "file": "post-office-8f8dd537.bin",
+  "bytes": 2011300
+ },
+ "restaurant": {
+  "file": "restaurant-33fbbdd4.bin",
+  "bytes": 1845112
+ },
+ "returns": {
+  "file": "returns-a40903f8.bin",
+  "bytes": 1184332
+ },
+ "running-late": {
+  "file": "running-late-a077f53e.bin",
+  "bytes": 1495072
+ },
+ "shopping": {
+  "file": "shopping-aee86c02.bin",
+  "bytes": 2217784
+ },
+ "sightseeing": {
+  "file": "sightseeing-b619ca6c.bin",
+  "bytes": 1350340
+ },
+ "taxi": {
+  "file": "taxi-ed17ea2c.bin",
+  "bytes": 1152508
+ },
+ "train-station": {
+  "file": "train-station-af0ed76a.bin",
+  "bytes": 1723588
+ },
+ "travel": {
+  "file": "travel-ebdeeb66.bin",
+  "bytes": 1555264
+ },
+ "workplace": {
+  "file": "workplace-ae1d4181.bin",
+  "bytes": 2530492
+ },
+ "names/スミス": {
+  "file": "names/0-1e6c0d0a.bin",
+  "bytes": 88324
+ },
+ "names/アレックス": {
+  "file": "names/1-5a22539c.bin",
+  "bytes": 96388
+ },
+ "names/サラ": {
+  "file": "names/2-b02941ac.bin",
+  "bytes": 78388
+ },
+ "names/エマ": {
+  "file": "names/3-9fa0c12e.bin",
+  "bytes": 75076
+ },
+ "names/エミリー": {
+  "file": "names/4-f214850e.bin",
+  "bytes": 89980
+ },
+ "names/ソフィー": {
+  "file": "names/5-447c179c.bin",
+  "bytes": 88180
+ },
+ "names/オリビア": {
+  "file": "names/6-ff2a334b.bin",
+  "bytes": 90052
+ },
+ "names/シャーロット": {
+  "file": "names/7-8eea5ffc.bin",
+  "bytes": 102724
+ },
+ "names/グレース": {
+  "file": "names/8-72ac9cd2.bin",
+  "bytes": 90052
+ },
+ "names/ルーシー": {
+  "file": "names/9-cb75fb3e.bin",
+  "bytes": 91060
+ },
+ "names/ケイト": {
+  "file": "names/10-cec549ab.bin",
+  "bytes": 83500
+ },
+ "names/レイチェル": {
+  "file": "names/11-734c431c.bin",
+  "bytes": 91060
+ },
+ "names/レベッカ": {
+  "file": "names/12-22538cf2.bin",
+  "bytes": 91060
+ },
+ "names/ハンナ": {
+  "file": "names/13-1432a0da.bin",
+  "bytes": 83716
+ },
+ "names/ジェシカ": {
+  "file": "names/14-6f983ebd.bin",
+  "bytes": 84796
+ },
+ "names/ローラ": {
+  "file": "names/15-b2253b3c.bin",
+  "bytes": 81124
+ },
+ "names/ニコール": {
+  "file": "names/16-9255e81b.bin",
+  "bytes": 90412
+ },
+ "names/ミシェル": {
+  "file": "names/17-63c09210.bin",
+  "bytes": 84724
+ },
+ "names/アンナ": {
+  "file": "names/18-65006fb8.bin",
+  "bytes": 81916
+ },
+ "names/マリア": {
+  "file": "names/19-c38d2a77.bin",
+  "bytes": 83140
+ },
+ "names/エリザベス": {
+  "file": "names/20-7fbd381a.bin",
+  "bytes": 99772
+ },
+ "names/クレア": {
+  "file": "names/21-76337b77.bin",
+  "bytes": 80836
+ },
+ "names/ジュリア": {
+  "file": "names/22-9fb63b2e.bin",
+  "bytes": 83788
+ },
+ "names/ジェーン": {
+  "file": "names/23-6eef2dd9.bin",
+  "bytes": 85660
+ },
+ "names/ジェニー": {
+  "file": "names/24-df995c0a.bin",
+  "bytes": 84868
+ },
+ "names/ジェニファー": {
+  "file": "names/25-1bd95f03.bin",
+  "bytes": 93796
+ },
+ "names/キム": {
+  "file": "names/26-a9b6b2a9.bin",
+  "bytes": 75724
+ },
+ "names/リサ": {
+  "file": "names/27-06cab9f5.bin",
+  "bytes": 75796
+ },
+ "names/アマンダ": {
+  "file": "names/28-d2e21cd6.bin",
+  "bytes": 89764
+ },
+ "names/アリス": {
+  "file": "names/29-39272201.bin",
+  "bytes": 82420
+ },
+ "names/エイミー": {
+  "file": "names/30-210a9b59.bin",
+  "bytes": 88684
+ },
+ "names/ナタリー": {
+  "file": "names/31-f7fb9eb2.bin",
+  "bytes": 91276
+ },
+ "names/サム": {
+  "file": "names/32-b08401e4.bin",
+  "bytes": 79756
+ },
+ "names/サマンサ": {
+  "file": "names/33-c9638d6b.bin",
+  "bytes": 95092
+ },
+ "names/ジャック": {
+  "file": "names/34-9f215e94.bin",
+  "bytes": 83428
+ },
+ "names/ジェームズ": {
+  "file": "names/35-9871c232.bin",
+  "bytes": 93436
+ },
+ "names/ジョン": {
+  "file": "names/36-816b3a57.bin",
+  "bytes": 74500
+ },
+ "names/ジョー": {
+  "file": "names/37-d8bbad45.bin",
+  "bytes": 75004
+ },
+ "names/ジョシュ": {
+  "file": "names/38-ad6f5828.bin",
+  "bytes": 76228
+ },
+ "names/デイビッド": {
+  "file": "names/39-9fdbab8f.bin",
+  "bytes": 96748
+ },
+ "names/ダニエル": {
+  "file": "names/40-546be63a.bin",
+  "bytes": 90988
+ },
+ "names/ダン": {
+  "file": "names/41-8ccadb91.bin",
+  "bytes": 73636
+ },
+ "names/マイケル": {
+  "file": "names/42-79764217.bin",
+  "bytes": 90772
+ },
+ "names/マイク": {
+  "file": "names/43-a99f1875.bin",
+  "bytes": 81772
+ },
+ "names/マーク": {
+  "file": "names/44-e1390eac.bin",
+  "bytes": 82996
+ },
+ "names/マーカス": {
+  "file": "names/45-79357f27.bin",
+  "bytes": 92644
+ },
+ "names/マシュー": {
+  "file": "names/46-f84a1b37.bin",
+  "bytes": 85300
+ },
+ "names/マット": {
+  "file": "names/47-0d623eda.bin",
+  "bytes": 84148
+ },
+ "names/クリス": {
+  "file": "names/48-4a68e321.bin",
+  "bytes": 82852
+ },
+ "names/アダム": {
+  "file": "names/49-eb4e6f07.bin",
+  "bytes": 82492
+ },
+ "names/アンドリュー": {
+  "file": "names/50-3f6b94b4.bin",
+  "bytes": 96532
+ },
+ "names/トニー": {
+  "file": "names/51-00c75b4b.bin",
+  "bytes": 82708
+ },
+ "names/ベン": {
+  "file": "names/52-112b7ba0.bin",
+  "bytes": 74140
+ },
+ "names/ボブ": {
+  "file": "names/53-4c3b7479.bin",
+  "bytes": 75364
+ },
+ "names/ウィリアム": {
+  "file": "names/54-c97cd45b.bin",
+  "bytes": 91276
+ },
+ "names/ルーク": {
+  "file": "names/55-2c372272.bin",
+  "bytes": 80980
+ },
+ "names/ポール": {
+  "file": "names/56-df7e6982.bin",
+  "bytes": 81340
+ },
+ "names/ピーター": {
+  "file": "names/57-1e473366.bin",
+  "bytes": 89908
+ },
+ "names/ライアン": {
+  "file": "names/58-d975f779.bin",
+  "bytes": 88612
+ },
+ "names/サイモン": {
+  "file": "names/59-7d399647.bin",
+  "bytes": 92860
+ },
+ "names/トム": {
+  "file": "names/60-cd57ccca.bin",
+  "bytes": 75004
+ },
+ "names/ニック": {
+  "file": "names/61-7beecfa4.bin",
+  "bytes": 80692
+ }
+}
