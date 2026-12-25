@@ -18,7 +18,12 @@ const store = createProgressStore({
 function read(): UserProgress {
   try {
     const saved = localStorage.getItem(PROGRESS_KEY);
-    if (saved) return parseProgress(saved);
+    if (saved) {
+      const progress = parseProgress(saved);
+      // The first save in a new shape would write over the old one, so that is put by.
+      if (saved.includes('"schemaVersion":1')) localStorage.setItem(`${PROGRESS_KEY}.v1`, saved);
+      return progress;
+    }
   } catch {
     // Unreadable or blocked storage: start fresh rather than not at all, and keep what was there.
     const saved = localStorage.getItem(PROGRESS_KEY);

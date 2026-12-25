@@ -4,6 +4,7 @@ import type { VoiceInputSupport } from '../../core/ports.js';
 import type { Utterance } from '../../core/types.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
 import { Icon } from '../components/Icon.js';
+import { NameField } from '../components/NameField.js';
 import { Replay } from '../components/ui.js';
 import { localDate, showDate } from '../game/progress.js';
 import { useGame, useJapaneseVoice, useOnline } from '../game/state.js';
@@ -75,6 +76,9 @@ export function Settings() {
           <Japanese text={sample.jp} className="spoken-line block" />
           <Romaji text={sample.jp} romaji={sample.romaji} />
           <Replay line={sample} />
+        </section>
+        <section className="slip p-4">
+          <NameField />
         </section>
         <section className="slip divide-y divide-thread px-4 py-1">
           <Toggle label="Furigana" help="Small kana above kanji" on={settings.furigana !== 'never'} onChange={(on) => set({ furigana: on ? 'always' : 'never' })} />

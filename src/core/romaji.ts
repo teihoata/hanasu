@@ -81,6 +81,8 @@ export function romajiToKana(text: string): string {
       i++;
       continue;
     }
+    // Tea ends in ティー. Elsewhere "ti" is how some people type ち.
+    if (input.slice(i) === 'tii') return out + 'てぃい';
     const size = [3, 2, 1].find((n) => TO_KANA.has(input.slice(i, i + n)));
     out += size ? TO_KANA.get(input.slice(i, i + size)) : char;
     i += size ?? 1;

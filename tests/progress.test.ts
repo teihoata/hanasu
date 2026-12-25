@@ -3,8 +3,10 @@ import { expect, test } from 'vitest';
 import {
   chunkMastery,
   createProgressStore,
+  dueChunks,
   dueReviews,
   exportProgress,
+  growth,
   newProgress,
   parseProgress,
   PROGRESS_KEY,
@@ -82,4 +84,65 @@ test('progress is saved, read back, and a bad file is kept aside', async () => {
   data.set(PROGRESS_KEY, 'junk');
   await expect(store.load()).resolves.toBeNull();
   expect(data.get(`${PROGRESS_KEY}.unreadable`)).toBe('junk');
+});
+
+/** As version 1 of the app saved it. */
+const version1 = {
+  schemaVersion: 1,
+  createdAt: at - 10 * DAY,
+  settings: { furigana: 'never', romaji: true, speechRate: 0.75, quietMode: false, dailyGoalSentences: 20, partner: 'scripted' },
+  scenarios: { konbini: { plays: 4, stamps: 3, finishedTwistIds: ['no-bento'], lastPlayedAt: at - DAY } },
+  mastery: {
+    onegaishimasu: { speak: { attempts: 5, successes: 4, streak: 2, intervalDays: 3, ease: 2.6, lastPractisedAt: at - DAY, dueAt: at + 2 * DAY } },
+    'daijoubu-desu': { speak: { attempts: 1, successes: 1, streak: 1, intervalDays: 1, ease: 2.55, lastPractisedAt: at - DAY, dueAt: at } },
+    'de-onegaishimasu': { form: { attempts: 2, successes: 2, streak: 2, intervalDays: 3, ease: 2.6, lastPractisedAt: at - DAY, dueAt: at + DAY } },
+  },
+  days: [
+    { date: '2026-12-15', sentencesSpoken: 12, practiceMs: 200_000 },
+    { date: '2026-12-24', sentencesSpoken: 7, practiceMs: 90_000 },
+  ],
+};
+
+test('progress from version 1 is kept, all of it', async () => {
+  const old = JSON.stringify(version1);
+  const progress = parseProgress(old);
+  expect(progress).toMatchObject({ ...version1, schemaVersion: 2 });
+  // Said once: that was the first time. Said more often: some time since the start. Never said: nothing.
+  expect(progress.unprompted).toEqual({ onegaishimasu: version1.createdAt, 'daijoubu-desu': at - DAY });
+  expect(parseProgress(exportProgress(progress))).toEqual(progress);
+  // And the old copy is put by before anything is written over it.
+  const data = new Map([[PROGRESS_KEY, old]]);
+  const store = createProgressStore({ getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) });
+  await store.save((await store.load())!);
+  expect(data.get(`${PROGRESS_KEY}.v1`)).toBe(old);
+  expect(JSON.parse(data.get(PROGRESS_KEY)!)).toMatchObject({ schemaVersion: 2 });
+});
+
+test('growth sets the first week beside the last seven days', () => {
+  let progress = newProgress(at);
+  progress = recordAttempt(progress, { ...right, at });
+  progress = recordPractice(progress, { at, sentencesSpoken: 6, hesitationMs: 5000 });
+  expect(growth(progress, at)).toMatchObject({ comparable: false, comparableFrom: '2027-01-01', now: { hesitationMs: 5000, phrases: 1 } });
+  const later = at + 20 * DAY;
+  progress = recordAttempt(progress, { ...right, chunkIds: ['d', 'e'], at: later });
+  progress = recordPractice(progress, { at: later, sentencesSpoken: 20, hesitationMs: 2000 });
+  // Away from the phone, not looking for words.
+  progress = recordPractice(progress, { at: later, sentencesSpoken: 2, hesitationMs: 90_000 });
+  expect(growth(progress, later)).toMatchObject({
+    comparable: true,
+    first: { hesitationMs: 5000, perDay: 6, phrases: 1 },
+    now: { hesitationMs: 2000, perDay: 22, phrases: 3 },
+  });
+  // What has slipped since is not claimed.
+  progress = recordAttempt(progress, { ...right, chunkIds: ['c'], outcome: 'missed', at: later });
+  expect(growth(progress, later).now.phrases).toBe(2);
+});
+
+test('practised in the evening, it is due the next morning', () => {
+  const evening = new Date(2026, 11, 25, 21).getTime();
+  const morning = new Date(2026, 11, 26, 7).getTime();
+  const progress = recordAttempt(newProgress(evening), { ...right, at: evening });
+  expect(dueChunks(progress, evening + 3_600_000)).toEqual([]);
+  expect(dueChunks(progress, morning)).toEqual(['c']);
+  expect(recordAttempt(progress, { ...right, at: morning }).mastery.c!.speak!.intervalDays).toBe(3);
 });

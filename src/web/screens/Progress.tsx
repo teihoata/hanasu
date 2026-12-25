@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { catalog } from '../../content/catalog.js';
 import { scenarios } from '../../content/index.js';
-import { dueReviews, exportProgress, localDate, parseProgress, sentencesSpoken, skillMastery, streak as runs } from '../../core/progress.js';
+import { dueChunks, exportProgress, growth, localDate, type Growth, parseProgress, sentencesSpoken, skillMastery, streak as runs } from '../../core/progress.js';
 import type { PracticeMode } from '../../core/types.js';
 import { Avatar } from '../components/Avatar.js';
 import { Icon } from '../components/Icon.js';
@@ -17,6 +17,49 @@ const skills: { mode: PracticeMode; label: string; help: string }[] = [
   { mode: 'speak', label: 'Say it', help: 'It comes out unprompted' },
 ];
 
+const seconds = (ms: number | null) => (ms === null ? '–' : `${(ms / 1000).toFixed(1)} s`);
+
+/** Her first week beside the last seven days: the change she can feel, in three numbers. */
+export function ThenAndNow({ growth: { first, now, comparable, comparableFrom } }: { growth: Growth }) {
+  const rows = [
+    ['Seconds before you start speaking', seconds(first.hesitationMs), seconds(now.hesitationMs)],
+    ['Sentences aloud on a day you practise', first.perDay, now.perDay],
+    ['Phrases you can say without help', first.phrases, now.phrases],
+  ] as const;
+  return (
+    <section className="slip p-4 text-left">
+      <h2 className="font-bold">{comparable ? 'Then and now' : 'Your first week'}</h2>
+      <table className="mt-1 w-full">
+        {comparable && (
+          <thead>
+            <tr className="text-right text-xs text-ink-soft">
+              <td />
+              <th scope="col" className="pl-3 font-bold">
+                First week
+              </th>
+              <th scope="col" className="pl-3 font-bold">
+                Now
+              </th>
+            </tr>
+          </thead>
+        )}
+        <tbody>
+          {rows.map(([label, then, today]) => (
+            <tr key={label} className="border-t border-thread first:border-0">
+              <th scope="row" className="py-2 text-left text-sm font-medium">
+                {label}
+              </th>
+              {comparable && <td className="pl-3 text-right text-lg whitespace-nowrap text-ink-soft">{then}</td>}
+              <td className="pl-3 text-right text-xl font-bold whitespace-nowrap text-ai-ink">{today}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!comparable && <p className="mt-1 text-sm text-ink-soft">From {showDate(comparableFrom)} you’ll see these beside your first week.</p>}
+    </section>
+  );
+}
+
 export function ProgressScreen() {
   const { progress, settings, update } = useGame();
   const [now] = useState(() => Date.now());
@@ -26,7 +69,7 @@ export function ProgressScreen() {
   const total = sentencesSpoken(progress);
   const minutes = Math.round(progress.days.reduce((sum, day) => sum + day.practiceMs, 0) / 60_000);
   const chunks = scenarios.flatMap((scene) => scene.introduces.map((chunk) => chunk.id));
-  const due = new Set(dueReviews(progress, now).map((review) => review.chunkId)).size;
+  const due = dueChunks(progress, now).length;
 
   const week = Array.from({ length: 7 }, (_, i) => {
     const day = new Date(now);
@@ -93,6 +136,8 @@ export function ProgressScreen() {
         ))}
       </dl>
 
+      <ThenAndNow growth={growth(progress, now)} />
+
       <section>
         <h2 className="text-lg font-bold">This week</h2>
         <ol className="slip mt-2 grid grid-cols-7 gap-2 p-4">
@@ -131,7 +176,7 @@ export function ProgressScreen() {
             );
           })}
           {due > 0 && (
-            <Button kind="lamp" onClick={() => go('/quick')}>
+            <Button kind="lamp" onClick={() => go('/today')}>
               <Icon name="repeat" /> Review {due} {due === 1 ? 'phrase' : 'phrases'}
             </Button>
           )}

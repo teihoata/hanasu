@@ -16,7 +16,8 @@ export function scenarioProblems(scenario: Scenario, knownChunkIds: Iterable<str
   };
   unique('turn', scenario.turns.map((turn) => turn.id));
   unique('chunk', scenario.introduces.map((chunk) => chunk.id));
-  unique('drill', scenario.drills.map((drill) => drill.id));
+  const drills = [...scenario.drills, ...(scenario.recalls ?? [])];
+  unique('drill', drills.map((drill) => drill.id));
   unique('twist', scenario.twists.map((twist) => twist.id));
 
   const checkChunks = (where: string, ids: string[]) => {
@@ -39,7 +40,7 @@ export function scenarioProblems(scenario: Scenario, knownChunkIds: Iterable<str
     }
   }
 
-  for (const drill of scenario.drills) {
+  for (const drill of drills) {
     checkChunks(`drill "${drill.id}"`, drill.chunkIds);
     if (drill.kind === 'build' && bare(drill.tiles.join('')) !== bare(drill.target.jp)) {
       problems.push(`drill "${drill.id}": the tiles don't add up to the target`);
@@ -65,6 +66,10 @@ export function scenarioProblems(scenario: Scenario, knownChunkIds: Iterable<str
       if (answer.quality === 'understood' && !answer.note) {
         problems.push(`turn "${turn.id}": answer "${answer.id}" needs a note on what people say instead`);
       }
+    }
+    // What they said has to be in the answer, or no answer could ever show it was heard.
+    for (const key of turn.keys ?? []) {
+      if (!turn.accepts[0]?.utterance.jp.includes(key)) problems.push(`turn "${turn.id}": the first answer doesn't have "${key}" in it`);
     }
     checkChunks(`turn "${turn.id}"`, turn.hints.flatMap((hint) => (hint.kind === 'chunk' ? [hint.chunkId] : [])));
   }
@@ -100,7 +105,7 @@ function bare(jp: RubyText): string {
 
 /** Every piece of Japanese in the scene, wherever it sits: Japanese only ever lives under these keys. */
 function japaneseIn(value: unknown, key = ''): RubyText[] {
-  if (typeof value === 'string') return ['jp', 'frame', 'tiles', 'extras', 'name'].includes(key) ? [value] : [];
+  if (typeof value === 'string') return ['jp', 'frame', 'tiles', 'extras', 'name', 'keys', 'decoys'].includes(key) ? [value] : [];
   if (Array.isArray(value)) return value.flatMap((item) => japaneseIn(item, key));
   if (value && typeof value === 'object') return Object.entries(value).flatMap(([k, v]) => japaneseIn(v, k));
   return [];

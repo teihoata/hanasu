@@ -43,16 +43,18 @@ do it with none, on a version they haven't seen, and answer without a long pause
 
 ## The game loop
 
-One visit is about eight minutes:
+The **Today** button is one visit, about eight minutes, planned by `src/core/today.ts`:
 
-1. **Listen in** (1 min). Overhear the scene with no text. What did they want?
-2. **Warm up** (3 min). Five quick drills on the scene's chunks: catch it, shadow it, build it, swap
-   a part, answer against a gentle clock.
-3. **Your turn** (2 min). Play the scene. The partner speaks, a vermilion microphone lights up, you
-   answer. The answer picks the way through.
-4. **Twist** (1 min). Same place, another day: they are out of what you wanted. No hints.
-5. **Look back** (1 min). Your sentences beside what a local would say, one thing to work on, and
-   any line to hear or say again.
+1. **Bring it back** (2 to 3 min). Phrases that are due, each from a bare situation. The first one is
+   said within seconds of opening.
+2. **Something new** (2 min). The next place's phrases: heard and copied, then said cold.
+3. **The conversation** (3 min). The new place, or an earlier one with a twist. Its details change
+   every time, so it is answered by listening and not from memory.
+4. **Look back**. What was said today beside the first week, and what comes tomorrow.
+
+A miss comes back once, before the conversation. The first visit is a few spoken moments that find
+where to start. From the street, any place can also be opened on its own: listen in, warm up, train
+your ear, talk, or try a twist.
 
 **What keeps it fun:** the scenes are places on a street, each behind its own noren curtain. A scene
 earns up to three stamps (finished, finished without hints, twist without hints). The number that

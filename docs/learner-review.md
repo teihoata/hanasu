@@ -1,0 +1,108 @@
+# Learner review
+
+Hanasu played as the person it is for: an adult a year into Duolingo who reads kana, knows a fair few
+words, and freezes when someone speaks to them. The old build was played from start to finish in a
+browser at 390×844 over four simulated days, then every scene and screen was read through as that
+learner. Date: 25/12/2026.
+
+This is an AI's review. **No native speaker has read the Japanese**, and nobody has tried this
+version on a real phone. Both lists are at the end.
+
+## Beside Duolingo
+
+| What brings people back to Duolingo | Hanasu before | Hanasu now |
+| --- | --- | --- |
+| One tap and you're in | "Speak for 3 mins", or pick a shop | One button, **Today**, straight to a line you say out loud |
+| It always knows what's next | You chose | Due phrases, then the next place, then a conversation to use them in |
+| Short, with an end | 3 minutes, no real end | About 8 minutes, an end screen, and what's coming tomorrow |
+| You see yourself move | Totals and stamps | Your first week beside this week: seconds before you speak, sentences aloud, phrases said unaided |
+| Something new each day | The same nine tasks every day | New details every play; a new place or a twist nearly every day |
+| Enough content for months | 12 scenes, one twist each | 12 scenes, 3 or 4 twists each, details that change, and 80-odd recall situations |
+
+What Duolingo has and Hanasu leaves out on purpose: hearts, leagues, gems, guilt, reminders that nag.
+
+## Gaps, worst first
+
+### Fixed
+
+1. **The daily button served the same nine tasks every day.** Over four days there were 9 new tasks,
+   then 0, 0 and 0. *Now:* a session is planned from what is due, what was missed and what comes
+   next. In a 90-day simulation no two days running were the same, none was empty, and all twelve
+   places and every twist came up.
+2. **Conversations could be answered from memory.** Three plays of the convenience store asked the
+   same four things for the same four answers. *Now:* orders, prices, times, platforms, floors and
+   small detours change with each play. Every scene has a turn that only passes if you repeat what
+   you just heard ("half past six, right?"), and the instruction doesn't give it away.
+3. **The first visit asked nothing of you and knew nothing about you.** *Now:* up to six everyday
+   moments, answered out loud. It stops after two in a row that don't come out, and starts you at the
+   level where that happened. You can skip it or do it without speaking.
+4. **Nothing made you find the words with no help.** Every drill showed the line, a frame or tiles.
+   *Now:* each phrase has at least two situations where you get only the moment ("Your last train is
+   in fifteen minutes. Get the bill.").
+5. **Right answers were marked wrong.** Anything not on the list was "Not quite", with no way out.
+   *Now:* many more natural answers are listed, and "Mine meant the same" lets you overrule a miss.
+   It isn't offered where you have to repeat a detail you heard.
+6. **"Time to start talking" measured the wrong thing, and was thrown away.** It counted from
+   pressing the microphone, so freezing for ten seconds first didn't show. *Now:* it runs from the
+   end of their line to your voice, is kept per day, and is shown beside your first week.
+7. **Typing counted as speaking in drills.** *Now:* only something said out loud counts as said.
+8. **Four things due for one phrase could pile up**, one for each skill. *Now:* the furthest skill you
+   have reached decides when it comes back, so a week off is still one short session.
+9. **Some phrases were taught and then never used in their own scene** (does it stop at…, could you
+   look after…, go straight). *Now:* each one comes up in the scene that teaches it.
+10. **Slips in the Japanese.** Examples: izakaya staff made the toast; the phone booking confirmed
+    seven o'clock after you had agreed on eight; ramen was ordered in a unit for tofu; the inn said a
+    booking "existed" where it had been "found"; a pharmacist answered "since yesterday" with
+    "recently, then". All corrected, and twelve scenes were re-read line by line.
+
+### Not fixed
+
+1. **Nothing reminds you to come back.** It needs notification permission on a phone, so it should be
+   its own piece of work, opt-in, and never a guilt trip.
+2. **You can't hear yourself improve.** Keeping a recording from week one to play beside week eight
+   would be the most moving proof there is. Nothing is recorded today, by design, so it needs a
+   decision about storing voice on the phone.
+3. **The voice is the phone's own.** Real recordings, with noise and different speakers, would train
+   the ear better.
+4. **It can't follow a surprise.** The partner is scripted. Say something sensible but off the path
+   and the conversation carries on as if you had given the expected answer.
+5. **Twelve places run out in time.** By the simulation all are met in about a month. After that it is
+   twists, new details and reviews. New scenes are the next thing to write.
+6. **Saying a phone number or spelling your name** isn't practised, though real bookings ask for both.
+
+## Lines for a native speaker to check
+
+Readings were checked by a test against the romaji for every version of every line, which catches
+typing mistakes and not wrong choices. These are the ones I'm least sure of.
+
+| Scene | Line | What to check |
+| --- | --- | --- |
+| Convenience store | ただいまご用意しておりまして、三分ほどかかります | Would a clerk say this about a hot snack? |
+| Convenience store | 恐れ入ります, after the customer says いえ、大丈夫です | Natural reply, or too stiff? |
+| Café | 〜の番号札でお待ちください | Usual wording for a numbered stand |
+| Train station | もう一度切符を買っていただけますか？ | What staff really say about a lost ticket |
+| Asking the way | 交番で聞いてみたらどうですか？ | Friendly enough from a stranger? |
+| Ramen shop | 〜でしたら入っていませんので、大丈夫ですよ | Would staff promise this about an allergy? |
+| Izakaya | お席代の代わりに、皆さんにお出ししている小鉢です | A natural way to explain お通し |
+| Izakaya | ラストオーダーは十時になります, said while ordering | Fits here, or would it come at the door? |
+| Clothes shopping | すぐにお召しになりますか？ タグをお切りしましょうか？ | Usual phrase for "will you wear it now?" |
+| Everyday chat | 楽しそうですね, about something last weekend | Better as 楽しそうでしたね or よかったですね? |
+| Everyday chat | 週末は家で料理をするつもりです | つもり may sound too determined for a small plan |
+| Making friends | ねえ、タメ口でいい？ | Too soon at a first meeting? |
+| Making friends | よかったら、LINE、交換しませんか？ | Rhythm, and whether を is missed |
+| Inn | 予約した〜です beside 予約している〜です | Which to teach first |
+| Pharmacy | 胃薬 for お腹が痛い, 痛み止め for 腰が痛い | What a pharmacist would reach for |
+| Phone booking | お電話が少し遠いようなのですが… | Taught here as "I can't hear you" |
+| Phone booking | 〜でしたら、八時からお席がございます | Natural way to offer the only free time |
+
+Readings chosen where two are common: 七時 しちじ, 十分 じゅっぷん, 三階 さんがい, 何階 なんがい,
+明日 あした, 四名様 よんめいさま.
+
+## What only a real phone can show
+
+- Whether the phone hears a learner's Japanese well enough, above all short answers such as ないです.
+- Whether time to speak is measured well. It relies on the phone saying when it first heard a voice;
+  some browsers may say so late or not at all, and then nothing is counted.
+- How the Japanese voice sounds, and whether numbers and times are read as the furigana says.
+- Whether 8 minutes feels like 8 minutes. It is worked out at 25 seconds a drill and 22 an answer.
+- Whether it makes someone want to come back tomorrow.

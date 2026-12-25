@@ -8,6 +8,7 @@ import {
   type ChunkId,
   type LocalDate,
   type MasteryStats,
+  type PracticeDay,
   type PracticeMode,
   type ScenarioId,
   type SpeechEvaluation,
@@ -20,6 +21,7 @@ const DAY = 86_400_000;
 const START_EASE = 2.5;
 const MIN_EASE = 1.3;
 const MAX_INTERVAL = 180;
+export const MAX_HESITATION = 20_000;
 
 export const DEFAULT_SETTINGS: UserSettings = {
   furigana: 'always',
@@ -31,7 +33,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
 };
 
 export function newProgress(now: Timestamp): UserProgress {
-  return { schemaVersion: 1, createdAt: now, settings: { ...DEFAULT_SETTINGS }, scenarios: {}, mastery: {}, days: [] };
+  return { schemaVersion: 2, createdAt: now, settings: { ...DEFAULT_SETTINGS }, scenarios: {}, mastery: {}, days: [], unprompted: {} };
 }
 
 export interface Attempt {
@@ -41,6 +43,14 @@ export interface Attempt {
   /** How many hints were open, or the partner had to help. */
   hintsUsed?: number;
   at: Timestamp;
+}
+
+/**
+ * Whether a chunk's time has come. Days are the learner's own: practised last night and due in a day,
+ * it is there this morning. A miss, due within the visit, goes by the clock.
+ */
+function isUp({ intervalDays, dueAt }: MasteryStats, now: Timestamp): boolean {
+  return intervalDays > 0 ? localDate(dueAt) <= localDate(now) : dueAt <= now;
 }
 
 /** One answer's effect on one chunk's schedule. */
@@ -62,7 +72,7 @@ export function schedule(before: MasteryStats | undefined, attempt: Omit<Attempt
     streak += 1;
     ease += attempt.outcome === 'natural' ? 0.05 : -0.1;
     // Practising again before it is due proves less, so it doesn't stretch the interval.
-    const early = stats.attempts > 0 && intervalDays > 0 && attempt.at < stats.dueAt - DAY / 2;
+    const early = stats.attempts > 0 && !isUp(stats, attempt.at);
     if (!early) intervalDays = streak === 1 || intervalDays === 0 ? 1 : streak === 2 ? 3 : intervalDays * ease;
   } else if (right || attempt.outcome === 'close') {
     // Got there with help or a slip: see it again soon.
@@ -93,10 +103,13 @@ export function schedule(before: MasteryStats | undefined, attempt: Omit<Attempt
 export function recordAttempt(progress: UserProgress, attempt: Attempt): UserProgress {
   if (attempt.outcome === 'unheard') return progress;
   const mastery = { ...progress.mastery };
+  const unprompted = { ...progress.unprompted };
+  const alone = attempt.mode === 'speak' && !attempt.hintsUsed && (attempt.outcome === 'natural' || attempt.outcome === 'understood');
   for (const id of new Set(attempt.chunkIds)) {
     mastery[id] = { ...mastery[id], [attempt.mode]: schedule(mastery[id]?.[attempt.mode], attempt) };
+    if (alone) unprompted[id] ??= attempt.at;
   }
-  return { ...progress, mastery };
+  return { ...progress, mastery, unprompted };
 }
 
 export interface Due {
@@ -113,6 +126,20 @@ export function dueReviews(progress: UserProgress, now: Timestamp): Due[] {
     )
     .filter((due) => due.dueAt <= now)
     .sort((a, b) => a.dueAt - b.dueAt);
+}
+
+/**
+ * Chunks to bring back, most overdue first, each once. Only the furthest skill reached counts: being
+ * able to say it takes in having heard and built it, so those don't pile up behind it.
+ */
+export function dueChunks(progress: UserProgress, now: Timestamp): ChunkId[] {
+  return Object.entries(progress.mastery)
+    .flatMap(([id, { speak, form, listen }]) => {
+      const furthest = speak ?? form ?? listen;
+      return furthest && isUp(furthest, now) ? [{ id, dueAt: furthest.dueAt }] : [];
+    })
+    .sort((a, b) => a.dueAt - b.dueAt)
+    .map(({ id }) => id);
 }
 
 /** 0 to 1 for one skill with one chunk. Three weeks apart is mastered. */
@@ -137,16 +164,20 @@ export function localDate(at: Timestamp): LocalDate {
 
 export function recordPractice(
   progress: UserProgress,
-  practice: { at: Timestamp; sentencesSpoken?: number; practiceMs?: number },
+  practice: { at: Timestamp; sentencesSpoken?: number; practiceMs?: number; hesitationMs?: number; session?: boolean },
 ): UserProgress {
   const date = localDate(practice.at);
   const days = [...progress.days];
   const index = days.findIndex((day) => day.date === date);
   const day = days[index] ?? { date, sentencesSpoken: 0, practiceMs: 0 };
+  // Longer than this and she was doing something else, not looking for words.
+  const timed = practice.hesitationMs !== undefined && practice.hesitationMs <= MAX_HESITATION;
   days[index === -1 ? days.length : index] = {
-    date,
+    ...day,
     sentencesSpoken: day.sentencesSpoken + (practice.sentencesSpoken ?? 0),
     practiceMs: day.practiceMs + (practice.practiceMs ?? 0),
+    ...(timed ? { hesitationMs: (day.hesitationMs ?? 0) + (practice.hesitationMs ?? 0), hesitations: (day.hesitations ?? 0) + 1 } : {}),
+    ...(practice.session ? { sessions: (day.sessions ?? 0) + 1 } : {}),
   };
   days.sort((a, b) => a.date.localeCompare(b.date));
   return { ...progress, days };
@@ -181,6 +212,51 @@ export function sentencesSpoken(progress: UserProgress): number {
   return progress.days.reduce((sum, day) => sum + day.sentencesSpoken, 0);
 }
 
+export interface Stretch {
+  /** Average milliseconds before starting to speak. Null when nothing was timed. */
+  hesitationMs: number | null;
+  /** Sentences said on a day practised. */
+  perDay: number;
+  /** Chunks said with no help. */
+  phrases: number;
+}
+
+export interface Growth {
+  first: Stretch;
+  now: Stretch;
+  /** The day the first week is over and the two can be compared. */
+  comparableFrom: LocalDate;
+  comparable: boolean;
+}
+
+function stretch(days: PracticeDay[], phrases: number): Stretch {
+  const timed = days.reduce((sum, day) => sum + (day.hesitations ?? 0), 0);
+  const waited = days.reduce((sum, day) => sum + (day.hesitationMs ?? 0), 0);
+  const said = days.reduce((sum, day) => sum + day.sentencesSpoken, 0);
+  return { hesitationMs: timed ? waited / timed : null, perDay: days.length ? Math.round(said / days.length) : 0, phrases };
+}
+
+/**
+ * Her first week beside the last seven days. Time to speak was not kept before version 2, so for
+ * older progress that one number starts from the first week it was measured.
+ */
+export function growth(progress: UserProgress, now: Timestamp): Growth {
+  const today = dayNumber(localDate(now));
+  const start = progress.days[0] ? dayNumber(progress.days[0].date) : today;
+  const timedFrom = progress.days.find((day) => day.hesitations);
+  const from = timedFrom ? dayNumber(timedFrom.date) : start;
+  const within = (first: number) => progress.days.filter((day) => dayNumber(day.date) >= first && dayNumber(day.date) < first + 7);
+  const early = Object.values(progress.unprompted).filter((at) => dayNumber(localDate(at)) < start + 7).length;
+  // What has slipped since is not claimed: the last try has to have come out unaided.
+  const can = Object.keys(progress.unprompted).filter((id) => (progress.mastery[id]?.speak?.streak ?? 0) > 0).length;
+  return {
+    first: { ...stretch(within(start), early), hesitationMs: stretch(within(from), 0).hesitationMs },
+    now: stretch(within(today - 6), can),
+    comparableFrom: new Date((from + 7) * DAY).toISOString().slice(0, 10),
+    comparable: today >= from + 7,
+  };
+}
+
 export function recordScene(
   progress: UserProgress,
   play: { id: ScenarioId; at: Timestamp; hintsUsed: number; twistId?: string },
@@ -213,13 +289,25 @@ export function exportProgress(progress: UserProgress): string {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/**
+ * Version 1 kept no first dates. A chunk said once was first said then; for the rest the date is
+ * unknown, so they count from the start, which can only make the growth since look smaller.
+ */
+function fromVersion1(old: Omit<UserProgress, 'schemaVersion' | 'unprompted'>): UserProgress {
+  const unprompted: UserProgress['unprompted'] = {};
+  for (const [id, { speak }] of Object.entries(old.mastery)) {
+    if (speak?.successes) unprompted[id] = speak.attempts === 1 ? speak.lastPractisedAt : old.createdAt;
+  }
+  return { ...old, schemaVersion: 2, unprompted };
+}
+
 /** Throws on anything that isn't a saved progress document, so a bad file never replaces a good one. */
 export function parseProgress(text: string): UserProgress {
   const data: unknown = JSON.parse(text);
   const stats = ['attempts', 'successes', 'streak', 'intervalDays', 'ease', 'lastPractisedAt', 'dueAt'];
   const sound =
     isObject(data) &&
-    data.schemaVersion === 1 &&
+    (data.schemaVersion === 1 || (data.schemaVersion === 2 && isObject(data.unprompted))) &&
     typeof data.createdAt === 'number' &&
     isObject(data.settings) &&
     isObject(data.scenarios) &&
@@ -233,7 +321,7 @@ export function parseProgress(text: string): UserProgress {
     Array.isArray(data.days) &&
     data.days.every((day) => isObject(day) && typeof day.date === 'string' && Number.isFinite(day.sentencesSpoken));
   if (!sound) throw new Error('That is not a Hanasu progress file');
-  const progress = data as unknown as UserProgress;
+  const progress = data.schemaVersion === 1 ? fromVersion1(data as unknown as UserProgress) : (data as unknown as UserProgress);
   return { ...progress, settings: { ...DEFAULT_SETTINGS, ...progress.settings } };
 }
 
@@ -251,7 +339,10 @@ export function createProgressStore(storage: KeyValue): ProgressStore {
       const text = await storage.getItem(PROGRESS_KEY);
       if (text === null) return null;
       try {
-        return parseProgress(text);
+        const progress = parseProgress(text);
+        // Before the first save in a new shape, the old one is put by.
+        if ((JSON.parse(text) as { schemaVersion: number }).schemaVersion === 1) await storage.setItem(`${PROGRESS_KEY}.v1`, text);
+        return progress;
       } catch {
         // Keep what can't be read, so starting afresh doesn't destroy it.
         await storage.setItem(`${PROGRESS_KEY}.unreadable`, text);
