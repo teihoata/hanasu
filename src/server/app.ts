@@ -21,6 +21,12 @@ export function createApp(webDir: string): Express {
     res.set('Cache-Control', 'no-store').json({ ok: true });
   });
 
+  // The microphone needs https. Only the tunnel sends this header, so http on the home network still works.
+  app.use((req, res, next) => {
+    if (req.get('x-forwarded-proto') !== 'http' || !req.hostname) return next();
+    res.redirect(308, `https://${req.hostname}${req.originalUrl}`);
+  });
+
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'not_found' });
   });
