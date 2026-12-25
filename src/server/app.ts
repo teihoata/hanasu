@@ -1,0 +1,40 @@
+import { join } from 'node:path';
+import express, { type Express } from 'express';
+
+/** The whole server: a health check, and the built web app from `webDir`. */
+export function createApp(webDir: string): Express {
+  const app = express();
+  app.disable('x-powered-by');
+  // One proxy in front: the Cloudflare Tunnel, which ends TLS and sets X-Forwarded-Proto.
+  app.set('trust proxy', 1);
+
+  app.use((_req, res, next) => {
+    res.set({
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'same-origin',
+      'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
+    });
+    next();
+  });
+
+  app.get('/health', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ ok: true });
+  });
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'not_found' });
+  });
+
+  // Vite names these files by their content, so they never change.
+  app.use('/assets', express.static(join(webDir, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
+  // Everything else, sw.js above all, is checked again on every visit.
+  const page = { 'Cache-Control': 'no-cache' };
+  app.use(express.static(webDir, { setHeaders: (res) => res.setHeader('Cache-Control', page['Cache-Control']) }));
+
+  // The app's own addresses all open index.html; a missing file stays a 404.
+  app.get(/^\/[^.]*$/, (_req, res) => {
+    res.set(page).sendFile(join(webDir, 'index.html'));
+  });
+
+  return app;
+}

@@ -1,0 +1,286 @@
+/**
+ * The contracts every part of Hanasu builds against. Content, speech, game and screens are written
+ * in parallel, so change these with care: add optional fields freely, but rename or remove one
+ * only together with everything that uses it. Types only; the interfaces for things that touch the
+ * device (voice, microphone, storage, partner) are in ports.ts.
+ */
+
+// ---------------------------------------------------------------------------------------------
+// Words on screen
+
+/**
+ * Japanese with its readings written in place: `{温|あたた}めますか？`. The base goes before the bar,
+ * the kana after it. ruby.ts turns it into plain text, a reading, or pieces for <ruby>.
+ */
+export type RubyText = string;
+
+/** One thing said aloud. */
+export interface Utterance {
+  jp: RubyText;
+  /** What it means as an English speaker would say it, not word for word. */
+  en: string;
+  /** A bundled recording, as a path under /audio. Without one, the device's Japanese voice reads it. */
+  audio?: string;
+}
+
+/** How formal a line is. Staff speak keigo; the learner mostly answers in polite, friends in casual. */
+export type Register = 'casual' | 'polite' | 'keigo';
+
+// ---------------------------------------------------------------------------------------------
+// Scenes
+
+export const SCENARIO_IDS = [
+  'konbini',
+  'cafe',
+  'train-station',
+  'directions',
+  'restaurant',
+  'izakaya',
+  'shopping',
+  'daily-chat',
+  'making-friends',
+  'travel',
+  'clinic',
+  'phone-call',
+] as const;
+
+export type ScenarioId = (typeof SCENARIO_IDS)[number];
+
+/** What the scene list shows. Kept in content/catalog.ts, so it exists before the scene is written. */
+export interface ScenarioSummary {
+  id: ScenarioId;
+  /** Easy to hard, 1 to 4: roughly how unpredictable the other person is. */
+  level: 1 | 2 | 3 | 4;
+  title: string;
+  titleJp: RubyText;
+  /** What you will be able to do afterwards. */
+  goal: string;
+}
+
+export type ChunkId = string;
+
+/**
+ * A ready-made piece of Japanese that drops into many sentences, like 〜でお願いします. Chunks, not
+ * single words, are what Hanasu teaches and tracks.
+ */
+export interface Chunk {
+  /** Lower-case romaji with hyphens, the same in every scene: `de-onegaishimasu`. */
+  id: ChunkId;
+  /** The frame, with 〜 where something slots in. */
+  frame: RubyText;
+  meaning: string;
+  /** When to reach for it, and the trap a Duolingo learner falls into, if there is one. */
+  usage?: string;
+  examples: Utterance[];
+}
+
+/** A complete scene: what it teaches, the warm-up drills, and the conversation. */
+export interface Scenario {
+  id: ScenarioId;
+  /** Who you are and what you want, in one or two English sentences. */
+  briefing: string;
+  partner: { name: RubyText; role: string; register: Register };
+  /** Chunks this scene teaches. A chunk is introduced by exactly one scene. */
+  introduces: Chunk[];
+  /** Chunks from other scenes that come up again here. */
+  reviews: ChunkId[];
+  drills: SentenceDrill[];
+  turns: DialogueTurn[];
+  startTurnId: TurnId;
+  /** The same place on another day: played after the main run, without hints. */
+  twists: ScenarioTwist[];
+}
+
+export interface ScenarioTwist {
+  id: string;
+  /** What is different this time. */
+  briefing: string;
+  startTurnId: TurnId;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The conversation
+
+export type TurnId = string;
+
+/** A scene is a graph of turns: the partner speaks, the learner answers, and the answer picks the way. */
+export type DialogueTurn = PartnerTurn | LearnerTurn;
+
+export interface PartnerTurn {
+  id: TurnId;
+  speaker: 'partner';
+  line: Utterance;
+  /** Other ways to say the same thing. One is picked per run, so the learner can't memorise the sound. */
+  variants?: Utterance[];
+  /** A slower or simpler version, for when the learner asks them to repeat it. */
+  simpler?: Utterance;
+  /** Null ends the scene. */
+  next: TurnId | null;
+}
+
+export interface LearnerTurn {
+  id: TurnId;
+  speaker: 'learner';
+  /** What to get across, in English and never as a sentence to translate: "Say you don't need a bag". */
+  intent: string;
+  /** Every answer that works, best first. The first is the model answer. */
+  accepts: AcceptedResponse[];
+  /** Opened one at a time, from a nudge to nearly the answer. */
+  hints: Hint[];
+  /** After the hints run out the partner helps, and the scene goes on. Nobody gets stuck or fails. */
+  rescue: { line: Utterance; next: TurnId | null };
+}
+
+export interface AcceptedResponse {
+  id: string;
+  utterance: Utterance;
+  register: Register;
+  /** `understood` gets the point across but isn't what people say; `note` then says why. */
+  quality: 'natural' | 'understood';
+  note?: string;
+  chunkIds: ChunkId[];
+  next: TurnId | null;
+}
+
+export type Hint =
+  | { kind: 'idea'; text: string }
+  | { kind: 'chunk'; chunkId: ChunkId }
+  | { kind: 'first-words'; jp: RubyText };
+
+// ---------------------------------------------------------------------------------------------
+// Drills
+
+interface DrillBase {
+  id: string;
+  /** What this practises. */
+  chunkIds: ChunkId[];
+  /** The situation, in English. */
+  prompt: string;
+  target: Utterance;
+}
+
+/** A short drill that gets one chunk ready for the scene. */
+export type SentenceDrill =
+  /** Hear it, then say it along with the voice. */
+  | (DrillBase & { kind: 'shadow' })
+  /** Put the pieces in order. `tiles` joined together are the target; `extras` don't belong. */
+  | (DrillBase & { kind: 'build'; tiles: RubyText[]; extras: RubyText[] })
+  /** Say the frame again with something new in the gap: coffee, then tea, then two teas. */
+  | (DrillBase & { kind: 'swap'; frame: RubyText; from: Utterance })
+  /** Hear a line and answer it before the timer runs out. `alternatives` also count. */
+  | (DrillBase & { kind: 'respond'; cue: Utterance; seconds: number; alternatives: Utterance[] })
+  /** Hear a line with no text and pick what the person wants. The target is what was said. */
+  | (DrillBase & { kind: 'catch'; choices: string[]; answerIndex: number });
+
+export type DrillKind = SentenceDrill['kind'];
+
+// ---------------------------------------------------------------------------------------------
+// Judging an answer
+
+/** How the answer came in. `self` is the learner's own call, after comparing with the recording. */
+export type InputMode = 'speech' | 'typing' | 'tiles' | 'self';
+
+/**
+ * What a listener would make of it. `close` had the right idea with a slip worth fixing;
+ * `unheard` means the microphone caught nothing usable, which never counts against the learner.
+ */
+export type SpeechOutcome = 'natural' | 'understood' | 'close' | 'missed' | 'unheard';
+
+export interface SpeechEvaluation {
+  outcome: SpeechOutcome;
+  inputMode: InputMode;
+  /** What was heard or typed, as plain text. Empty when unheard. */
+  transcript: string;
+  /** The accepted answer it came nearest to. */
+  matchedResponseId: string | null;
+  /** How near, 0 to 1, after spelling differences are evened out (大丈夫 and だいじょうぶ are equal). */
+  similarity: number;
+  /** The nearest answer piece by piece, to show which part slipped. */
+  pieces: EvaluatedPiece[];
+  feedback: SpeechFeedback[];
+  /** The recogniser's own confidence, 0 to 1, when it gives one. It is not a pronunciation score. */
+  confidence?: number;
+  /** From the end of the partner's line to the first sound: the number that falls as speaking gets easier. */
+  hesitationMs?: number;
+}
+
+export interface EvaluatedPiece {
+  expected: string;
+  /** Null when it was left out. */
+  heard: string | null;
+  status: 'match' | 'different' | 'missing';
+}
+
+export interface SpeechFeedback {
+  kind: 'particle' | 'verb-form' | 'word' | 'word-order' | 'politeness' | 'missing' | 'praise';
+  /** One short, kind sentence in English. */
+  message: string;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Progress
+
+/** Knowing a chunk by ear, building it, and saying it unprompted are three skills, tracked apart. */
+export type PracticeMode = 'listen' | 'form' | 'speak';
+
+/** Milliseconds since 1970, as from Date.now(). */
+export type Timestamp = number;
+
+/** A calendar day where the learner is: `2026-12-25`. Shown as 25/12/2026. */
+export type LocalDate = string;
+
+/** One chunk in one mode, on its spaced-repetition schedule. */
+export interface MasteryStats {
+  attempts: number;
+  successes: number;
+  /** Right answers in a row, without hints. */
+  streak: number;
+  /** Days until the next review, from `lastPractisedAt`. */
+  intervalDays: number;
+  /** How fast the interval grows, SM-2 style. Starts at 2.5, never below 1.3. */
+  ease: number;
+  lastPractisedAt: Timestamp;
+  dueAt: Timestamp;
+}
+
+/** A mode is absent until it has been practised once. */
+export type ChunkMastery = Partial<Record<PracticeMode, MasteryStats>>;
+
+export interface ScenarioProgress {
+  plays: number;
+  /** 0 not finished, 1 finished, 2 finished without hints, 3 a twist finished without hints. */
+  stamps: 0 | 1 | 2 | 3;
+  finishedTwistIds: string[];
+  lastPlayedAt: Timestamp;
+}
+
+export interface PracticeDay {
+  date: LocalDate;
+  /** Sentences said aloud: the number Hanasu celebrates. */
+  sentencesSpoken: number;
+  practiceMs: number;
+}
+
+export interface UserSettings {
+  furigana: 'always' | 'new-words' | 'never';
+  romaji: boolean;
+  /** 1 is natural speed. */
+  speechRate: number;
+  /** Where speaking isn't possible: answers are typed or built from tiles. */
+  quietMode: boolean;
+  dailyGoalSentences: number;
+  /** The scripted partner always works. The AI one needs a connection and a server that offers it. */
+  partner: 'scripted' | 'ai';
+}
+
+/** Everything kept about the learner. It lives on the device, as one document. */
+export interface UserProgress {
+  /** Raised when the shape changes, with a migration from the one before. */
+  schemaVersion: 1;
+  createdAt: Timestamp;
+  settings: UserSettings;
+  scenarios: Partial<Record<ScenarioId, ScenarioProgress>>;
+  mastery: Record<ChunkId, ChunkMastery>;
+  /** Oldest first, one per day practised. */
+  days: PracticeDay[];
+}
