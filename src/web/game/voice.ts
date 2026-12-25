@@ -8,16 +8,41 @@ import { Capacitor } from '@capacitor/core';
 import { createWebVoiceOutput } from '../../core/audio.js';
 import type { HeardSpeech, VoiceInput, VoiceOutput } from '../../core/ports.js';
 import { rubyToPlain } from '../../core/ruby.js';
+import type { Utterance } from '../../core/types.js';
 import { createWebVoiceInput, VoiceError } from '../../core/speech.js';
 
 export { VoiceError };
 
 const native = Capacitor.isNativePlatform();
 
-/** iPhones only speak once something has been said from a tap. Call this from the tap. */
+let unlocked = false;
+
+/** iPhones only speak once something has been said from a tap. Called from the first tap anywhere. */
 export function unlockVoice(): void {
-  if (!native && 'speechSynthesis' in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+  if (unlocked || native || !('speechSynthesis' in window)) return;
+  unlocked = true;
+  const silence = new SpeechSynthesisUtterance(' ');
+  silence.volume = 0;
+  window.speechSynthesis.speak(silence);
 }
+
+let speaking: AbortController | null = null;
+
+/** Stops whatever is being said, whoever asked for it. The microphone must never hear the phone. */
+export const hush = () => speaking?.abort();
+
+/** Says one line, stopping any other first. True if it was said to the end. */
+export async function sayLine(line: Utterance, rate: number): Promise<boolean> {
+  hush();
+  const mine = new AbortController();
+  speaking = mine;
+  await voiceOutput.say(line, { rate, signal: mine.signal }).catch(() => {});
+  return !mine.signal.aborted;
+}
+
+let japanese: Promise<boolean> | undefined;
+/** Whether this phone can say Japanese at all. Asked once: the answer takes a moment on some. */
+export const canSpeakJapanese = () => (japanese ??= voiceOutput.hasJapaneseVoice().catch(() => false));
 
 const nativeOutput: VoiceOutput = {
   hasJapaneseVoice: async () => (await TextToSpeech.isLanguageSupported({ lang: 'ja-JP' })).supported,

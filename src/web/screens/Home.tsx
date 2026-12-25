@@ -1,13 +1,16 @@
-import { Icon } from '../components/Icon.js';
 import { catalog } from '../../content/catalog.js';
 import { scenarios } from '../../content/index.js';
+import { rubyToPlain } from '../../core/ruby.js';
 import type { ScenarioSummary } from '../../core/types.js';
 import { Avatar } from '../components/Avatar.js';
+import { Backdrop } from '../components/Backdrop.js';
+import { Icon } from '../components/Icon.js';
 import { Japanese } from '../components/Japanese.js';
-import { Ring } from '../components/ui.js';
+import { Koto, type KotoMood } from '../components/Koto.js';
+import { Street } from '../components/Street.js';
+import { Button, Ring, Seals } from '../components/ui.js';
 import { isDue, mastery, spokenToday, streak } from '../game/progress.js';
 import { go, useGame, useOnline } from '../game/state.js';
-import { unlockVoice } from '../game/voice.js';
 
 export const chapters: { level: ScenarioSummary['level']; title: string; jp: string; blurb: string }[] = [
   { level: 1, title: 'Your neighbourhood', jp: '{近所|きんじょ}', blurb: 'Quick questions, short answers.' },
@@ -16,40 +19,58 @@ export const chapters: { level: ScenarioSummary['level']; title: string; jp: str
   { level: 4, title: 'When it matters', jp: '{本番|ほんばん}', blurb: 'No gestures, no second chances.' },
 ];
 
+/** What Koto says at the door: the hour, then how the day is going. */
+function greeting(spoken: number, goal: number, days: number): { jp: string; en: string; mood: KotoMood } {
+  if (spoken >= goal) return { jp: 'やったね！', en: `${spoken} sentences today. That’s your goal.`, mood: 'cheer' };
+  if (spoken > 0) return { jp: 'いい{調子|ちょうし}！', en: `${goal - spoken} more to today’s goal.`, mood: 'happy' };
+  const hour = new Date().getHours();
+  const jp = hour >= 4 && hour < 11 ? 'おはよう！' : hour >= 11 && hour < 18 ? 'こんにちは！' : 'こんばんは！';
+  return { jp, en: days ? 'Good to see you. Shall we talk?' : 'I’m Koto, a word spirit. I live on things said out loud.', mood: 'idle' };
+}
+
 export function Home() {
   const { progress, settings } = useGame();
   const online = useOnline();
   const spoken = spokenToday(progress);
   const run = streak(progress);
+  const hello = greeting(spoken, settings.dailyGoalSentences, progress.days.length);
   const written = catalog.filter((entry) => scenarios.some((s) => s.id === entry.id));
   const next = written.find((entry) => !progress.scenarios[entry.id]?.stamps) ?? written[0];
 
   return (
-    <div>
+    <div className="home with-nav">
       <header>
-        <div className="noren" lang="ja" aria-hidden="true">
-          <span>は</span>
-          <span>な</span>
-          <span>す</span>
-        </div>
-        <div className="page-column !pb-0 pt-4">
-          <div className="flex items-center justify-between gap-3">
-            <h1 className="text-3xl font-bold">Hanasu</h1>
-            <a href="#/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-full border-2 border-thread text-xl">
-              <Icon name="gear" size={22} />
-            </a>
+        <h1 className="sr-only">Hanasu</h1>
+        <div className="hero">
+          <Street />
+          <div className="noren" lang="ja" aria-hidden="true">
+            <span>は</span>
+            <span>な</span>
+            <span>す</span>
           </div>
-          {!online && <p className="mt-2 w-fit rounded-full bg-matcha px-3 py-1 text-sm text-matcha-ink">Offline: everything still works</p>}
+          <div className="absolute inset-x-5 bottom-6 z-1 mx-auto flex max-w-sm items-end gap-3">
+            <Koto mood={hello.mood} size={112} className="shrink-0" />
+            <p className="speech mb-6">
+              <Japanese text={hello.jp} className="block text-xl leading-relaxed font-bold" />
+              <span className="block text-sm text-ink-soft">{hello.en}</span>
+            </p>
+          </div>
+        </div>
+        <div className="page-column !pb-0">
+          {!online && <p className="mb-3 w-fit rounded-full bg-matcha px-3 py-1 text-sm font-bold text-matcha-ink">Offline: everything still works</p>}
+          <Button kind="lamp" className="min-h-16 text-xl" onClick={() => go('/quick')}>
+            <Icon name="mic" size={26} /> Speak for 3 mins
+          </Button>
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <div className="stat">
+            <a href="#/progress" className="stat">
               <Icon name={run ? 'flame' : 'sprout'} size={34} className="text-ai-ink" />
               <span>
                 <b className="block text-xl leading-tight">{run}</b>
                 <span className="text-sm text-ink-soft">day streak</span>
               </span>
-            </div>
-            <div className="stat">
-              <Ring value={spoken / settings.dailyGoalSentences} size={44}>
+            </a>
+            <a href="#/progress" className="stat">
+              <Ring value={spoken / settings.dailyGoalSentences} size={46}>
                 <Icon name="talk" className="text-ai-ink" />
               </Ring>
               <span>
@@ -58,86 +79,76 @@ export function Home() {
                 </b>
                 <span className="text-sm text-ink-soft">said today</span>
               </span>
-            </div>
+            </a>
           </div>
-          <button
-            type="button"
-            className="press mt-4 flex w-full items-center justify-center gap-3 bg-ai px-5 py-3 text-lg font-bold text-on-ai"
-            onClick={() => {
-              unlockVoice();
-              go('/quick');
-            }}
-          >
-            <Icon name="mic" size={24} /> Speak for 3 mins
-          </button>
         </div>
       </header>
 
       <main className="page-column pt-8">
-        {chapters.map((chapter, c) => {
-          const stops = catalog.filter((entry) => entry.level === chapter.level);
-          return (
-            <section key={chapter.level} aria-labelledby={`chapter-${chapter.level}`} className="mb-6">
-              <div className="chapter">
-                <div>
-                  <p className="text-xs font-bold tracking-widest uppercase opacity-80">Chapter {c + 1}</p>
-                  <h2 id={`chapter-${chapter.level}`} className="text-xl font-bold">
-                    {chapter.title}
-                  </h2>
-                  <p className="text-sm opacity-90">{chapter.blurb}</p>
-                </div>
-                <Japanese text={chapter.jp} className="text-2xl font-bold leading-loose" />
+        {chapters.map((chapter, c) => (
+          <section key={chapter.level} data-chapter={chapter.level} aria-labelledby={`chapter-${chapter.level}`} className="mb-10">
+            <div className="chapter">
+              <div>
+                <p className="text-xs font-bold tracking-widest uppercase opacity-85">Chapter {c + 1}</p>
+                <h2 id={`chapter-${chapter.level}`} className="text-xl font-bold">
+                  {chapter.title}
+                </h2>
+                <p className="text-sm opacity-95">{chapter.blurb}</p>
               </div>
-              <ol className="path">
-                {stops.map((entry, i) => {
-                  const scene = scenarios.find((s) => s.id === entry.id);
-                  const stamps = progress.scenarios[entry.id]?.stamps ?? 0;
-                  const body = (
-                    <>
-                      <span className="relative">
-                        <Ring value={scene ? mastery(progress, scene) : 0}>
-                          <span className={scene ? '' : 'opacity-40 grayscale'}>
-                            <Avatar id={entry.id} size={56} mood={stamps ? 'happy' : 'idle'} />
-                          </span>
-                        </Ring>
-                        {entry.id === next?.id && <span className="here">Next</span>}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <Japanese text={entry.titleJp} className="block font-bold leading-loose text-ai-ink" />
-                        <span className="block font-bold">{entry.title}</span>
-                        <span className="block text-sm text-ink-soft">{scene ? entry.goal : 'Opening soon'}</span>
-                        {scene && (
-                          <span className="mt-1 flex items-center gap-1" aria-label={`${stamps} of 3 stamps`} role="img">
-                            {[1, 2, 3].map((n) => (
-                              <span key={n} className="seal" data-on={stamps >= n}>
-                                済
-                              </span>
-                            ))}
-                            {isDue(progress, scene) && <span className="ml-2 text-xs font-bold text-ai-ink">Review due</span>}
-                          </span>
-                        )}
-                      </span>
-                    </>
-                  );
-                  return (
-                    <li key={entry.id} style={{ marginLeft: `${[0, 2.5, 1.25][i % 3]}rem` }}>
-                      {scene ? (
-                        <a className="stop" href={`#/scene/${entry.id}`}>
-                          {body}
-                        </a>
-                      ) : (
-                        <span className="stop" aria-disabled="true">
-                          {body}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          );
-        })}
+              <Japanese text={chapter.jp} className="shrink-0 text-3xl leading-loose font-bold" />
+            </div>
+            <ol className="street">
+              {catalog
+                .filter((entry) => entry.level === chapter.level)
+                .map((entry) => (
+                  <li key={entry.id}>
+                    <Shop entry={entry} next={entry.id === next?.id} />
+                  </li>
+                ))}
+            </ol>
+          </section>
+        ))}
       </main>
     </div>
+  );
+}
+
+function Shop({ entry, next }: { entry: ScenarioSummary; next: boolean }) {
+  const { progress } = useGame();
+  const scene = scenarios.find((s) => s.id === entry.id);
+  if (!scene) return null;
+  const stamps = progress.scenarios[entry.id]?.stamps ?? 0;
+  const known = mastery(progress, scene);
+  return (
+    <a className="shop" data-next={next} href={`#/scene/${entry.id}`}>
+      <span className="shop-window block">
+        <Backdrop id={entry.id} align="YMid" />
+        <span className="shop-noren" lang="ja" aria-hidden="true">
+          {Array.from(rubyToPlain(entry.titleJp), (char, i) => (
+            <span key={i}>{char}</span>
+          ))}
+        </span>
+        <Avatar id={entry.id} size={104} mood={stamps ? 'happy' : 'idle'} />
+        {next && <span className="here">{stamps ? 'Again' : 'Next'}</span>}
+      </span>
+      <span className="flex items-center gap-3 px-4 py-3">
+        <span className="min-w-0 flex-1">
+          <span className="block text-lg leading-snug font-bold">{entry.title}</span>
+          <Japanese text={entry.titleJp} className="sr-only" />
+          <span className="block text-sm text-ink-soft">{entry.goal}</span>
+          {isDue(progress, scene) && (
+            <span className="mt-1 inline-flex items-center gap-1 text-sm font-bold text-ai-ink">
+              <Icon name="repeat" size={16} /> Ready to review
+            </span>
+          )}
+        </span>
+        <span className="grid justify-items-end gap-2">
+          <Seals stamps={stamps} />
+          <span className="h-1.5 w-full overflow-hidden rounded-full bg-thread" aria-hidden="true">
+            <span className="block h-full rounded-full bg-matcha-ink" style={{ width: `${known * 100}%` }} />
+          </span>
+        </span>
+      </span>
+    </a>
   );
 }

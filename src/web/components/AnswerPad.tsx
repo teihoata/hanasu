@@ -4,11 +4,36 @@ import type { HeardSpeech, VoiceInputSupport } from '../../core/ports.js';
 import { rubyPieces, rubyToPlain } from '../../core/ruby.js';
 import type { InputMode, RubyText, Utterance } from '../../core/types.js';
 import { useGame, useOnline } from '../game/state.js';
-import { VoiceError, voiceInput } from '../game/voice.js';
+import { chime } from '../game/sound.js';
+import { hush, VoiceError, voiceInput } from '../game/voice.js';
 import { Japanese } from './Japanese.js';
-import { Button, Replay } from './ui.js';
+import { Koto } from './Koto.js';
+import { Button, Replay, Wave } from './ui.js';
 
 const NOTICE = 'hanasu.speech-notice';
+
+const isPhoneFromApple = /iPhone|iPad/.test(navigator.userAgent);
+
+/** What went wrong with the microphone, and what the learner can do about it. */
+const problems: Record<VoiceError['reason'], string> = {
+  denied: isPhoneFromApple
+    ? 'The microphone is off for Hanasu. In Settings, allow the microphone and turn on Dictation (General, Keyboard), then try again.'
+    : 'The microphone is off for Hanasu. Allow it in your browser or phone settings, then try again.',
+  network: 'Checking speech needs a connection, and it dropped.',
+  'no-microphone': 'No microphone was found.',
+  unsupported: 'This phone can’t check speech.',
+  failed: 'Listening isn’t working just now.',
+};
+
+/** Remembered for this visit only, where storage is blocked. */
+let toldThisVisit = false;
+const wasTold = () => {
+  try {
+    return toldThisVisit || localStorage.getItem(NOTICE) === 'yes';
+  } catch {
+    return toldThisVisit;
+  }
+};
 
 /** Word-sized tiles from a line, keeping the readings. */
 export function tilesFor(text: RubyText): RubyText[] {
@@ -30,20 +55,23 @@ export function Tiles({ tiles, extras = [], onDone }: { tiles: RubyText[]; extra
   const [bank] = useState(() => shuffle([...tiles, ...extras]).map((text, id) => ({ id, text })));
   const [picked, setPicked] = useState<number[]>([]);
   return (
-    <div className="space-y-3">
-      <div className="flex min-h-16 flex-wrap items-end gap-2 border-b-2 border-thread pb-2" aria-label="Your sentence">
+    <div className="space-y-4">
+      <div className="flex min-h-19 flex-wrap items-end gap-2 border-b-2 border-dashed border-thread pb-3" role="group" aria-label="Your sentence">
+        {picked.length === 0 && <span className="pb-3 text-ink-soft">Tap the pieces in order</span>}
         {picked.map((id) => (
-          <button key={id} type="button" className="tile" onClick={() => setPicked(picked.filter((p) => p !== id))}>
+          <button key={id} type="button" className="tile pop" onClick={() => setPicked(picked.filter((p) => p !== id))}>
             <Japanese text={bank[id]?.text ?? ''} />
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap justify-center gap-2">
+      <div className="flex flex-wrap justify-center gap-2.5">
         {bank.map((tile) => (
           <button
             key={tile.id}
             type="button"
-            className={`tile ${picked.includes(tile.id) ? 'invisible' : ''}`}
+            className="tile"
+            data-used={picked.includes(tile.id)}
+            disabled={picked.includes(tile.id)}
             onClick={() => setPicked([...picked, tile.id])}
           >
             <Japanese text={tile.text} />
@@ -80,19 +108,18 @@ export function AnswerPad({ model, onAnswer }: { model: Utterance; onAnswer: (he
         canListen && !problem ? (
           <Mic
             onHeard={(heard) => onAnswer(heard, 'speech')}
-            onProblem={(reason) =>
-              setProblem(
-                reason === 'denied'
-                  ? 'The microphone is blocked. Allow it in your settings, or record, type or use tiles.'
-                  : 'Listening isn’t working just now. Record yourself, type, or use tiles.',
-              )
-            }
+            onProblem={(reason) => setProblem(problems[reason])}
           />
         ) : (
           <>
             <p className="text-center text-sm text-ink-soft" role="status">
-              {problem || (online ? 'This phone can’t check speech, so compare by ear.' : 'You’re offline, so compare by ear.')}
+              {problem || (online ? 'This phone can’t check speech.' : 'You’re offline.')} Record yourself and compare by ear, or type.
             </p>
+            {problem && canListen && (
+              <button type="button" className="chip mx-auto flex" onClick={() => setProblem('')}>
+                <Icon name="repeat" /> Try the microphone again
+              </button>
+            )}
             <Recorder model={model} onSaid={() => onAnswer({ guesses: [{ transcript: rubyToPlain(model.jp) }] }, 'self')} />
           </>
         )
@@ -107,11 +134,14 @@ export function AnswerPad({ model, onAnswer }: { model: Utterance; onAnswer: (he
           }}
         >
           <input
-            className="min-h-13 min-w-0 flex-1 rounded-slip border-2 border-thread bg-slip px-3 text-lg"
+            className="min-h-14 min-w-0 flex-1 rounded-slip border-2 border-thread bg-paper px-4 text-lg"
             aria-label="Type your answer in kana or romaji"
             placeholder="Kana or romaji"
             autoCapitalize="none"
             autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="send"
             value={text}
             onChange={(event) => setText(event.target.value)}
           />
@@ -145,9 +175,8 @@ export function AnswerPad({ model, onAnswer }: { model: Utterance; onAnswer: (he
 function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech) => void; onProblem: (reason: VoiceError['reason']) => void }) {
   const [listening, setListening] = useState(false);
   const [partial, setPartial] = useState('');
-  const [told, setTold] = useState(() => localStorage.getItem(NOTICE) === 'yes');
+  const [told, setTold] = useState(wasTold);
   const current = useRef<{ cancel: AbortController; release: AbortController } | null>(null);
-  const pressedAt = useRef(0);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
@@ -161,6 +190,9 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech) => void; on
     const run = { cancel: new AbortController(), release: new AbortController() };
     current.current = run;
     const timer = setTimeout(() => run.release.abort(), 12_000);
+    // The partner stops talking when you start, and the microphone never hears the phone.
+    hush();
+    chime('listen');
     setPartial('');
     setListening(true);
     try {
@@ -182,12 +214,20 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech) => void; on
 
   if (!told) {
     return (
-      <div className="rounded-slip border border-thread bg-slip p-4 text-center">
-        <p className="mb-3 text-sm">To hear you, your phone or browser may send the audio to its maker’s speech service. Hanasu keeps none of it.</p>
+      <div className="text-center">
+        <Koto mood="listening" size={76} className="mx-auto" />
+        <p className="mt-1 mb-3 text-sm">To hear you, your phone or browser may send the audio to its maker’s speech service. Hanasu keeps none of it.</p>
         <Button
           onClick={() => {
-            localStorage.setItem(NOTICE, 'yes');
+            toldThisVisit = true;
+            try {
+              localStorage.setItem(NOTICE, 'yes');
+            } catch {
+              // Blocked storage: it is asked again next time.
+            }
             setTold(true);
+            // One tap, not two: the phone's own question follows straight away.
+            void start();
           }}
         >
           OK, use the microphone
@@ -198,7 +238,7 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech) => void; on
 
   return (
     <div className="flex flex-col items-center gap-2">
-      <p className="min-h-6 text-center" lang="ja" role="status">
+      <p className="min-h-7 text-center text-lg font-bold" lang="ja" role="status">
         {partial}
       </p>
       <button
@@ -207,37 +247,39 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech) => void; on
         data-listening={listening}
         aria-label={listening ? 'Stop listening' : 'Speak'}
         aria-pressed={listening}
-        // Tap to start and tap to stop, or hold while talking and let go.
-        onPointerDown={() => {
-          pressedAt.current = Date.now();
-        }}
-        onPointerUp={() => {
-          if (listening && Date.now() - pressedAt.current > 600) current.current?.release.abort();
-        }}
         onContextMenu={(event) => event.preventDefault()}
         onClick={() => {
           if (!listening) void start();
           else current.current?.release.abort();
         }}
       >
-        <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor" aria-hidden="true">
+        <span className="ripple" data-on={listening} />
+        <span className="ripple" data-on={listening} />
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor" aria-hidden="true">
           <rect x="9" y="2.5" width="6" height="12" rx="3" />
           <path d="M5 11a1 1 0 0 1 2 0 5 5 0 0 0 10 0 1 1 0 0 1 2 0 7 7 0 0 1-6 6.9V21a1 1 0 0 1-2 0v-3.1A7 7 0 0 1 5 11z" />
         </svg>
       </button>
-      <Wave on={listening} />
-      <p className="text-sm text-ink-soft">{listening ? 'Listening… tap when you’re done' : 'Tap and say it'}</p>
+      <p className="flex min-h-8 items-center gap-2 text-sm font-bold text-ink-soft">
+        {listening ? (
+          <>
+            <Wave on you bars={9} /> Listening… tap when you’re done
+          </>
+        ) : (
+          'Tap and say it'
+        )}
+      </p>
     </div>
   );
 }
 
-function Wave({ on, levels }: { on: boolean; levels?: number[] }) {
+function Levels({ levels }: { levels: number[] }) {
   return (
-    <div className="wave" data-on={on && !levels} aria-hidden="true">
+    <span className="wave" data-you="true" aria-hidden="true">
       {Array.from({ length: 15 }, (_, i) => (
-        <i key={i} style={{ animationDelay: `${(i % 5) * 0.11}s`, ...(levels && { height: `${4 + (levels[i] ?? 0) * 24}px` }) }} />
+        <i key={i} style={{ height: `${4 + (levels[i] ?? 0) * 24}px` }} />
       ))}
-    </div>
+    </span>
   );
 }
 
@@ -251,6 +293,7 @@ function Recorder({ model, onSaid }: { model: Utterance; onSaid: () => void }) {
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
 
   const start = async () => {
+    hush();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const media = new MediaRecorder(stream);
@@ -290,11 +333,11 @@ function Recorder({ model, onSaid }: { model: Utterance; onSaid: () => void }) {
   return (
     <div className="flex flex-col items-center gap-3">
       <button type="button" className="mic" data-listening={!!recorder} aria-label={recorder ? 'Stop recording' : 'Record yourself'} onClick={() => (recorder ? stop() : void start())}>
-        {recorder ? '■' : '●'}
+        <Icon name={recorder ? 'stop' : 'mic'} size={38} />
       </button>
-      {recorder && <Wave on levels={levels} />}
+      {recorder && <Levels levels={levels} />}
       {url && (
-        <div className="w-full space-y-3 rounded-slip border border-thread bg-slip p-4 text-center">
+        <div className="w-full space-y-3 rounded-slip border-2 border-thread bg-paper p-4 text-center">
           {url !== 'none' && <audio controls src={url} className="w-full" />}
           <p className="text-sm text-ink-soft">Now hear how a local says it:</p>
           <p className="text-lg font-bold leading-loose">

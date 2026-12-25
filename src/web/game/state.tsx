@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createProgressStore, newProgress, parseProgress, PROGRESS_KEY } from '../../core/progress.js';
 import type { UserProgress, UserSettings } from '../../core/types.js';
+import { allowSounds } from './sound.js';
+import { canSpeakJapanese } from './voice.js';
+
 const store = createProgressStore({
   getItem: (key) => localStorage.getItem(key),
   setItem: (key, value) => {
@@ -36,6 +39,8 @@ const GameContext = createContext<Game | null>(null);
 export function GameProvider({ children }: { children: ReactNode }) {
   const [progress, setProgress] = useState(read);
   useEffect(() => void store.save(progress), [progress]);
+  const sounds = progress.settings.sounds !== false;
+  useEffect(() => allowSounds(sounds), [sounds]);
   const update = useCallback((change: (progress: UserProgress) => UserProgress) => setProgress(change), []);
   const set = useCallback(
     (settings: Partial<UserSettings>) => setProgress((p) => ({ ...p, settings: { ...p.settings, ...settings } })),
@@ -69,6 +74,19 @@ export const go = (path: string) => {
 
 /** Leaving a finished screen: back shouldn't return to it. */
 export const replace = (path: string) => window.location.replace(`#${path}`);
+
+/**
+ * True once the learner has touched the app. Browsers stay silent until then, so a screen that opens
+ * with a voice (after a reload, or from a link) waits for one tap first.
+ */
+export const touched = () => navigator.userActivation?.hasBeenActive ?? true;
+
+/** Whether the phone has a Japanese voice. Undefined while it is still finding out. */
+export function useJapaneseVoice(): boolean | undefined {
+  const [has, setHas] = useState<boolean>();
+  useEffect(() => void canSpeakJapanese().then(setHas), []);
+  return has;
+}
 
 export function useOnline(): boolean {
   return useSyncExternalStore(
