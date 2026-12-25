@@ -7,7 +7,7 @@ import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { Capacitor } from '@capacitor/core';
 import { createWebVoiceOutput } from '../../core/audio.js';
 import type { HeardSpeech, VoiceInput, VoiceOutput } from '../../core/ports.js';
-import { rubyToPlain } from '../../core/ruby.js';
+import { rubyToSpoken } from '../../core/ruby.js';
 import type { Utterance } from '../../core/types.js';
 import { createWebVoiceInput, VoiceError } from '../../core/speech.js';
 
@@ -50,7 +50,7 @@ const nativeOutput: VoiceOutput = {
     if (signal?.aborted) return;
     const hush = () => void TextToSpeech.stop();
     signal?.addEventListener('abort', hush);
-    await TextToSpeech.speak({ text: rubyToPlain(line.jp), lang: 'ja-JP', rate, category: 'playback' }).catch(() => {});
+    await TextToSpeech.speak({ text: rubyToSpoken(line.jp), lang: 'ja-JP', rate, category: 'playback' }).catch(() => {});
     signal?.removeEventListener('abort', hush);
   },
 };

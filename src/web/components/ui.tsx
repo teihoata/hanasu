@@ -49,7 +49,8 @@ export function Bar({ value, label }: { value: number; label: string }) {
     <div
       role="progressbar"
       aria-label={label}
-      aria-valuenow={Math.round(value * 100)}
+      // A start is never nothing, however many phrases it is one of.
+      aria-valuenow={value > 0 ? Math.max(1, Math.round(value * 100)) : 0}
       aria-valuemin={0}
       aria-valuemax={100}
       className="h-3.5 overflow-hidden rounded-full bg-thread"

@@ -208,13 +208,17 @@ interface Candidate {
   transcript: string;
 }
 
+/** What romaji can't tell apart: は and わ, ず and づ, and the ん of 金曜日, which "kinyoubi" runs into the よ. */
+function asTyped(kana: string): string {
+  return kana.replace(/わ/g, 'は').replace(/づ/g, 'ず').replace(/ぢ/g, 'じ').replace(/に([ゃゅょ])/g, (_, small: string) => `ん${{ ゃ: 'や', ゅ: 'ゆ', ょ: 'よ' }[small] ?? ''}`);
+}
+
 function compare(response: AcceptedResponse, transcript: string, lexicon: Lexicon, confidence?: number): Candidate {
   const heard = normalize(transcript, lexicon);
   const reading = normalize(rubyToReading(response.utterance.jp));
   // Recognisers and keyboards may give kanji no lexicon knows, so the written form counts too.
   const targets = new Set([reading, normalize(rubyToPlain(response.utterance.jp), lexicon)]);
-  // Romaji can't tell は from わ, so compare those as typed.
-  const even = isRomaji(transcript) ? (text: string) => text.replace(/わ/g, 'は') : (text: string) => text;
+  const even = isRomaji(transcript) ? asTyped : (text: string) => text;
   const said = variants(even(heard));
   let score = 0;
   let exact = false;

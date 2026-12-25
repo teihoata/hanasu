@@ -52,6 +52,13 @@ function kanjiNumber(digits: string): string {
   return out + DIGITS[n];
 }
 
+const DIGIT_READINGS = ['ゼロ', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
+
+/** A phone number is read a digit at a time: anything with dashes in it, a leading zero, or too long for a sum. */
+function phoneNumbers(text: string): string {
+  return text.replace(/\d+(?:[-‐‑–−ー]\d+)+|(?<!\d)0\d+|\d{6,}/g, (run) => run.replace(/\D/g, '').replace(/\d/g, (digit) => DIGIT_READINGS[Number(digit)] ?? digit));
+}
+
 const NUMBER_READINGS: Record<string, string> = {
   一: 'いち', 二: 'に', 三: 'さん', 四: 'よん', 五: 'ご', 六: 'ろく', 七: 'なな', 八: 'はち', 九: 'きゅう', 十: 'じゅう',
   百: 'ひゃく', 千: 'せん', 万: 'まん',
@@ -71,11 +78,11 @@ function longVowels(kana: string): string {
 /** Bare hiragana: no spaces, punctuation or markup, kanji and numbers read out where known. */
 export function normalize(text: string, lexicon: Lexicon = buildLexicon()): string {
   let out = text.normalize('NFKC');
-  // Typed romaji. "wa", "e" and "o" as words of their own are the particles は, へ and を.
+  // Typed romaji. "wa", "e" and "o" as words of their own are the particles は, へ and を, except at the start.
   if (isRomaji(out)) {
-    out = out.toLowerCase().split(/[^a-zāīūēō'0-9]+/).map((word) => ({ wa: 'は', e: 'へ', o: 'を' })[word] ?? romajiToKana(word)).join('');
+    out = out.toLowerCase().split(/[^a-zāīūēō'0-9]+/).map((word, i) => (i ? { wa: 'は', e: 'へ', o: 'を' }[word] : undefined) ?? romajiToKana(word)).join('');
   }
-  out = out.replace(/\d+/g, kanjiNumber);
+  out = phoneNumbers(out).replace(/\d+/g, kanjiNumber);
   const words = [...lexicon].sort((a, b) => b[0].length - a[0].length);
   for (const [written, reading] of words) {
     if (/\p{Script=Han}/u.test(written)) out = out.replaceAll(written, reading);

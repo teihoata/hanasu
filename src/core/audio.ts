@@ -5,7 +5,7 @@
  * are passed in (they default to the global ones), so this file needs no DOM.
  */
 import type { VoiceOutput } from './ports.js';
-import { rubyToPlain } from './ruby.js';
+import { rubyToSpoken } from './ruby.js';
 import type { Utterance } from './types.js';
 
 export const NATURAL_RATE = 1;
@@ -114,7 +114,7 @@ export function createWebVoiceOutput(options: VoiceOutputOptions = {}): VoiceOut
   async function speak(line: Utterance, rate: number, signal?: AbortSignal): Promise<void> {
     const synth = globals.speechSynthesis;
     const Spoken = globals.SpeechSynthesisUtterance;
-    const text = rubyToPlain(line.jp);
+    const text = rubyToSpoken(line.jp);
     const voice = await voices().then((all) => all.find((v) => v.name === options.voiceName?.()) ?? all[0]);
     // With no Japanese voice, an English one would read nonsense: better to stay quiet.
     if (!synth || !Spoken || !voice) return;

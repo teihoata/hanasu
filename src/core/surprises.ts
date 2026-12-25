@@ -233,6 +233,14 @@ const CAN_HAVE = /(は|も)?(ありますか|できますか|つかえますか|
 const PLEASE = /((を|で)?(もらえますか|いただけますか|くれますか|おねがいできますか)|で(も)?(いい|だいじょうぶ)ですか|は(どう|いかが)(ですか|でしょうか)?|は(いい|だいじょうぶ)ですか)$/;
 const isQuestion = (line: Utterance) => /(か|？|\?)[？?。]*$/.test(rubyToPlain(line.jp).trim());
 
+/** A question that yes or no answers. “Where to?” and “your name?” aren't; “how about Thursday?” is. */
+const isYesNo = (line: Utterance) => {
+  const text = rubyToPlain(line.jp).split(/[。？！]\s*(?=.)/).at(-1) ?? '';
+  return !/何|どれ|どちら|どなた|どこ|どの|どんな|いつ|いくら|誰|だれ|どう(?!です|でしょう|？)|は[？?]?$/.test(text);
+};
+/** “Is that all right?”, “how about…?”: 大丈夫です agrees to these. */
+const asksIfFine = (line: Utterance) => /(よろしい|いい|大丈夫|どう|いかが)(です|でしょう)?か?[？?]?$/.test(rubyToPlain(line.jp).trim());
+
 /** 駅 in 駅はどこ, and not in 東京駅 or, spelled out, in anything that happens to have えき in it. */
 function alone(written: string, form: string, raw: string, text: string): boolean {
   const at = raw.indexOf(written);
@@ -242,13 +250,16 @@ function alone(written: string, form: string, raw: string, text: string): boolea
 
 /** The longest of these values in what she said, so アイスコーヒー isn't taken for コーヒー. */
 function named(values: { slot: string; value: VariationValue; facts: Iterable<string | undefined> }[], ears: Ears) {
-  const text = ears.text.replace(NOT_VALUES, '、').replace(/ぐらい|くらい|ごろ/g, '');
+  const all = ears.text.replace(/ぐらい|くらい|ごろ/g, '');
+  const without = all.replace(NOT_VALUES, '、');
   let best: { slot: string; value: VariationValue; length: number } | null = null;
   for (const { slot, value, facts } of values) {
     for (const fact of facts) {
       const jp = fact ? value.with?.[fact]?.jp : value.jp;
       if (!jp) continue;
       for (const form of spell(jp, ears.lexicon)) {
+        // 少し短く is a value with one of those words in it.
+        const text = form.search(NOT_VALUES) < 0 ? without : all;
         // Two sounds turn up inside other words (先生 has a 生 in it), so those have to stand on their own.
         const there = text.includes(form) && (form.length > 2 || alone(rubyToPlain(jp), form, ears.raw, text));
         if (form.length > (best?.length ?? 0) && there) best = { slot, value, length: form.length };
@@ -586,10 +597,11 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
 
   // --- Yes and no ---
   const yes = BARE_YES.test(ears.text);
-  if ((yes || BARE_NO.test(ears.text)) && question) {
+  if ((yes || BARE_NO.test(ears.text)) && question && isYesNo(question)) {
     const answers = turn.accepts.filter(({ utterance }) => {
-      const text = normalize(rubyToReading(utterance.jp));
-      return yes ? /^(はい|うん)/.test(text) : !/^(はい|うん)/.test(text) && /^(いいえ|いえ)|ません|ないです|だいじょうぶです/.test(text);
+      const text = normalize(rubyToReading(utterance.jp)).replace(/すみません/g, '');
+      if (yes) return /^(はい|うん)/.test(text);
+      return !/^(はい|うん)/.test(text) && (/^(いいえ|いえ)|ません|ないです/.test(text) || (/だいじょうぶです/.test(text) && !asksIfFine(question)));
     });
     const [model] = answers;
     if (model) return go('answer', model.next, understood(model, `It works. ${rubyToPlain(model.utterance.jp)} sounds more finished.`), null);

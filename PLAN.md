@@ -63,7 +63,7 @@ leagues, no guilt messages. A missed day costs nothing.
 
 ## The scenes
 
-Twelve, in order of how unpredictable the other person is. Titles and goals live in
+Twenty-four, in order of how unpredictable the other person is. Titles and goals live in
 `src/content/catalog.ts`.
 
 | | Scene | You learn to | New chunks, for example | A twist |
@@ -71,15 +71,27 @@ Twelve, in order of how unpredictable the other person is. Titles and goals live
 | 1 | Convenience store (コンビニ) | Answer the till's rapid questions | 〜は大丈夫です, 〜でお願いします | Nothing to heat; straight to the bag |
 | 1 | Café (カフェ) | Order it your way | 〜を一つください, 店内で | They have run out of oat milk |
 | 1 | Train station (駅) | Find the train and platform | 〜に行きたいんですが, 何番線 | The line is delayed |
+| 1 | Taxi (タクシー) | Say where to, how long, where to stop | 〜までお願いします, 〜で止めてください | The driver doesn't know the place |
+| 1 | Parcel at the door (宅配便) | Answer the bell, say where to put it | 今行きます, 〜に置いてください | It's for next door |
+| 1 | Post office (郵便局) | Send a parcel home | 〜を送りたいんですが, 〜はいくらですか | You've come to collect one |
 | 2 | Asking the way (道案内) | Ask, then follow the answer | 〜はどこですか, まっすぐ行って | It's quicker by bus |
 | 2 | Ramen shop (ラーメン屋) | Get a seat, order your way, pay | 〜人です, おすすめは何ですか | An allergy to mention |
 | 2 | Izakaya (居酒屋) | Order in rounds, toast | とりあえず〜, もう一杯 | A colleague pours for you |
 | 2 | Clothes shopping (買い物) | Try on, ask for another size | 着てみてもいいですか, もう少し〜 | Only the wrong colour is left |
+| 2 | Taking something back (返品) | Say what's wrong, ask for another | 〜ないんです, 〜できますか | You have no receipt |
+| 2 | Hair salon (美容院) | Say how you want it, and how much off | 〜にしたいんですが, 〜くらい切ってください | It's still too long |
+| 2 | Seeing the sights (観光) | Ask for a photo, say where you're from | 〜から来ました, 初めてです | No photos here |
 | 3 | Everyday chat (世間話) | Say what you did, ask back | 〜に行ってきました, 〜はどうでしたか | They disagree with you |
 | 3 | Making friends (友達づくり) | Introduce yourself, make a plan | 〜が好きなんです, 今度〜ませんか | They switch to casual speech |
+| 3 | A new neighbour (ご近所さん) | Introduce yourself, learn the rubbish days | 〜に引っ越してきました, 〜はいつですか | You were noisy last night |
 | 3 | Checking in at an inn (旅館) | Check in, ask about dinner and bath | 予約した〜です, 〜は何時からですか | Your booking can't be found |
+| 3 | At work (職場) | Give a deadline, offer help, leave first | 〜までに, 〜ましょうか, お先に失礼します | It isn't finished |
+| 3 | Visiting someone's home (お宅訪問) | Arrive, eat and leave politely | お邪魔します, そろそろ〜 | A dish you can't face |
 | 4 | At the pharmacy (薬局) | Say what hurts, since when | 〜が痛いんです, 〜から | They ask about medicine you take |
 | 4 | Phone booking (電話予約) | Do it all with no gestures | 〜名で予約したいんですが | That time is full |
+| 4 | Lost property (忘れ物) | Say what, when, where and what's in it | 〜をなくしてしまったんですが, 〜に忘れました | Nobody has handed it in |
+| 4 | Giving your details (お名前と番号) | Spell a name, give a number, check it | つづりは〜です, 電話番号は〜です | They mishear a letter |
+| 4 | Running late (遅刻の電話) | Ring a friend, all in casual speech | 〜くらい遅れそう, 先に〜てて | This time your friend is late |
 
 Every scene is written by hand, checked by `scenarioProblems` in the tests, and should be read by a
 native speaker before the family relies on it.

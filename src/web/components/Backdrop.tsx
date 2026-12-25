@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 import type { ScenarioId } from '../../core/types.js';
 
 /**
- * Twelve places, drawn for Hanasu. The partner stands in the middle, so what tells you where you
+ * A place for every scene, drawn for Hanasu. The partner stands in the middle, so what tells you where you
  * are sits to the sides. Everything matters between y 60 and y 260; above that is only depth.
  */
 const c = {
@@ -637,6 +637,498 @@ const places: Record<ScenarioId, (id: string) => ReactNode> = {
       <circle cx="51" cy="217" r="8" fill={c.cream} />
       <path d="M300 226l-4-20 34 5 34-5-4 20-30 4z" fill={c.cream} />
       <path d="M330 211v18M304 213l20 3M304 219l20 3M338 216l18-3" stroke={c.dusk} strokeWidth="2" />
+    </>
+  ),
+
+  // Inside the taxi: the windscreen, the meter and the seats.
+  taxi: (id) => (
+    <>
+      <linearGradient id={id} x2="0" y2="1">
+        <stop stopColor={c.night} />
+        <stop offset="1" stopColor={c.dusk} />
+      </linearGradient>
+      <rect width="390" height="260" fill={`url(#${id})`} />
+      <Skyline y={150} fill={c.plum} />
+      <path d="M150 190l36-50h18l36 50z" fill={c.night} />
+      <path d="M195 146v8M195 162v12" stroke={c.cream} strokeWidth="3" />
+      {[
+        [40, 158, c.kaki],
+        [64, 158, c.kaki],
+        [316, 156, c.cream],
+        [344, 156, c.cream],
+      ].map(([x, y, fill]) => (
+        <circle key={String(x)} cx={Number(x)} cy={Number(y)} r="5" fill={String(fill)} />
+      ))}
+      {/* The frame of the car */}
+      <path d="M0 0h390v34q-195-22-390 0z" fill={c.bark} />
+      <path d="M0 20l34 170H0zM390 20l-34 170h34z" fill={c.bark} />
+      <rect x="152" y="32" width="86" height="24" rx="9" fill={c.night} />
+      <rect x="157" y="36" width="76" height="16" rx="6" fill={c.sky} />
+      <path d="M0 184q195-22 390 0v80H0z" fill={c.night} />
+      {/* The meter */}
+      <rect x="284" y="176" width="86" height="46" rx="7" fill={c.bark} />
+      <rect x="290" y="182" width="74" height="22" rx="3" fill={c.night} />
+      <text x="358" y="199" textAnchor="end" fontSize="16" fontWeight="700" fill={c.kaki}>
+        1,200
+      </text>
+      <rect x="292" y="209" width="18" height="7" rx="2" fill={c.leaf} />
+      <rect x="316" y="209" width="18" height="7" rx="2" fill={c.steel} />
+      <rect x="340" y="209" width="18" height="7" rx="2" fill={c.steel} />
+      {/* The map, with where you're going */}
+      <rect x="20" y="174" width="92" height="54" rx="6" fill={c.bark} />
+      <rect x="26" y="180" width="80" height="42" rx="3" fill={c.mist} />
+      <path d="M26 204h80M52 180v42M82 180v42" stroke="#fff" strokeWidth="5" />
+      <path d="M52 220v-16h30v-14" stroke={c.dusk} strokeWidth="4" fill="none" />
+      <circle cx="82" cy="188" r="5" fill={c.kaki} />
+      <path d="M-10 262q0-26 36-26h70q30 0 34 26zM400 262q0-26-36-26h-70q-30 0-34 26z" fill={c.cream} />
+      <path d="M8 250h108M274 250h108" stroke={c.sand} strokeWidth="3" />
+    </>
+  ),
+
+  // Your own front door, seen from inside.
+  delivery: () => (
+    <>
+      <rect width="390" height="260" fill={c.sand} />
+      <rect y="206" width="390" height="60" fill={c.steel} />
+      <path d="M0 206h390" stroke={c.wood} strokeWidth="6" />
+      {/* The open door and the street */}
+      <rect x="108" y="30" width="174" height="180" fill={c.bark} />
+      <rect x="118" y="40" width="154" height="170" fill={c.sky} />
+      <path d="M118 150q40-30 80-8t74-8v76H118z" fill={c.leaf} />
+      <rect x="226" y="124" width="70" height="60" rx="6" fill={c.cream} />
+      <path d="M226 152h46" stroke={c.moss} strokeWidth="8" />
+      <circle cx="244" cy="186" r="10" fill={c.night} />
+      <rect x="272" y="30" width="10" height="180" fill={c.bark} />
+      <path d="M108 30L78 18v206l30-14z" fill={c.moss} />
+      <circle cx="87" cy="126" r="4" fill={c.glow} />
+      {/* The intercom, and coats on their hooks */}
+      <rect x="22" y="84" width="38" height="52" rx="6" fill={c.cream} />
+      <rect x="28" y="90" width="26" height="20" rx="3" fill={c.night} />
+      <circle cx="34" cy="122" r="4" fill={c.leaf} />
+      <path d="M44 119h10M44 125h10" stroke={c.steel} strokeWidth="2.5" />
+      <rect x="300" y="68" width="80" height="6" rx="3" fill={c.wood} />
+      <path d="M312 74q-12 14-9 62h25q2-48-9-62z" fill={c.plum} />
+      <path d="M352 74q-12 14-10 52h27q2-38-10-52z" fill={c.kaki} />
+      {/* The shoe cupboard */}
+      <rect x="296" y="162" width="94" height="52" rx="3" fill={c.wood} />
+      <path d="M343 166v44" stroke={c.bark} strokeWidth="2" />
+      <path d="M318 162v-14h18v14z" fill={c.dusk} />
+      <path d="M327 148q-12-6-10-18 12 4 10 18 0-16 12-18 0 14-12 18z" fill={c.leaf} />
+      <path d="M20 236q0-9 12-9l16 5q10 2 10 8H20zM64 240q0-9 12-9l16 5q10 2 10 8H64z" fill={c.bark} />
+      {/* The parcels */}
+      <rect x="296" y="206" width="72" height="46" rx="2" fill={c.peach} />
+      <path d="M332 206v46" stroke={c.wood} strokeWidth="7" />
+      <rect x="302" y="232" width="22" height="13" rx="1" fill={c.cream} />
+    </>
+  ),
+
+  'post-office': () => (
+    <>
+      <rect width="390" height="260" fill={c.cream} />
+      <rect y="40" width="390" height="34" fill={c.kaki} />
+      <text x="62" y="64" textAnchor="middle" fontSize="20" fontWeight="700" fill={c.cream}>
+        〒 ゆうびん
+      </text>
+      <rect x="290" y="46" width="84" height="22" rx="4" fill={c.night} />
+      <text x="332" y="63" textAnchor="middle" fontSize="15" fontWeight="700" fill={c.glow}>
+        24
+      </text>
+      {/* Boxes to buy, smallest first */}
+      <rect x="8" y="88" width="110" height="132" rx="4" fill={c.wood} />
+      <path d="M8 132h110M8 176h110" stroke={c.bark} strokeWidth="5" />
+      <g fill={c.peach}>
+        <rect x="16" y="110" width="20" height="20" />
+        <rect x="42" y="104" width="26" height="26" />
+        <rect x="74" y="98" width="36" height="32" />
+        <rect x="18" y="146" width="40" height="28" />
+        <rect x="64" y="140" width="46" height="34" />
+      </g>
+      <path d="M26 110v20M55 104v26M92 98v32M38 146v28M87 140v34" stroke={c.wood} strokeWidth="3" />
+      {/* Stamps and cards */}
+      <rect x="284" y="86" width="92" height="74" rx="4" fill={c.moss} />
+      {range(6).map((i) => (
+        <g key={i}>
+          <rect x={291 + (i % 3) * 28} y={93 + Math.floor(i / 3) * 32} width="23" height="27" rx="1" fill={c.cream} stroke={c.sand} strokeDasharray="2 2" />
+          <circle cx={302.5 + (i % 3) * 28} cy={106 + Math.floor(i / 3) * 32} r="7" fill={[c.rose, c.sky, c.glow, c.leaf, c.dusk, c.kaki][i]} />
+        </g>
+      ))}
+      <Counter top={c.wood} front={c.kaki} />
+      {/* The scales, with a parcel on */}
+      <rect x="288" y="206" width="84" height="20" rx="4" fill={c.steel} />
+      <rect x="312" y="211" width="36" height="10" rx="2" fill={c.night} />
+      <rect x="284" y="200" width="92" height="6" rx="3" fill={c.bark} />
+      <rect x="302" y="168" width="58" height="32" rx="2" fill={c.peach} />
+      <path d="M331 168v32M302 184h58" stroke={c.wood} strokeWidth="4" />
+      <path d="M24 212h62l-6 14H30z" fill={c.steel} />
+      <path d="M36 212l10-20M52 212l4-22M68 212l-2-20" stroke={c.night} strokeWidth="4" strokeLinecap="round" />
+    </>
+  ),
+
+  // The help desk of a department store.
+  returns: (id) => (
+    <>
+      <linearGradient id={id} x2="0" y2="1">
+        <stop stopColor={c.rose} />
+        <stop offset="1" stopColor={c.cream} />
+      </linearGradient>
+      <rect width="390" height="260" fill={`url(#${id})`} />
+      <path d="M0 40h390" stroke={c.cream} strokeWidth="8" />
+      {/* The escalator going up */}
+      <path d="M-10 226L108 96h30L30 226z" fill={c.steel} />
+      <path d={range(9).map((i) => `M${10 + i * 12} ${218 - i * 13}h20`).join('')} stroke={c.night} strokeWidth="3" />
+      <path d="M-14 196L96 76h34" stroke={c.bark} strokeWidth="8" fill="none" strokeLinecap="round" />
+      <rect x="14" y="56" width="66" height="26" rx="4" fill={c.plum} />
+      <text x="47" y="75" textAnchor="middle" fontSize="15" fontWeight="700" fill={c.cream}>
+        6階 ↑
+      </text>
+      {/* Bags and boxes behind the desk */}
+      <rect x="272" y="126" width="118" height="6" rx="2" fill={c.wood} />
+      <rect x="272" y="184" width="118" height="6" rx="2" fill={c.wood} />
+      <g>
+        <path d="M282 98h28v28h-28zM318 90h24v36h-24z" fill={c.dusk} />
+        <path d="M350 104h32v22h-32z" fill={c.glow} />
+        <path d="M288 98q8-16 16 0M323 90q7-14 14 0" stroke={c.bark} strokeWidth="2.5" fill="none" />
+        <path d="M280 156h40v28h-40z" fill={c.cream} />
+        <path d="M300 156v28M280 168h40" stroke={c.kaki} strokeWidth="4" />
+        <path d="M330 146h26v38h-26z" fill={c.moss} />
+        <path d="M336 146q7-14 14 0" stroke={c.bark} strokeWidth="2.5" fill="none" />
+        <path d="M362 162h24v22h-24z" fill={c.peach} />
+      </g>
+      <Counter top={c.cream} front={c.plum} />
+      {/* The till, and the thing you've brought back */}
+      <path d="M30 192h48l6 34H24z" fill={c.kaki} />
+      <rect x="34" y="180" width="40" height="22" rx="3" fill={c.night} />
+      <path d="M40 188h20M40 194h12" stroke={c.glow} strokeWidth="2.5" />
+      <path d="M296 196h50v30h-50z" fill={c.cream} />
+      <path d="M306 196q15-22 30 0" stroke={c.bark} strokeWidth="3" fill="none" />
+      <path d="M352 208h20v20h-20z" fill="#fff" />
+      <path d="M355 213h14M355 218h14M355 223h8" stroke={c.steel} strokeWidth="2" />
+    </>
+  ),
+
+  'hair-salon': () => (
+    <>
+      <rect width="390" height="260" fill={c.moss} />
+      <rect y="212" width="390" height="50" fill={c.sand} />
+      <path d={range(8).map((i) => `M${i * 56} 212l-20 50`).join('')} stroke={c.wood} strokeWidth="2" opacity=".5" />
+      {/* Mirrors with lamps round them */}
+      {[64, 326].map((x) => (
+        <g key={x}>
+          <rect x={x - 46} y="58" width="92" height="122" rx="46" fill={c.wood} />
+          <rect x={x - 39} y="65" width="78" height="108" rx="39" fill={c.mist} />
+          <path d={`M${x - 22} 142l36-60M${x - 6} 150l26-44`} stroke="#fff" strokeWidth="6" opacity=".5" strokeLinecap="round" />
+          {[-46, 46].map((dx) => [92, 118, 144].map((y) => <circle key={`${dx}${y}`} cx={x + dx} cy={y} r="5" fill={c.glow} />))}
+        </g>
+      ))}
+      <path d="M8 184h112v7H8zM270 184h112v7H270z" fill={c.cream} />
+      {/* Bottles, brushes and scissors */}
+      <g>
+        <rect x="18" y="160" width="13" height="24" rx="3" fill={c.kaki} />
+        <rect x="21" y="153" width="7" height="8" fill={c.cream} />
+        <rect x="36" y="166" width="13" height="18" rx="3" fill={c.sky} />
+        <rect x="92" y="164" width="18" height="20" rx="3" fill={c.steel} />
+        <path d="M97 164v-16M105 164l3-14" stroke={c.night} strokeWidth="4" strokeLinecap="round" />
+      </g>
+      <path d="M352 184l-16-26M340 184l12-27" stroke={c.steel} strokeWidth="4" strokeLinecap="round" />
+      <circle cx="338" cy="183" r="5" fill="none" stroke={c.kaki} strokeWidth="3" />
+      <circle cx="354" cy="183" r="5" fill="none" stroke={c.kaki} strokeWidth="3" />
+      <rect x="284" y="162" width="13" height="22" rx="3" fill={c.rose} />
+      {/* The chair */}
+      <path d="M22 262v-40q0-10 12-10h52q12 0 12 10v40z" fill={c.kaki} />
+      <path d="M14 238h16v24H14zM90 238h16v24H90z" fill={c.night} />
+      <path d="M304 262q-10-30 4-52l12 8 10-10 12 10 12-8q12 24 4 52z" fill={c.leaf} />
+      <path d="M306 236h50l-6 26h-38z" fill={c.cream} />
+    </>
+  ),
+
+  // Temple steps, with the pagoda behind.
+  sightseeing: (id) => (
+    <>
+      <linearGradient id={id} x2="0" y2="1">
+        <stop stopColor={c.sky} />
+        <stop offset="1" stopColor={c.peach} />
+      </linearGradient>
+      <rect width="390" height="260" fill={`url(#${id})`} />
+      <circle cx="300" cy="62" r="20" fill={c.cream} opacity=".9" />
+      <path d="M0 190q70-70 150-30t240-24v124H0z" fill={c.moss} opacity=".55" />
+      {/* The pagoda */}
+      <path d="M66 24V6" stroke={c.bark} strokeWidth="4" />
+      {range(4).map((i) => (
+        <g key={i}>
+          <rect x={46 - i * 4} y={38 + i * 42} width={40 + i * 8} height="32" fill={c.kaki} />
+          <path d={range(3).map((n) => `M${54 - i * 4 + n * (12 + i * 3)} ${46 + i * 42}v20`).join('')} stroke={c.cream} strokeWidth="6" />
+          <path d={`M${24 - i * 6} ${42 + i * 42}q16-4 ${42 + i * 6}-20q${26 + i * 2} 16 ${42 + i * 6} 20z`} fill={c.night} />
+        </g>
+      ))}
+      <rect x="18" y="194" width="96" height="14" fill={c.steel} />
+      {/* Autumn leaves */}
+      <path d="M390 230q-22-60-20-140" stroke={c.bark} strokeWidth="9" fill="none" />
+      <path d="M374 130q-26-6-40-24" stroke={c.bark} strokeWidth="5" fill="none" />
+      {[
+        [374, 84, 30, c.kaki],
+        [334, 100, 24, c.kaki],
+        [352, 74, 22, c.glow],
+        [386, 120, 24, c.rose],
+        [322, 118, 14, c.glow],
+      ].map(([x, y, r, fill], i) => (
+        <circle key={i} cx={Number(x)} cy={Number(y)} r={Number(r)} fill={String(fill)} />
+      ))}
+      {/* A stone lantern, and the path */}
+      <path d="M296 214v-26M288 188h16v-14h-16zM280 174h32l-16-13z" stroke={c.steel} strokeWidth="7" fill={c.glow} strokeLinejoin="round" />
+      <rect y="210" width="390" height="54" fill={c.sand} />
+      <path d="M0 226h390M0 244h390M60 210v16M180 226v18M330 210v16M90 244v18M280 244v18" stroke={c.wood} strokeWidth="2" opacity=".45" />
+      <g fill={c.kaki}>
+        <circle cx="318" cy="236" r="4" />
+        <circle cx="346" cy="222" r="3.5" />
+        <circle cx="64" cy="236" r="3.5" />
+        <circle cx="286" cy="252" r="4" />
+      </g>
+    </>
+  ),
+
+  // The landing outside your door.
+  neighbour: () => (
+    <>
+      <rect width="390" height="260" fill={c.mist} />
+      <rect y="0" width="390" height="40" fill={c.steel} />
+      <circle cx="195" cy="40" r="12" fill={c.glow} />
+      <circle cx="195" cy="40" r="34" fill={c.glow} opacity=".25" />
+      {/* Two front doors */}
+      {[
+        [14, c.dusk, '201'],
+        [282, c.moss, '202'],
+      ].map(([x, fill, number]) => (
+        <g key={String(x)}>
+          <rect x={Number(x) - 6} y="66" width="98" height="160" fill={c.cream} />
+          <rect x={Number(x)} y="72" width="86" height="154" fill={String(fill)} />
+          <rect x={Number(x) + 25} y="86" width="36" height="16" rx="2" fill={c.cream} />
+          <text x={Number(x) + 43} y="99" textAnchor="middle" fontSize="12" fontWeight="700" fill={c.night}>
+            {number}
+          </text>
+          <circle cx={Number(x) + 43} cy="116" r="3.5" fill={c.night} />
+          <rect x={Number(x) + 25} y="164" width="36" height="7" rx="2" fill={c.steel} />
+          <path d={`M${Number(x) + 74} 140v20`} stroke={c.glow} strokeWidth="6" strokeLinecap="round" />
+        </g>
+      ))}
+      <rect x="110" y="122" width="14" height="22" rx="3" fill={c.cream} />
+      <circle cx="117" cy="136" r="3.5" fill={c.kaki} />
+      <rect y="222" width="390" height="42" fill={c.sand} />
+      {/* A pot, an umbrella, and the rubbish on its day */}
+      <path d="M8 232h32l-5 26H13z" fill={c.kaki} />
+      <path d="M24 232q-20-10-18-34 18 8 18 34 0-30 18-36 4 26-18 36z" fill={c.leaf} />
+      <path d="M94 250l14-66" stroke={c.plum} strokeWidth="8" strokeLinecap="round" />
+      <path d="M108 184q4-12 12-6" stroke={c.wood} strokeWidth="4" fill="none" strokeLinecap="round" />
+      <path d="M322 256q-12-34 14-44l-6-10h24l-6 10q26 10 14 44z" fill="#fff" opacity=".9" />
+      <path d="M330 212h24" stroke={c.leaf} strokeWidth="5" />
+    </>
+  ),
+
+  workplace: (id) => (
+    <>
+      <linearGradient id={id} x2="0" y2="1">
+        <stop stopColor={c.dusk} />
+        <stop offset="1" stopColor={c.peach} />
+      </linearGradient>
+      <rect width="390" height="260" fill={c.cream} />
+      <rect x="0" y="48" width="390" height="112" fill={`url(#${id})`} />
+      <g transform="translate(0 14)">
+        <Skyline y={146} fill={c.plum} />
+      </g>
+      <rect y="160" width="390" height="100" fill={c.sand} />
+      <path d="M0 48h390M0 160h390M96 48v112M196 48v112M294 48v112" stroke={c.cream} strokeWidth="7" />
+      {/* Quarter to six */}
+      <circle cx="344" cy="78" r="21" fill={c.night} />
+      <circle cx="344" cy="78" r="16" fill={c.cream} />
+      <path d="M344 78l-11 1M344 78l1 10" stroke={c.night} strokeWidth="3" strokeLinecap="round" />
+      {/* The board of who is where */}
+      <rect x="10" y="66" width="76" height="66" rx="3" fill="#fff" stroke={c.steel} strokeWidth="4" />
+      <path d="M18 80h26M18 92h34M18 104h22M18 116h30" stroke={c.steel} strokeWidth="3" />
+      <circle cx="74" cy="80" r="4" fill={c.kaki} />
+      <circle cx="74" cy="92" r="4" fill={c.leaf} />
+      <circle cx="74" cy="104" r="4" fill={c.leaf} />
+      <circle cx="74" cy="116" r="4" fill={c.kaki} />
+      <Counter top={c.wood} front={c.steel} />
+      {/* A desk either side */}
+      <rect x="16" y="168" width="82" height="50" rx="5" fill={c.night} />
+      <rect x="21" y="173" width="72" height="40" rx="2" fill={c.sky} />
+      <path d="M28 182h36M28 190h50M28 198h28" stroke="#fff" strokeWidth="3" />
+      <path d="M50 218h14v9H50z" fill={c.night} />
+      <g>
+        <rect x="292" y="216" width="58" height="10" fill={c.kaki} />
+        <rect x="296" y="206" width="52" height="10" fill={c.cream} />
+        <rect x="290" y="196" width="56" height="10" fill={c.moss} />
+        <rect x="298" y="188" width="44" height="8" fill={c.glow} />
+      </g>
+      <path d="M358 206h18v14a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6z" fill={c.rose} />
+      <path d="M376 210q8 3 0 9" stroke={c.rose} strokeWidth="3" fill="none" />
+      <Steam x={361} y={200} />
+    </>
+  ),
+
+  // A family's living room, dinner on the low table.
+  'home-visit': () => (
+    <>
+      <rect width="390" height="260" fill={c.sand} />
+      <rect y="0" width="390" height="46" fill={c.wood} />
+      <path d="M0 46h390" stroke={c.bark} strokeWidth="6" />
+      {/* Paper screens, lit from outside */}
+      <rect x="6" y="52" width="112" height="152" fill={c.bark} />
+      {range(12).map((i) => (
+        <rect key={i} x={11 + (i % 3) * 35} y={57 + Math.floor(i / 3) * 36} width="32" height="33" fill={c.cream} />
+      ))}
+      {/* The alcove, with a scroll and flowers */}
+      <rect x="280" y="52" width="110" height="152" fill={c.moss} />
+      <rect x="312" y="60" width="42" height="92" fill={c.cream} />
+      <path d="M308 60h50M308 152h50" stroke={c.bark} strokeWidth="5" />
+      <text x="333" y="98" textAnchor="middle" fontSize="26" fontWeight="700" fill={c.night}>
+        和
+      </text>
+      <circle cx="346" cy="136" r="5" fill={c.kaki} />
+      <rect x="276" y="184" width="114" height="22" fill={c.wood} />
+      <path d="M362 184q-9-14 0-22h8q9 8 0 22z" fill={c.dusk} />
+      <path d="M366 162q-4-20-14-28M366 162q2-18 12-26" stroke={c.leaf} strokeWidth="3" fill="none" />
+      <circle cx="352" cy="134" r="6" fill={c.rose} />
+      <circle cx="378" cy="136" r="6" fill={c.rose} />
+      <Lantern x={195} y={40} r={18} />
+      <rect y="204" width="390" height="60" fill={c.leaf} opacity=".55" />
+      <path d="M0 204h390M130 204v60M260 204v60" stroke={c.moss} strokeWidth="4" />
+      {/* The table */}
+      <rect x="-10" y="222" width="410" height="12" rx="5" fill={c.wood} />
+      <rect x="-10" y="232" width="410" height="30" fill={c.bark} />
+      <Steam x={48} y={186} />
+      <path d="M22 200h72q0 24-20 24H42q-20 0-20-24z" fill={c.kaki} />
+      <path d="M16 198h84" stroke={c.bark} strokeWidth="7" strokeLinecap="round" />
+      <circle cx="58" cy="191" r="5" fill={c.bark} />
+      <path d="M286 206h34q0 18-12 18h-10q-12 0-12-18z" fill={c.cream} />
+      <path d="M288 206q15-18 30 0z" fill="#fff" />
+      <path d="M334 212h40q0 12-12 12h-16q-12 0-12-12z" fill={c.dusk} />
+      <circle cx="346" cy="209" r="6" fill={c.glow} />
+      <circle cx="358" cy="208" r="6" fill={c.peach} />
+      <path d="M112 219h28" stroke={c.kaki} strokeWidth="3" strokeLinecap="round" />
+    </>
+  ),
+
+  // Shelves of things people left behind.
+  'lost-property': () => (
+    <>
+      <rect width="390" height="260" fill={c.dusk} />
+      <rect x="112" y="36" width="166" height="30" rx="5" fill={c.cream} />
+      <text x="195" y="58" textAnchor="middle" fontSize="18" fontWeight="700" fill={c.night}>
+        お忘れ物
+      </text>
+      {[0, 278].map((x) => (
+        <g key={x}>
+          <rect x={x} y="76" width="112" height="152" fill={c.night} />
+          <path d={`M${x} 78h112M${x} 126h112M${x} 176h112`} stroke={c.steel} strokeWidth="6" />
+        </g>
+      ))}
+      {/* Umbrellas, so many umbrellas */}
+      {[c.kaki, c.sky, c.cream, c.rose, c.leaf].map((fill, i) => (
+        <g key={i}>
+          <path d={`M${14 + i * 21} 122l4-34`} stroke={fill} strokeWidth="8" strokeLinecap="round" />
+          <path d={`M${18 + i * 21} 88q2-8 8-4`} stroke={c.wood} strokeWidth="3" fill="none" />
+        </g>
+      ))}
+      <rect x="10" y="142" width="42" height="31" rx="5" fill={c.wood} />
+      <path d="M22 142q9-13 18 0" stroke={c.wood} strokeWidth="4" fill="none" />
+      <path d="M62 173q-2-30 18-32 20 2 18 32z" fill={c.moss} />
+      <rect x="69" y="156" width="22" height="13" rx="3" fill={c.leaf} />
+      <path d="M14 214q0-24 20-24t20 24z" fill={c.peach} />
+      <path d="M8 215h54" stroke={c.peach} strokeWidth="6" strokeLinecap="round" />
+      <path d="M70 218v-20h10l8 8h14v12z" fill={c.cream} />
+      <path d="M290 122v-24q0-10 10-10h18q10 0 10 10v24z" fill={c.kaki} />
+      <rect x="296" y="104" width="26" height="14" rx="3" fill={c.glow} />
+      <circle cx="350" cy="106" r="13" fill="none" stroke={c.cream} strokeWidth="6" />
+      <rect x="336" y="104" width="9" height="16" rx="4" fill={c.sky} />
+      <rect x="356" y="104" width="9" height="16" rx="4" fill={c.sky} />
+      <path d="M288 173q-4-18 8-22l4-8 5 7h12l5-7 4 8q12 6 8 22z" fill={c.sand} />
+      <circle cx="304" cy="160" r="2.5" fill={c.night} />
+      <circle cx="318" cy="160" r="2.5" fill={c.night} />
+      <rect x="342" y="146" width="38" height="27" rx="3" fill={c.rose} />
+      <path d="M361 146v27" stroke={c.cream} strokeWidth="4" />
+      <Counter top={c.sand} front={c.wood} />
+      <rect x="284" y="196" width="52" height="32" rx="3" fill={c.cream} />
+      <path d="M292 206h34M292 213h34M292 220h20" stroke={c.steel} strokeWidth="2.5" />
+      <path d="M344 224l22-26" stroke={c.kaki} strokeWidth="5" strokeLinecap="round" />
+      <path d="M44 226a16 16 0 0 1 32 0z" fill={c.glow} />
+      <circle cx="60" cy="208" r="4" fill={c.bark} />
+    </>
+  ),
+
+  // The dentist's front desk.
+  'booking-details': (id) => (
+    <>
+      <linearGradient id={id} x2="0" y2="1">
+        <stop stopColor={c.mist} />
+        <stop offset="1" stopColor={c.cream} />
+      </linearGradient>
+      <rect width="390" height="260" fill={`url(#${id})`} />
+      <path d="M0 176h390" stroke={c.sky} strokeWidth="10" />
+      {/* The tooth on the wall */}
+      <circle cx="62" cy="100" r="40" fill={c.sky} />
+      <path d="M42 86q0-14 13-12 7 3 14 0 13-2 13 12 0 12-5 20-2 18-8 18-4 0-6-13-1-4-2 0-2 13-6 13-6 0-8-18-5-8-5-20z" fill="#fff" />
+      <path d="M50 84q2-5 7-4" stroke={c.mist} strokeWidth="3" fill="none" strokeLinecap="round" />
+      {/* This month's bookings */}
+      <rect x="284" y="62" width="92" height="88" rx="5" fill="#fff" />
+      <rect x="284" y="62" width="92" height="19" rx="5" fill={c.leaf} />
+      {range(20).map((i) => (
+        <rect key={i} x={291 + (i % 5) * 16.5} y={88 + Math.floor(i / 5) * 15} width="12" height="10" rx="2" fill={i === 13 ? c.kaki : i % 4 === 1 ? c.sky : c.mist} />
+      ))}
+      <Counter top={c.cream} front={c.sky} />
+      {/* A phone, off the hook */}
+      <path d="M22 226l8-26h52l8 26z" fill={c.night} />
+      {range(9).map((i) => (
+        <rect key={i} x={42 + (i % 3) * 11} y={205 + Math.floor(i / 3) * 7} width="7" height="4" rx="1" fill={c.cream} />
+      ))}
+      <path d="M90 220q22-4 22-22" stroke={c.night} strokeWidth="3" fill="none" strokeDasharray="3 3" />
+      {/* Toothbrushes in a cup, and the notepad */}
+      <path d="M292 198h26v28h-26z" fill={c.rose} />
+      <path d="M299 198l-6-32M306 198v-36M312 198l7-30" stroke={c.dusk} strokeWidth="4" strokeLinecap="round" />
+      <path d="M290 164h7v10h-7zM303 160h7v10h-7zM315 166h7v10h-7z" fill="#fff" />
+      <rect x="330" y="200" width="46" height="26" rx="2" fill="#fff" transform="rotate(-4 353 213)" />
+      <text x="353" y="218" textAnchor="middle" fontSize="13" fontWeight="700" fill={c.night} transform="rotate(-4 353 213)">
+        090-…
+      </text>
+    </>
+  ),
+
+  // A café window on a cold afternoon, with two seats and one of them empty.
+  'running-late': (id) => (
+    <>
+      <linearGradient id={id} x2="0" y2="1">
+        <stop stopColor={c.steel} />
+        <stop offset="1" stopColor={c.mist} />
+      </linearGradient>
+      <rect width="390" height="260" fill={c.bark} />
+      <rect x="10" y="44" width="370" height="156" rx="4" fill={`url(#${id})`} />
+      <g transform="translate(0 10)">
+        <Skyline y={166} fill={c.dusk} />
+      </g>
+      <rect x="10" y="176" width="370" height="24" fill={c.cream} />
+      <path d="M44 200v-52q0-8 8-8" stroke={c.night} strokeWidth="5" fill="none" />
+      <circle cx="58" cy="142" r="8" fill={c.glow} />
+      {/* Snow */}
+      <g fill="#fff">
+        {range(26).map((i) => (
+          <circle key={i} cx={20 + ((i * 67) % 350)} cy={54 + ((i * 41) % 130)} r={2 + (i % 3)} />
+        ))}
+      </g>
+      <path d="M10 44h370v156H10zM130 44v156M262 44v156" stroke={c.wood} strokeWidth="7" fill="none" />
+      <path d="M0 0h390v34H0z" fill={c.kaki} />
+      <path d={range(10).map((i) => `M${i * 40} 0h20v34h-20z`).join('')} fill={c.cream} />
+      <path d={range(10).map((i) => `M${i * 40} 33a10 10 0 0 0 20 0zM${i * 40 + 20} 33a10 10 0 0 0 20 0z`).join('')} fill={c.rose} />
+      {/* The empty chair, and what they ordered */}
+      <path d="M306 262v-68q0-14 14-14h34q14 0 14 14v68z" fill={c.moss} />
+      <path d="M318 194h38M318 206h38" stroke={c.leaf} strokeWidth="5" strokeLinecap="round" />
+      <rect x="-10" y="226" width="410" height="10" rx="4" fill={c.sand} />
+      <rect x="-10" y="235" width="410" height="30" fill={c.wood} />
+      <path d="M40 206h28v12a9 9 0 0 1-9 9H49a9 9 0 0 1-9-9z" fill={c.cream} />
+      <path d="M68 210q9 4 0 11" stroke={c.cream} strokeWidth="3.5" fill="none" />
+      <Steam x={46} y={200} />
+      <rect x="86" y="212" width="16" height="14" rx="2" fill={c.night} transform="rotate(-8 94 219)" />
+      <path d="M286 200h20l-3 26h-14z" fill={c.sky} opacity=".8" />
+      <path d="M288 210h16l-2 14h-12z" fill={c.bark} />
+      <path d="M298 200l5-14" stroke={c.kaki} strokeWidth="3" strokeLinecap="round" />
     </>
   ),
 };

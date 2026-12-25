@@ -33,6 +33,18 @@ const friends = at('making-friends');
 const inn = at('travel');
 const clinic = at('clinic');
 const phone = at('phone-call');
+const taxi = at('taxi');
+const parcel = at('delivery');
+const post = at('post-office');
+const returns = at('returns');
+const salon = at('hair-salon');
+const sights = at('sightseeing');
+const neighbour = at('neighbour');
+const work = at('workplace');
+const visit = at('home-visit');
+const lost = at('lost-property');
+const booking = at('booking-details');
+const late = at('running-late');
 
 export const cases: Case[] = [
   konbini('answer-heat', 'もう一度お願いします', 'again', '温めますか？'),
@@ -195,4 +207,144 @@ export const cases: Case[] = [
   phone('count', '駐車場はありますか？', 'question', '駐車場もございます'),
   phone('time', '', 'silence', 'もしもし？'),
   phone('why', '猫がかわいいです', 'unplaced', 'ご予約でしょうか？'),
+
+  taxi('say-place', 'もう一度お願いします', 'again', 'どこまでですか？'),
+  taxi('answer-receipt', '領収書って何ですか？', 'word', 'レシートのことです'),
+  taxi('say-place', '空港までお願いします', 'choice', '空港ですね', 'got-it'),
+  taxi('say-stop', 'ここで止めてください', 'choice', 'ここですね', 'fare'),
+  taxi('ask-time', 'やっぱり空港までお願いします', 'changed', '空港ですね', 'time'),
+  taxi('pay', 'やっぱり現金でお願いします', 'changed', '', 'receipt'),
+  taxi('ask-time', 'いくらくらいかかりますか？', 'question', '千八百円ぐらいです'),
+  taxi('say-straight', 'はい、お願いします', 'choice', '右に曲がりますね', 'near'),
+  taxi('check-time', '五十分ですね', 'correction', '十五分'),
+  taxi('say-place', '', 'silence', 'お客様？'),
+  taxi('say-place', '昨日映画を見ました', 'unplaced', 'もう一度よろしいですか？'),
+
+  parcel('offer-sign', 'ゆっくりお願いします', 'slower', 'ゆっくり申し上げますね'),
+  parcel('offer-sign', '判子って何ですか？', 'word', 'お名前のスタンプです'),
+  parcel('offer-sign', '判子がないです', 'question', 'サインになさいますか？'),
+  parcel('say-spot', '机の上に置いてください', 'choice', '机の上ですね', 'put-down'),
+  parcel('say-spot', 'ここに、やっぱりドアの横に置いてください', 'changed', 'ドアの横', 'put-down'),
+  parcel('confirm-name', '誰からですか？', 'question', '田中様からです'),
+  parcel('leave-it', 'はい、大丈夫です', 'choice', 'ありがとうございます', 'name-check'),
+  parcel('say-spot', '', 'silence', 'お客様？'),
+  parcel('say-spot', '電車が好きです', 'unplaced', 'もう一度よろしいですか？'),
+
+  post('say-contents', 'もう一度言ってください', 'again', '中は何ですか？'),
+  post('say-mail', '船便って何ですか？', 'word', '船で送る方法です'),
+  post('say-send', 'この荷物をドイツに送りたいんですが', 'choice', 'ドイツですね', 'contents'),
+  post('say-contents', '本です', 'choice', '', 'which-mail'),
+  post('say-mail', '船便でお願いします', 'choice', '船便ですね', 'weigh'),
+  post('ask-price', 'やっぱり船便でお願いします', 'changed', '船便', 'price'),
+  post('say-mail', 'どちらが早いですか？', 'question', '航空便は一週間'),
+  post('ask-card', 'いえ、大丈夫です', 'refusal', 'ありがとうございました', null),
+  post('say-contents', '', 'silence', 'お客様？'),
+  post('say-contents', '頭が痛いです', 'unplaced', 'もう一度よろしいですか？'),
+
+  returns('say-when', 'すみません、もう一度お願いします', 'again', 'いつ買いましたか？'),
+  returns('give-receipt', 'レシートって何ですか？', 'word', '買った時の、小さい紙です'),
+  returns('say-wrong', '使えません', 'choice', '壊れていたんですね', 'when-bought'),
+  returns('say-when', 'おととい買いました', 'choice', 'おとといですね', 'receipt'),
+  returns('give-receipt', 'レシートはありません', 'choice', 'レシートがないと', 'no-receipt'),
+  returns('check-wait', 'やっぱり返金できますか？', 'changed', ''),
+  returns('say-when', 'トイレはどこですか？', 'question', 'エレベーターの横'),
+  returns('take-colour', '白をお願いします', 'correction', '白も売り切れなんです'),
+  returns('say-return', '', 'silence', 'お客様？'),
+  returns('say-when', '猫が好きです', 'unplaced', 'もう一度よろしいですか？'),
+
+  salon('say-length', 'もう一度お願いします', 'again', '何センチ切りますか？'),
+  salon('say-fringe', '前髪って何ですか？', 'word', '目の上の髪です'),
+  salon('say-style', '長めにしたいんですが', 'choice', '長めですね', 'how-much'),
+  salon('say-length', '一センチくらい切ってください', 'choice', '一センチですね', 'ask-fringe'),
+  salon('say-fringe', '前髪は少し短くお願いします', 'choice', '少し短く', 'water'),
+  salon('say-fringe', 'やっぱり五センチくらい切ってください', 'changed', '五センチですね'),
+  salon('say-style', 'いくらですか？', 'question', '四千五百円でございます'),
+  salon('water-ok', 'ちょっと熱いです', 'question', '冷たくしますね'),
+  salon('will-wait', 'じゃあ、また今度にします', 'refusal', 'またお待ちしております', null),
+  salon('say-length', '', 'silence', 'お客様？'),
+  salon('say-length', '電車が好きです', 'unplaced', 'もう一度よろしいですか？'),
+
+  sights('say-first', 'もう一度お願いします', 'again', '日本は初めてですか？'),
+  sights('apologise', '撮影禁止って何ですか？', 'word', '写真を撮ってはいけない'),
+  sights('say-from', 'アイルランドから来ました', 'choice', 'アイルランドですね', 'ask-first'),
+  sights('say-first', '四回目です', 'choice', '四回目ですね', 'recommend'),
+  sights('say-first', 'やっぱり二回目です', 'changed', '', 'recommend'),
+  sights('ask-photo', 'トイレはどこですか？', 'question', '入口の横にありますよ'),
+  sights('thank-photo', 'もう一枚お願いします', 'choice', 'もちろん', 'cheese'),
+  sights('say-from', '', 'silence', '大丈夫ですか？'),
+  sights('say-from', '昨日映画を見ました', 'unplaced', 'もう一度いいですか？'),
+
+  neighbour('check-day', 'もう一度お願いします', 'again', '火曜日と金曜日です'),
+  neighbour('check-day', '燃えるゴミって何ですか？', 'word', '食べ物のゴミのことです'),
+  neighbour('introduce', '隣に引っ越してきました', 'partial', 'お名前は？'),
+  neighbour('introduce', 'サラです', 'choice', 'サラですね', 'nice-to-meet'),
+  neighbour('introduce', '三階に引っ越してきたスミスです', 'choice', '三階ですね', 'nice-to-meet'),
+  neighbour('say-with', '妻と一緒です', 'choice', '妻', 'welcome'),
+  neighbour('say-with', '一人です、いえ、家族と一緒です', 'changed', '', 'welcome'),
+  neighbour('ask-rubbish', 'スーパーはどこですか？', 'question', '駅の前にありますよ'),
+  neighbour('accept-fruit', 'いえ、大丈夫です', 'refusal', 'また今度', null),
+  neighbour('introduce', '', 'silence', '大丈夫ですか？'),
+  neighbour('introduce', '電車が好きです', 'unplaced', 'もう一度いいですか？'),
+
+  work('say-by', 'もう一度お願いします', 'again', 'いつできますか？'),
+  work('say-by', '資料って何ですか？', 'word', '会議で見る紙のことです'),
+  work('say-by', '金曜日までにできます', 'choice', '金曜日ですね', 'meeting-moved'),
+  work('say-back', '五時までに戻ると思います', 'choice', '五時ですね', 'pass-on'),
+  work('check-meeting', 'やっぱり明後日までにできます', 'changed', '明後日'),
+  work('answer-drinks', '誰が来ますか？', 'question', '山本さんと鈴木さんが来ますよ'),
+  work('yes-moment', 'すみません、今はちょっと…', 'choice', 'また後で来ますね', null),
+  work('check-meet', '八時ですね', 'correction', '六時半'),
+  work('say-by', '', 'silence', '大丈夫ですか？'),
+  work('say-by', '猫が好きです', 'unplaced', 'もう一度いいですか？'),
+
+  visit('say-tasty', 'もう一度お願いします', 'again', '美味しいですか？'),
+  visit('answer-more', 'おかわりって何ですか？', 'word', 'もう少し食べる'),
+  visit('accept-drink', 'お水をください', 'choice', 'お水ですね', 'dinner'),
+  visit('accept-drink', 'ビールをお願いします', 'correction', 'ビールはないんです'),
+  visit('accept-drink', 'はい、いえ、お水をください', 'changed', 'お水ですね', 'dinner'),
+  visit('before-eating', '何が入っていますか？', 'question', 'お肉と野菜ですよ'),
+  visit('not-keen', 'はい、好きです', 'choice', 'すごい', 'eat-lots'),
+  visit('accept-lift', 'いえ、大丈夫です', 'refusal', '傘を持っていってください', null),
+  visit('say-tasty', '', 'silence', '大丈夫ですか？'),
+  visit('say-tasty', '昨日映画を見ました', 'unplaced', 'もう一度いいですか？'),
+
+  lost('describe', 'もう一度お願いします', 'again', '何色ですか？'),
+  lost('where-koban', '交番って何ですか？', 'word', '警察の人がいる'),
+  lost('say-lost', '財布をなくしてしまったんですが', 'choice', '財布ですね', 'when-where'),
+  lost('say-where', '昨日忘れました', 'partial', 'どこでなくされましたか？'),
+  lost('describe', '茶色いかばんです', 'choice', '茶色い', 'whats-inside'),
+  lost('say-inside', 'やっぱり青いかばんです', 'changed', '青い'),
+  lost('check-until', 'お金はかかりますか？', 'question', 'お金はかかりません'),
+  lost('not-mine', 'はい、これです', 'question', '中を確認しますね'),
+  lost('say-car', '覚えていません', 'choice', '大丈夫ですよ', 'ring-ahead'),
+  lost('say-lost', '', 'silence', 'お客様？'),
+  lost('describe', '頭が痛いです', 'unplaced', 'もう一度よろしいですか？'),
+
+  booking('take-time', 'もう一度お願いします', 'again', '木曜日の三時はどうですか？'),
+  booking('spell', 'つづりって何ですか？', 'word', '一つずつ言うことです'),
+  booking('say-guest', 'ブラウンです', 'choice', 'ブラウン様ですね', 'how-spelled'),
+  booking('spell', 'つづりはわかりません', 'choice', 'カタカナ', 'ask-number'),
+  booking('spell', 'やっぱりキムです', 'changed', 'キム'),
+  booking('take-time', '金曜日でお願いします', 'correction', '金曜日は空いていないんです'),
+  booking('take-time', '場所はどこですか？', 'question', '駅の前でございます'),
+  booking('put-right', 'はい', 'question', 'もう一度申し上げます'),
+  booking('put-right', 'はい、大丈夫です', 'question', 'もう一度申し上げます'),
+  booking('put-right', 'いいえ、違います', 'question', '番号をもう一度お願いします'),
+  booking('take-time', 'いいえ', 'refusal', 'またお電話ください', null),
+  booking('give-number', 'はい', 'social', 'ゆっくりお願いします'),
+  taxi('say-place', 'いいえ', 'refusal', 'どこまでですか？'),
+  booking('give-ticket', '忘れました', 'choice', 'お名前でお調べしますね', 'which-day'),
+  booking('say-guest', '', 'silence', 'もしもし？'),
+  booking('say-guest', '昨日映画を見ました', 'unplaced', 'もう一度よろしいですか？'),
+
+  late('say-here', 'ごめん、もう一回言って', 'again', '今どこ？'),
+  late('no-problem', '寝坊って何？', 'word', '起きられなかった'),
+  late('say-here', 'ごめん、今横浜にいる', 'choice', '横浜', 'what-happened'),
+  late('say-late', '道に迷って', 'partial', 'どのくらい遅れそう？'),
+  late('say-drink', 'ありがとう。じゃあ、ビール', 'choice', 'ビールね', 'see-you'),
+  late('go-in', 'やっぱり三十分くらい遅れそう', 'changed', '三十分ね'),
+  late('go-in', '怒ってる？', 'question', '大丈夫だよ'),
+  late('new-day', '月曜日はどう？', 'correction', '月曜日はちょっと'),
+  late('say-here', '', 'silence', 'もしもし？'),
+  late('say-here', '猫が好き', 'unplaced', 'もう一回いい？'),
 ];

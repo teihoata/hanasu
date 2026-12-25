@@ -4,7 +4,7 @@ import { judgeDrill } from '../src/core/drills.js';
 import { judge } from '../src/core/judge.js';
 import { buildLexicon, normalize } from '../src/core/normalize.js';
 import { kanaToRomaji, romajiToKana } from '../src/core/romaji.js';
-import { rubyToPlain, rubyToReading } from '../src/core/ruby.js';
+import { rubyToPlain, rubyToReading, rubyToSpoken } from '../src/core/ruby.js';
 import type { LearnerTurn, ScenarioId } from '../src/core/types.js';
 
 function turn(scene: ScenarioId, id: string): LearnerTurn {
@@ -91,4 +91,28 @@ test('the best of the recogniser’s guesses counts, with its confidence', () =>
 
 test('silence is unheard, never a miss', () => {
   expect(judge(turn('konbini', 'answer-bag'), { guesses: [] })).toMatchObject({ outcome: 'unheard', matchedResponseId: null });
+});
+
+test('a phone number counts however the phone writes it down, and a wrong digit does not', () => {
+  const give = turn('booking-details', 'give-number');
+  for (const heard of ['電話番号は090-1234-5678です', '09012345678です', '０９０－１２３４－５６７８です', 'ゼロきゅうゼロのいちにさんよんのごろくななはちです', 'zero kyuu zero no ichi ni san yon no go roku nana hachi desu']) {
+    expect([heard, judge(give, heard).outcome]).toEqual([heard, 'natural']);
+  }
+  expect(judge(give, '090-1234-5687です').outcome).not.toBe('natural');
+  // Prices and times are still sums.
+  expect(normalize('1200円')).toBe('せんにひゃくえん');
+});
+
+test('a wrong three-digit number is a miss', () => {
+  const check = turn('booking-details', 'check-ticket');
+  expect(judge(check, '417ですね').outcome).toBe('natural');
+  expect(judge(check, '471ですね').outcome).toBe('missed');
+});
+
+test('days of the week can be typed without an apostrophe', () => {
+  expect(judge(turn('neighbour', 'check-day'), 'kayoubi to kinyoubi desu ne').outcome).toBe('natural');
+});
+
+test('a voice is given figures and letters as they are said, and kanji as they are written', () => {
+  expect(rubyToSpoken('{予約番号|よやくばんごう}は{417|よんいちなな}、{S|エス}です')).toBe('予約番号はよんいちなな、エスです');
 });
