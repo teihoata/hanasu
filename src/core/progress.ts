@@ -45,6 +45,14 @@ export interface Attempt {
   at: Timestamp;
 }
 
+/**
+ * Whether a chunk's time has come. Days are the learner's own: practised last night and due in a day,
+ * it is there this morning. A miss, due within the visit, goes by the clock.
+ */
+function isUp({ intervalDays, dueAt }: MasteryStats, now: Timestamp): boolean {
+  return intervalDays > 0 ? localDate(dueAt) <= localDate(now) : dueAt <= now;
+}
+
 /** One answer's effect on one chunk's schedule. */
 export function schedule(before: MasteryStats | undefined, attempt: Omit<Attempt, 'chunkIds' | 'mode'>): MasteryStats {
   const stats = before ?? {
@@ -64,7 +72,7 @@ export function schedule(before: MasteryStats | undefined, attempt: Omit<Attempt
     streak += 1;
     ease += attempt.outcome === 'natural' ? 0.05 : -0.1;
     // Practising again before it is due proves less, so it doesn't stretch the interval.
-    const early = stats.attempts > 0 && intervalDays > 0 && attempt.at < stats.dueAt - DAY / 2;
+    const early = stats.attempts > 0 && !isUp(stats, attempt.at);
     if (!early) intervalDays = streak === 1 || intervalDays === 0 ? 1 : streak === 2 ? 3 : intervalDays * ease;
   } else if (right || attempt.outcome === 'close') {
     // Got there with help or a slip: see it again soon.
@@ -128,7 +136,7 @@ export function dueChunks(progress: UserProgress, now: Timestamp): ChunkId[] {
   return Object.entries(progress.mastery)
     .flatMap(([id, { speak, form, listen }]) => {
       const furthest = speak ?? form ?? listen;
-      return furthest && furthest.dueAt <= now ? [{ id, dueAt: furthest.dueAt }] : [];
+      return furthest && isUp(furthest, now) ? [{ id, dueAt: furthest.dueAt }] : [];
     })
     .sort((a, b) => a.dueAt - b.dueAt)
     .map(({ id }) => id);

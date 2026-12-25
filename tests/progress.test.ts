@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import {
   chunkMastery,
   createProgressStore,
+  dueChunks,
   dueReviews,
   exportProgress,
   growth,
@@ -135,4 +136,13 @@ test('growth sets the first week beside the last seven days', () => {
   // What has slipped since is not claimed.
   progress = recordAttempt(progress, { ...right, chunkIds: ['c'], outcome: 'missed', at: later });
   expect(growth(progress, later).now.phrases).toBe(2);
+});
+
+test('practised in the evening, it is due the next morning', () => {
+  const evening = new Date(2026, 11, 25, 21).getTime();
+  const morning = new Date(2026, 11, 26, 7).getTime();
+  const progress = recordAttempt(newProgress(evening), { ...right, at: evening });
+  expect(dueChunks(progress, evening + 3_600_000)).toEqual([]);
+  expect(dueChunks(progress, morning)).toEqual(['c']);
+  expect(recordAttempt(progress, { ...right, at: morning }).mastery.c!.speak!.intervalDays).toBe(3);
 });

@@ -271,7 +271,7 @@ export function Drill({
   return (
     <div className="enter space-y-5">
       <div>
-        <p className="w-fit rounded-full bg-ai px-3 py-0.5 text-sm font-bold text-on-ai">{blind ? 'By ear' : kinds[drill.kind]}</p>
+        <p className="w-fit rounded-full bg-ai px-3 py-0.5 text-sm font-bold text-on-ai">{blind ? 'By ear' : calm ? 'Your turn' : kinds[drill.kind]}</p>
         <h2 className="mt-2 text-2xl leading-snug font-bold">{drill.prompt}</h2>
       </div>
 

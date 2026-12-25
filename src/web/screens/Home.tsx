@@ -44,7 +44,8 @@ export function Home() {
     next ? `${progress.scenarios[next.id] ? '' : 'new: '}${next.title}` : '',
   ]
     .filter(Boolean)
-    .join(', then ');
+    .join(', then ')
+    .replace(/^n/, 'N');
 
   return (
     <div className="home with-nav">

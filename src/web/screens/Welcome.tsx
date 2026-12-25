@@ -43,7 +43,7 @@ export function Welcome({ onLeave }: { onLeave: () => void }) {
         <div>
           <Japanese text="{話|はな}しましょう！" className="block text-4xl leading-loose font-bold text-ai-ink" />
           <h1 className="text-2xl leading-snug font-bold text-balance">You know more Japanese than you can say. Let’s fix that.</h1>
-          <p className="mt-3 text-ink-soft">I’m Koto. I’ll put you in a few everyday moments, and you say what you’d say. Two minutes, and I’ll know where to start. Nobody else is listening.</p>
+          <p className="mt-3 text-ink-soft">I’m Koto. I’ll put you in a few everyday moments, and you say what you’d say. Two minutes, no score, and I’ll know where to start.</p>
         </div>
         <div className="space-y-3">
           <Button kind="lamp" className="min-h-16 text-xl" onClick={() => setIndex(0)}>

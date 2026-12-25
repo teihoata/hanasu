@@ -60,10 +60,16 @@ export const phone = (page: Page) =>
       abort() {}
     }
     Object.assign(window, { SpeechRecognition: Fake, webkitSpeechRecognition: Fake });
-    const voice = { getVoices: () => [{ name: 'Kyoko', lang: 'ja-JP' }], speak: (line: SpeechSynthesisUtterance) => {
+    // The browser's own won't take a voice that isn't real.
+    class Line {
+      onend: (() => void) | null = null;
+      constructor(readonly text: string) {}
+    }
+    const voice = { getVoices: () => [{ name: 'Kyoko', lang: 'ja-JP' }], speak: (line: Line) => {
         if (line.text.trim()) window.heard = line.text;
-        setTimeout(() => line.onend?.({} as SpeechSynthesisEvent), 30);
+        setTimeout(() => line.onend?.(), 30);
       }, cancel: () => {}, addEventListener: () => {} };
+    Object.assign(window, { SpeechSynthesisUtterance: Line });
     Object.defineProperty(window, 'speechSynthesis', { value: voice });
   });
 

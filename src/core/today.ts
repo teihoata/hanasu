@@ -183,10 +183,10 @@ export function buildSession({ progress, scenarios, catalog, now, minutes = SESS
   const around: Step[] = [];
   if (scene) {
     const more = [...(scene.recalls ?? []), ...scene.drills.filter((d) => d.kind !== 'catch')].filter((d) => !used.has(`${scene.id}/${d.id}`));
-    const pool: Step[] = [
-      ...byEar(scene, random),
-      ...shuffled(more, random).map((drill) => ({ kind: 'drill' as const, sceneId: scene.id, drill, why: 'extra' as const })),
-    ];
+    const said = shuffled(more, random).map((drill) => ({ kind: 'drill' as const, sceneId: scene.id, drill, why: 'extra' as const }));
+    const heard = byEar(scene, random);
+    // Turn about, so that it is never five of the same in a row.
+    const pool: Step[] = Array.from({ length: Math.max(said.length, heard.length) }, (_, i) => [heard[i], said[i]]).flatMap((pair) => pair.flatMap((step) => step ?? []));
     around.push(...pool.slice(0, Math.max(0, Math.floor(left / DRILL_SECONDS))));
     left -= around.length * DRILL_SECONDS;
   }
