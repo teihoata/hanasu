@@ -15,6 +15,9 @@ beforeAll(async () => {
   writeFileSync(join(webDir, 'index.html'), '<title>Hanasu</title>');
   writeFileSync(join(webDir, 'sw.js'), '// worker');
   writeFileSync(join(webDir, 'assets', 'app-1a2b.js'), '// app');
+  mkdirSync(join(webDir, 'audio', 'ambience'), { recursive: true });
+  writeFileSync(join(webDir, 'audio', 'cafe-1a2b.bin'), 'voices');
+  writeFileSync(join(webDir, 'audio', 'ambience', 'cafe.mp3'), 'murmur');
   await new Promise<void>((ready) => (server = createApp(webDir).listen(0, '127.0.0.1', () => ready())));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
@@ -33,12 +36,15 @@ test("the app's own addresses open the page; missing files and API calls are 404
   expect(await (await fetch(`${origin}/scenes/konbini`)).text()).toContain('Hanasu');
   expect((await fetch(`${origin}/missing.png`)).status).toBe(404);
   expect((await fetch(`${origin}/assets/missing.js`)).status).toBe(404);
+  expect((await fetch(`${origin}/audio/missing.bin`)).status).toBe(404);
   expect((await fetch(`${origin}/api/missing`)).status).toBe(404);
 });
 
 test('built files are kept for good; the page and the service worker are checked each time', async () => {
   const cache = async (path: string) => (await fetch(origin + path)).headers.get('cache-control');
   expect(await cache('/assets/app-1a2b.js')).toContain('immutable');
+  expect(await cache('/audio/cafe-1a2b.bin')).toContain('immutable');
+  expect(await cache('/audio/ambience/cafe.mp3')).toBe('no-cache');
   expect(await cache('/')).toBe('no-cache');
   expect(await cache('/sw.js')).toBe('private, no-cache');
 });

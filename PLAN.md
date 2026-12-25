@@ -130,13 +130,15 @@ option that the device really has:
 
 | | Hearing the learner | Speaking to the learner |
 | --- | --- | --- |
+| Everywhere, first | See below | Recordings that come with the app, a pack for each scene ([docs/voices.md](docs/voices.md)) |
 | Android, Chrome | Web Speech API; usually needs a connection | `speechSynthesis` |
 | iPhone, Safari | Web Speech API; must be tried on a real phone, above all from the home screen | `speechSynthesis` |
 | Native apps | `@capacitor-community/speech-recognition` (the web view has no reliable recogniser) | `@capacitor-community/text-to-speech` |
-| Nothing available, or offline | Record and compare by ear, type, or tiles | Bundled recordings, then text |
+| Nothing available, or offline | Record and compare by ear, type, or tiles | The recordings of places already opened, then text |
 
 Offline, everything works except recognition on phones that need a connection for it, and those fall
-back to the last row. Voices vary by phone, so `Utterance.audio` lets a scene carry real recordings.
+back to the last row. The phone's own
+voice varies, so it is only used for what isn't recorded, such as an unusual name.
 
 **Judging without AI:** even out spelling (kanji to kana, number forms, punctuation, polite fillers),
 compare every recogniser guess with every accepted answer, take the nearest, then line up the pieces

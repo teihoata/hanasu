@@ -67,13 +67,11 @@ The one reminder it has is off until you ask for it, and never mentions a streak
 
 ### Not fixed
 
-1. **The voice is the phone's own.** Real recordings, with noise and different speakers, would train
-   the ear better.
-2. **It follows common surprises, not every one.** The partner knows words, patterns and the things
+1. **It follows common surprises, not every one.** The partner knows words, patterns and the things
    each scene has written down. "The biggest one", a cake the café has never heard of, or a name in
    kanji still gets "sorry?" and an easier question. A long sentence that happens to name a drink can
    be taken for an order. Only a real model of the language would do better.
-3. **Your own name in letters isn't practised.** "Giving your details" spells a friend's name, because
+2. **Your own name in letters isn't practised.** "Giving your details" spells a friend's name, because
    Hanasu only knows yours in kana. Asking for the spelling in Settings would make it your own.
 
 ## Twelve more places (26/12/2026)
@@ -136,6 +134,25 @@ at most five phrases, the first and the newest recording of each. It gives no sc
 **Known limits.** A phone left off for days may show the reminders it slept through together when it starts.
 A diary moved between an iPhone and an older Android may not play; the page says so. The Android app still
 can't save a copy, so there the diary can't be moved to a new phone.
+
+## The voices (25/12/2026)
+
+**Before,** every line was read by whatever Japanese voice the phone had. It varied, everyone sounded the
+same, and on some phones there was none, so a listening game had nothing to listen to.
+
+**Now** every partner line and model answer comes with the app, with its prices, times and names in it.
+Each partner has a voice of their own, the boss at the izakaya isn't the waitress, and your model
+answers are in one voice that no partner has. It works offline once a place has been opened, and Settings
+can save every place at once. Slow plays the same recording, slower. The phone's voice still steps in for
+a name we haven't recorded, or when a place's voices can't be fetched.
+
+**Background sound** is a choice, off to begin with: a full izakaya, a café, a station, a shop, a taxi, a
+street. It goes quiet while the microphone is open. Try a place with it on once it feels easy.
+
+**What it isn't.** These are computer voices (VOICEVOX), not recordings of real people talking to each
+other. Some belong to cartoon-like characters and sound younger or brighter than the person drawn. The
+words are right far more surely than the melody: every line was compared with its furigana, but nobody
+has checked the pitch accent. Terms, credits and how they are made: [voices.md](voices.md).
 
 ## Lines for a native speaker to check
 
@@ -214,9 +231,12 @@ Readings chosen where two are common: 七時 しちじ, 十分 じゅっぷん, 
   some browsers may say so late or not at all, and then nothing is counted.
 - What the phone writes down when she hesitates, mumbles or says only えっと, and so which reply she gets.
 - Whether 15 seconds is the right wait before the partner says something to someone who has frozen.
-- How the Japanese voice sounds, and whether numbers and times are read as the furigana says.
-- How the Japanese voice sounds, and whether numbers and times are read as the furigana says. Phone
-  numbers are sent as kana, which may come out flat or run together.
+- Whether the recorded voices play on an iPhone with the ring switch off, after a phone call, and when
+  the app is opened from the home screen.
+- Whether they are loud enough beside the background sound on a small speaker, and whether the microphone
+  still hears her straight after a line.
+- How long a place takes to fetch its voices on mobile data, and whether six seconds is the right wait
+  before the phone's own voice steps in.
 - Whether the phone hears a spoken phone number or a spelled name at all, and how it writes them.
 - Whether 8 minutes feels like 8 minutes. It is worked out at 25 seconds a drill and 22 an answer.
 - Whether it makes someone want to come back tomorrow.

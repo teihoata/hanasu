@@ -146,3 +146,12 @@ test('practised in the evening, it is due the next morning', () => {
   expect(dueChunks(progress, morning)).toEqual(['c']);
   expect(recordAttempt(progress, { ...right, at: morning }).mastery.c!.speak!.intervalDays).toBe(3);
 });
+
+test('progress from before the recorded voices still loads, with background sound off', () => {
+  const { settings, ...rest } = newProgress(at);
+  expect(settings.background).toBeUndefined();
+  const old = { ...rest, settings: { ...settings, name: 'サラ' } };
+  expect(parseProgress(JSON.stringify(old))).toEqual(old);
+  const now = { ...old, settings: { ...old.settings, background: true } };
+  expect(parseProgress(exportProgress(now)).settings.background).toBe(true);
+});

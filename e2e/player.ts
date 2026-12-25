@@ -41,9 +41,13 @@ declare global {
   }
 }
 
+/** No recordings, so that lines go to the fake voice, which is over in a moment and can be asked what it said. */
+export const withoutRecordings = (page: Page) => page.route('**/audio/**/*.bin', (route) => route.abort());
+
 /** A phone with a Japanese voice, and a recogniser that hears whatever the test says. */
-export const phone = (page: Page) =>
-  page.addInitScript(() => {
+export const phone = async (page: Page) => {
+  await withoutRecordings(page);
+  await page.addInitScript(() => {
     localStorage.setItem('hanasu.speech-notice', 'yes');
     class Fake {
       onresult: ((e: unknown) => void) | null = null;
@@ -72,6 +76,7 @@ export const phone = (page: Page) =>
     Object.assign(window, { SpeechSynthesisUtterance: Line });
     Object.defineProperty(window, 'speechSynthesis', { value: voice });
   });
+};
 
 export async function speak(page: Page, jp: string) {
   await page.evaluate((text) => (window.say = text), rubyToPlain(jp));
