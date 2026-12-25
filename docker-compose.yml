@@ -1,4 +1,4 @@
-# Synology Container Manager, in /volume1/docker/hanasu. Cloudflare's public hostname
+# Synology Container Manager, in /volume1/docker/hanasu: see docs/deploy.md. Cloudflare's public hostname
 # hanasu.marcusball.nz points at HTTP host.docker.internal:3220.
 services:
   hanasu:
@@ -6,5 +6,12 @@ services:
     image: hanasu:latest
     container_name: hanasu
     restart: unless-stopped
+    init: true
     ports:
       - "${HANASU_PORT:-3220}:3000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m

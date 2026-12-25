@@ -12,7 +12,7 @@ npm run dev
 ```
 
 On the NAS: `docker compose up -d --build`, then `http://<nas address>:3220/health` answers
-`{"ok":true}`.
+`{"ok":true}`. All the steps, with the public address: [docs/deploy.md](docs/deploy.md).
 
 ## Phones
 
