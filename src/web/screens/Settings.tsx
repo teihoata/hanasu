@@ -3,9 +3,14 @@ import { Capacitor } from '@capacitor/core';
 import type { VoiceInputSupport } from '../../core/ports.js';
 import type { Utterance } from '../../core/types.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
+import { DiaryPromise } from '../components/Diary.js';
 import { Icon } from '../components/Icon.js';
 import { NameField } from '../components/NameField.js';
+import { ReminderSettings } from '../components/Reminder.js';
 import { Replay } from '../components/ui.js';
+import { showSpace, spaceUsed } from '../../core/diary.js';
+import { useTakes } from '../game/diary.js';
+import { canRecord } from '../game/record.js';
 import { localDate, showDate } from '../game/progress.js';
 import { useGame, useJapaneseVoice, useOnline } from '../game/state.js';
 import { voiceInput } from '../game/voice.js';
@@ -58,6 +63,7 @@ function Status({ ok, children }: { ok?: boolean; children: ReactNode }) {
 export function Settings() {
   const { progress, settings, set } = useGame();
   const online = useOnline();
+  const takes = useTakes() ?? [];
   const voice = useJapaneseVoice();
   const [input, setInput] = useState<VoiceInputSupport>();
   const native = Capacitor.isNativePlatform();
@@ -89,6 +95,23 @@ export function Settings() {
           <Choice label="Way of talking to practise" value={settings.focus ?? 'polite'} onChange={(focus) => set({ focus })} options={[['polite', 'Polite です'], ['casual', 'Casual']]} />
           <Choice label="Sentences a day" value={settings.dailyGoalSentences} onChange={(dailyGoalSentences) => set({ dailyGoalSentences })} options={[[5, '5'], [10, '10'], [20, '20']]} />
         </section>
+        <ReminderSettings />
+        {(canRecord() || takes.length > 0) && (
+          <section className="slip p-4 pt-2">
+            <Toggle
+              label="Voice diary"
+              help={settings.voiceDiary ? 'On. Turning it off keeps what you’ve recorded' : 'Hear week one beside today'}
+              on={!!settings.voiceDiary}
+              onChange={(voiceDiary) => set({ voiceDiary })}
+            />
+            <DiaryPromise />
+            {takes.length > 0 && (
+              <a href="#/diary" className="chip mt-3 w-fit">
+                {takes.length} {takes.length === 1 ? 'recording' : 'recordings'}, {showSpace(spaceUsed(takes))}: hear or delete
+              </a>
+            )}
+          </section>
+        )}
         <section className="slip p-4">
           <h2 className="text-lg font-bold">On this phone</h2>
           <ul className="mt-2 space-y-2 text-sm">

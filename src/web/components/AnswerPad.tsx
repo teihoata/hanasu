@@ -5,6 +5,7 @@ import { rubyPieces, rubyToPlain } from '../../core/ruby.js';
 import type { InputMode, RubyText, Utterance } from '../../core/types.js';
 import { useGame, useOnline } from '../game/state.js';
 import { chime } from '../game/sound.js';
+import { stopRecording, useRecorder } from '../game/record.js';
 import { hush, VoiceError, voiceInput } from '../game/voice.js';
 import { Japanese } from './Japanese.js';
 import { Koto } from './Koto.js';
@@ -203,6 +204,8 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech, startedAt: 
     const timer = setTimeout(() => run.release.abort(), 12_000);
     // The partner stops talking when you start, and the microphone never hears the phone.
     hush();
+    // Some phones can't record and check speech at once, so checking always has the microphone to itself.
+    stopRecording();
     chime('listen');
     setPartial('');
     setListening(true);
@@ -284,7 +287,7 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech, startedAt: 
   );
 }
 
-function Levels({ levels }: { levels: number[] }) {
+export function Levels({ levels }: { levels: number[] }) {
   return (
     <span className="wave" data-you="true" aria-hidden="true">
       {Array.from({ length: 15 }, (_, i) => (
@@ -296,62 +299,34 @@ function Levels({ levels }: { levels: number[] }) {
 
 /** Record, listen back beside the model, and judge it yourself. Works with no connection. */
 function Recorder({ model, onSaid }: { model: Utterance; onSaid: (startedAt?: number, firstSoundMs?: number) => void }) {
-  const [recorder, setRecorder] = useState<MediaRecorder | null>(null);
   const [url, setUrl] = useState('');
-  const [levels, setLevels] = useState<number[]>([]);
-  const cleanup = useRef<() => void>(() => {});
   /** The first take is the one that shows how long the words took to come. */
   const first = useRef<{ startedAt: number; soundMs?: number } | null>(null);
-  useEffect(() => () => cleanup.current(), []);
+  const { recording, levels, start, stop } = useRecorder();
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
 
-  const start = async () => {
-    hush();
+  const take = async () => {
+    const isFirst = !first.current;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const media = new MediaRecorder(stream);
-      const audio = new AudioContext();
-      const analyser = audio.createAnalyser();
-      audio.createMediaStreamSource(stream).connect(analyser);
-      const data = new Uint8Array(analyser.fftSize);
-      const timer = setInterval(() => {
-        analyser.getByteTimeDomainData(data);
-        // Louder than a quiet room.
-        const peak = data.reduce((max, v) => Math.max(max, Math.abs(v - 128) / 128), 0);
-        if (peak > 0.08 && first.current) first.current.soundMs ??= Date.now() - first.current.startedAt;
-        setLevels((before) => [...before.slice(-14), Math.min(1, peak * 2.5)]);
-      }, 80);
-      cleanup.current = () => {
-        clearInterval(timer);
-        stream.getTracks().forEach((track) => track.stop());
-        void audio.close().catch(() => {});
-        cleanup.current = () => {};
-      };
-      const chunks: Blob[] = [];
-      media.ondataavailable = (event) => chunks.push(event.data);
-      media.onstop = () => setUrl(URL.createObjectURL(new Blob(chunks, { type: media.mimeType })));
-      media.start();
-      first.current ??= { startedAt: Date.now() };
-      setRecorder(media);
+      const recorded = await start({
+        onStart: (startedAt) => (first.current ??= { startedAt }),
+        onSound: (ms) => {
+          if (isFirst && first.current) first.current.soundMs = ms;
+        },
+      });
+      if (recorded) setUrl(URL.createObjectURL(recorded.sound));
     } catch {
       // No microphone at all: say it aloud and mark it yourself.
       setUrl('none');
     }
   };
 
-  const stop = () => {
-    recorder?.stop();
-    setRecorder(null);
-    cleanup.current();
-    setLevels([]);
-  };
-
   return (
     <div className="flex flex-col items-center gap-3">
-      <button type="button" className="mic" data-listening={!!recorder} aria-label={recorder ? 'Stop recording' : 'Record yourself'} onClick={() => (recorder ? stop() : void start())}>
-        <Icon name={recorder ? 'stop' : 'mic'} size={38} />
+      <button type="button" className="mic" data-listening={recording} aria-label={recording ? 'Stop recording' : 'Record yourself'} onClick={() => (recording ? stop() : void take())}>
+        <Icon name={recording ? 'stop' : 'mic'} size={38} />
       </button>
-      {recorder && <Levels levels={levels} />}
+      {recording && <Levels levels={levels} />}
       {url && (
         <div className="w-full space-y-3 rounded-slip border-2 border-thread bg-paper p-4 text-center">
           {url !== 'none' && <audio controls src={url} className="w-full" />}

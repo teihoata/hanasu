@@ -321,6 +321,8 @@ export function parseProgress(text: string): UserProgress {
     Array.isArray(data.days) &&
     data.days.every((day) => isObject(day) && typeof day.date === 'string' && Number.isFinite(day.sentencesSpoken));
   if (!sound) throw new Error('That is not a Hanasu progress file');
+  // Recordings can come with a saved copy. They have a place of their own (see diary.ts).
+  delete data.recordings;
   const progress = data.schemaVersion === 1 ? fromVersion1(data as unknown as UserProgress) : (data as unknown as UserProgress);
   return { ...progress, settings: { ...DEFAULT_SETTINGS, ...progress.settings } };
 }

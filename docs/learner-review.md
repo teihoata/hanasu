@@ -20,6 +20,7 @@ version on a real phone. Both lists are at the end.
 | Enough content for months | 12 scenes, one twist each | 24 scenes, 3 or 4 twists each, details that change, and 162 recall situations |
 
 What Duolingo has and Hanasu leaves out on purpose: hearts, leagues, gems, guilt, reminders that nag.
+The one reminder it has is off until you ask for it, and never mentions a streak or a missed day.
 
 ## Gaps, worst first
 
@@ -61,21 +62,18 @@ What Duolingo has and Hanasu leaves out on purpose: hearts, leagues, gems, guilt
     back, or say nothing. What you choose is used from then on: the drink, the time, your name. If
     they can't place it they say so and ask in an easier way, and the model answer waits until that
     hasn't helped either. None of it is counted against you except an answer they couldn't place.
+12. **Nothing reminded you to come back, and you couldn't hear yourself improve.** *Now:* a daily
+    reminder in the phone apps and a voice diary, both only if you say yes. See below.
 
 ### Not fixed
 
-1. **Nothing reminds you to come back.** It needs notification permission on a phone, so it should be
-   its own piece of work, opt-in, and never a guilt trip.
-2. **You can't hear yourself improve.** Keeping a recording from week one to play beside week eight
-   would be the most moving proof there is. Nothing is recorded today, by design, so it needs a
-   decision about storing voice on the phone.
-3. **The voice is the phone's own.** Real recordings, with noise and different speakers, would train
+1. **The voice is the phone's own.** Real recordings, with noise and different speakers, would train
    the ear better.
-4. **It follows common surprises, not every one.** The partner knows words, patterns and the things
+2. **It follows common surprises, not every one.** The partner knows words, patterns and the things
    each scene has written down. "The biggest one", a cake the café has never heard of, or a name in
    kanji still gets "sorry?" and an easier question. A long sentence that happens to name a drink can
    be taken for an order. Only a real model of the language would do better.
-5. **Your own name in letters isn't practised.** "Giving your details" spells a friend's name, because
+3. **Your own name in letters isn't practised.** "Giving your details" spells a friend's name, because
    Hanasu only knows yours in kana. Asking for the spelling in Settings would make it your own.
 
 ## Twelve more places (26/12/2026)
@@ -112,6 +110,32 @@ instead of figures and letters. The first number practised is a made-up one, 090
 **Surprises work there too.** Each new place has its own replies: other choices, words explained, questions
 answered, a polite no. Writing them turned up a fault in the older places as well. A bare いいえ could pass as
 an answer to “where to?”, or as a yes to “how about three?”. Now it is heard as a no, or she is asked again.
+
+## Two reasons to come back (26/12/2026)
+
+**A daily reminder**, in the Android and iPhone apps. It is off until she turns it on, in Settings or when
+asked once at the end of a visit. She picks the time. The app leaves the phone seven single reminders, not
+a repeating one, because a repeat can't know that today is done: practising takes today's away. After a
+week without a visit there are none left, so it goes quiet by itself. Seven short invitations take turns;
+a test keeps streaks, counts and "you haven't" out of them. The website can't do this without a server,
+so it doesn't mention it.
+
+**A voice diary**, on the web and in the apps. At the end of a session she can record one phrase she has
+just said. A week or more later the same phrase comes back, and she hears the two side by side. It keeps
+at most five phrases, the first and the newest recording of each. It gives no score and no opinion.
+
+- *Asked first.* Until she says yes, the diary records nothing. She hears each recording before keeping it.
+- *On the device.* Files in the apps, outside iCloud and Android backups; the browser's own database on the
+  web. The diary page shows the space used and deletes one or all. A saved copy leaves them out unless she
+  switches them on.
+- *Never at the same time as speech checking.* Some phones can't record and check speech together, and on
+  others checking may hear less well. So nothing is recorded while she practises: she says the phrase once
+  more afterwards, with the microphone to itself. What is kept is that second go, not the answer in the scene.
+- *Where recording isn't possible*, the diary isn't offered. If the microphone is refused, practice goes on.
+
+**Known limits.** A phone left off for days may show the reminders it slept through together when it starts.
+A diary moved between an iPhone and an older Android may not play; the page says so. The Android app still
+can't save a copy, so there the diary can't be moved to a new phone.
 
 ## Lines for a native speaker to check
 
@@ -196,3 +220,9 @@ Readings chosen where two are common: 七時 しちじ, 十分 じゅっぷん, 
 - Whether the phone hears a spoken phone number or a spelled name at all, and how it writes them.
 - Whether 8 minutes feels like 8 minutes. It is worked out at 25 seconds a drill and 22 an answer.
 - Whether it makes someone want to come back tomorrow.
+- That the reminder arrives near its time, after a restart and in battery saving, and on days she hasn't
+  practised only. On Android some makers hold such things back for a long time.
+- That recording works inside both apps, how it sounds, and that speech checking and the Japanese voice
+  are as good and as loud after a recording as before it.
+- That the recordings really are missing from an iCloud or Google backup.
+- Whether hearing week one again is moving, or just embarrassing.
