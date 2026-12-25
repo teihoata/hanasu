@@ -42,3 +42,14 @@ test('built files are kept for good; the page and the service worker are checked
   expect(await cache('/')).toBe('no-cache');
   expect(await cache('/sw.js')).toBe('private, no-cache');
 });
+
+test('a visitor who came by plain http is sent to https; /health and direct visits are not', async () => {
+  const get = (path: string, proto?: string) =>
+    fetch(origin + path, { redirect: 'manual', headers: proto ? { 'X-Forwarded-Proto': proto } : {} });
+  const res = await get('/scenes/konbini?a=1', 'http');
+  expect(res.status).toBe(308);
+  expect(res.headers.get('location')).toBe('https://127.0.0.1/scenes/konbini?a=1');
+  expect((await get('/', 'https')).status).toBe(200);
+  expect((await get('/')).status).toBe(200);
+  expect((await get('/health', 'http')).status).toBe(200);
+});
