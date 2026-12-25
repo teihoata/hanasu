@@ -4,6 +4,7 @@
  *
  * Plain data in, plain data out. The same progress on the same day gives the same session.
  */
+import { rubyToPlain } from './ruby.js';
 import { drillMode } from './drills.js';
 import { dueChunks, localDate } from './progress.js';
 import { hash, seeded, shuffled } from './variation.js';
@@ -37,6 +38,8 @@ const TALK_SECONDS = 30;
 const TOO_MANY_DUE = 12;
 const MAX_REVIEWS = 8;
 const MAX_BY_EAR = 5;
+/** Shorter lines, such as はい？, are nothing to train an ear on. */
+const MIN_BY_EAR = 6;
 
 /** Scenes in the order she meets them: from where the first run put her, then the easier ones. */
 export function path(catalog: ScenarioSummary[], level = 1): ScenarioId[] {
@@ -200,7 +203,7 @@ export function buildSession({ progress, scenarios, catalog, now, minutes = SESS
 /** What the partner might say, by ear, leaving out any line she will have to answer from. */
 function byEar(scene: Scenario, random: () => number): Extract<Step, { kind: 'drill' }>[] {
   const listened = new Set(scene.turns.flatMap((t) => (t.speaker === 'learner' && t.keys ? [t.id] : [])));
-  const lines = scene.turns.flatMap((t) => (t.speaker === 'partner' && !listened.has(t.next ?? '') ? [t.line] : []));
+  const lines = scene.turns.flatMap((t) => (t.speaker === 'partner' && !listened.has(t.next ?? '') && rubyToPlain(t.line.jp).length >= MIN_BY_EAR ? [t.line] : []));
   return shuffled(lines, random)
     .slice(0, MAX_BY_EAR)
     .map((target, i) => ({
