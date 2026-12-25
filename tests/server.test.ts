@@ -40,5 +40,5 @@ test('built files are kept for good; the page and the service worker are checked
   const cache = async (path: string) => (await fetch(origin + path)).headers.get('cache-control');
   expect(await cache('/assets/app-1a2b.js')).toContain('immutable');
   expect(await cache('/')).toBe('no-cache');
-  expect(await cache('/sw.js')).toBe('no-cache');
+  expect(await cache('/sw.js')).toBe('private, no-cache');
 });

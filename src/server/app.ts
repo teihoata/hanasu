@@ -29,7 +29,14 @@ export function createApp(webDir: string): Express {
   app.use('/assets', express.static(join(webDir, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
   // Everything else, sw.js above all, is checked again on every visit.
   const page = { 'Cache-Control': 'no-cache' };
-  app.use(express.static(webDir, { setHeaders: (res) => res.setHeader('Cache-Control', page['Cache-Control']) }));
+  // Cloudflare stores .js files and tells browsers to keep them for hours; private stops both, so a
+  // new release reaches phones straight away.
+  const worker = join(webDir, 'sw.js');
+  app.use(
+    express.static(webDir, {
+      setHeaders: (res, path) => res.setHeader('Cache-Control', path === worker ? 'private, no-cache' : page['Cache-Control']),
+    }),
+  );
 
   // The app's own addresses all open index.html; a missing file stays a 404.
   app.get(/^\/[^.]*$/, (_req, res) => {
