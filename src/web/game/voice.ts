@@ -1,6 +1,7 @@
 /**
- * The voice in and out. Browsers use the engine's Web Speech versions; the Capacitor apps use native
- * plugins, because their web views can't be relied on for either.
+ * The voice in and out. Lines are said from the recordings that come with the app (recordings.ts),
+ * and by the phone's own voice where there is none. For that, and for listening, browsers use Web
+ * Speech and the Capacitor apps native plugins, because their web views can't be relied on for either.
  */
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
@@ -10,6 +11,7 @@ import type { HeardSpeech, VoiceInput, VoiceOutput } from '../../core/ports.js';
 import { rubyToSpoken } from '../../core/ruby.js';
 import type { Utterance } from '../../core/types.js';
 import { createWebVoiceInput, VoiceError } from '../../core/speech.js';
+import { find, sayRecorded } from './recordings.js';
 
 export { VoiceError };
 
@@ -31,31 +33,48 @@ let speaking: AbortController | null = null;
 /** Stops whatever is being said, whoever asked for it. The microphone must never hear the phone. */
 export const hush = () => speaking?.abort();
 
+/**
+ * On an iPhone, sound like ours is silent while the ring switch is off unless the page says that it
+ * is playback. It goes back to automatic afterwards, or the microphone would get nothing.
+ */
+const playback = (on: boolean) => {
+  const session = (navigator as { audioSession?: { type: string } }).audioSession;
+  if (session) session.type = on ? 'playback' : 'auto';
+};
+
 /** Says one line, stopping any other first. True if it was said to the end. */
 export async function sayLine(line: Utterance, rate: number): Promise<boolean> {
   hush();
   const mine = new AbortController();
   speaking = mine;
-  await voiceOutput.say(line, { rate, signal: mine.signal }).catch(() => {});
+  playback(true);
+  const recorded = await sayRecorded(line, rate, mine.signal).catch(() => false);
+  if (!recorded && !mine.signal.aborted && (await phoneSpeaks())) await phoneVoice.say(line, { rate, signal: mine.signal }).catch(() => {});
+  // A newer line may be talking by now.
+  if (speaking === mine) playback(false);
   return !mine.signal.aborted;
 }
 
 let japanese: Promise<boolean> | undefined;
-/** Whether this phone can say Japanese at all. Asked once: the answer takes a moment on some. */
-export const canSpeakJapanese = () => (japanese ??= voiceOutput.hasJapaneseVoice().catch(() => false));
+/** Whether the phone has a Japanese voice of its own. Asked once: the answer takes a moment on some. */
+const phoneSpeaks = () => (japanese ??= phoneVoice.hasJapaneseVoice().catch(() => false));
+
+/** Whether this line can be heard here, from a recording or the phone's own voice. */
+export const canSay = async (line: Utterance): Promise<boolean> => !!(await find(line).catch(() => null)) || phoneSpeaks();
 
 const nativeOutput: VoiceOutput = {
   hasJapaneseVoice: async () => (await TextToSpeech.isLanguageSupported({ lang: 'ja-JP' })).supported,
   async say(line, { rate, signal }) {
     if (signal?.aborted) return;
-    const hush = () => void TextToSpeech.stop();
-    signal?.addEventListener('abort', hush);
+    const stop = () => void TextToSpeech.stop();
+    signal?.addEventListener('abort', stop);
     await TextToSpeech.speak({ text: rubyToSpoken(line.jp), lang: 'ja-JP', rate, category: 'playback' }).catch(() => {});
-    signal?.removeEventListener('abort', hush);
+    signal?.removeEventListener('abort', stop);
   },
 };
 
-export const voiceOutput: VoiceOutput = native ? nativeOutput : createWebVoiceOutput();
+/** For the few lines nobody recorded, such as an unusual name, and until a recording has been fetched. */
+const phoneVoice: VoiceOutput = native ? nativeOutput : createWebVoiceOutput();
 
 async function listenNative({ signal, stop: release, onPartial }: Parameters<VoiceInput['listen']>[0]): Promise<HeardSpeech> {
   const permission = await SpeechRecognition.requestPermissions();

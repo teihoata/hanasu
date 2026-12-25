@@ -3,7 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { HeardSpeech } from '../../core/ports.js';
 import { catalog } from '../../content/catalog.js';
 import { findChunk, openScene } from '../../content/index.js';
-import type { AcceptedResponse, InputMode, LearnerTurn, ScenarioId, SpeechEvaluation, TurnId, UserProgress, Utterance } from '../../core/types.js';
+import type { AcceptedResponse, InputMode, LearnerTurn, PartnerTurn, ScenarioId, SpeechEvaluation, TurnId, UserProgress, Utterance } from '../../core/types.js';
 import { AnswerPad } from '../components/AnswerPad.js';
 import { Avatar, type Mood } from '../components/Avatar.js';
 import { Backdrop } from '../components/Backdrop.js';
@@ -15,9 +15,10 @@ import { withPicks } from '../../core/variation.js';
 import { answersLeft, partnerLine } from '../../core/session.js';
 import { type Memory, type Play, type Reply, type ReplyKind, respond } from '../../core/surprises.js';
 import { amend, hesitation, practise, recordScene } from '../game/progress.js';
+import { hasBackground, setPlace } from '../game/ambience.js';
 import { chime } from '../game/sound.js';
-import { useGame, useJapaneseVoice } from '../game/state.js';
-import { canSpeakJapanese, hush } from '../game/voice.js';
+import { useCanHear, useGame } from '../game/state.js';
+import { canSay, hush } from '../game/voice.js';
 import { Summary, type Result } from './Summary.js';
 
 type Entry = { key: number } & (
@@ -69,7 +70,7 @@ export function Talk(props: TalkProps) {
 }
 
 function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: TalkProps & { onAgain: () => void }) {
-  const { settings, update, progress } = useGame();
+  const { settings, set, update, progress } = useGame();
   // Set once: the count goes up at the end, and the scene on screen must not change with it.
   const [play] = useState(progress.scenarios[id]?.plays ?? 0);
   // What she chooses changes the rest of it: the drink they repeat, the time they write down.
@@ -77,7 +78,8 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
   if (!live) throw new Error(`There is no scene "${id}"`);
   const { scene } = live;
   const say = useSay();
-  const voice = useJapaneseVoice();
+  const [opening] = useState(() => scene.turns.find((t): t is PartnerTurn => t.speaker === 'partner')?.line);
+  const voice = useCanHear(opening);
   const [stampsBefore] = useState(progress.scenarios[scene.id]?.stamps ?? 0);
   const twist = scene.twists.find((t) => t.id === twistId);
   const turnOf = useCallback((id: TurnId | null) => scene.turns.find((t) => t.id === id), [scene]);
@@ -119,6 +121,12 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
       alive.current = false;
     };
   }, []);
+  const background = settings.background === true;
+  const over = done !== null;
+  useEffect(() => {
+    void setPlace(begun && background && !over ? id : null);
+    return () => void setPlace(null);
+  }, [begun, background, over, id]);
   const turn = turnOf(turnId);
   const asker = turnOf(askerId);
   const simpler = asker?.speaker === 'partner' ? (asker.simpler ?? asker.line) : null;
@@ -133,7 +141,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
     async (line: Utterance, slow = false) => {
       const mine = ++voices.current;
       setTalking(true);
-      if (await canSpeakJapanese()) {
+      if (await canSay(line)) {
         if (alive.current) await say(line, slow);
       } else {
         // Nothing to hear: time to read it instead.
@@ -349,6 +357,11 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
       {quiet && <Patience key={learner.id} onQuiet={() => stay(respond(live, learner, { guesses: [] }, about()))} />}
       <div className="talk-stage">
         <TopBar title={twist ? `${title}: the twist` : title} back={back}>
+          {hasBackground(scene.id) && (
+            <button type="button" aria-label="Background sound" aria-pressed={background} className="grid size-11 shrink-0 place-items-center rounded-full text-ai-ink" onClick={() => set({ background: !background })}>
+              <Icon name={background ? 'sound' : 'mute'} size={24} />
+            </button>
+          )}
           <span className="w-24">
             <Bar value={turnId === null ? 1 : cleared / Math.max(1, cleared + ahead)} label="Scene progress" />
           </span>
@@ -515,7 +528,7 @@ function ChunkHint({ id }: { id: string }) {
 
 /** Listen first: a line is sound until it is tapped. Then the Japanese, then the English. */
 function Heard({ line, live }: { line: Utterance; live: boolean }) {
-  const voice = useJapaneseVoice();
+  const voice = useCanHear(line);
   const [taps, setTaps] = useState(0);
   const [playing, setPlaying] = useState(false);
   // With no voice to listen to, the words are there from the start.

@@ -1,6 +1,7 @@
 import type { Chunk, ChunkId, Scenario, ScenarioId, Surprises } from '../core/types.js';
 import { kanaToRomaji } from '../core/romaji.js';
 import type { Play } from '../core/surprises.js';
+import { castScene } from '../core/voices.js';
 import { type Picks, picksFor, vary, withPicks } from '../core/variation.js';
 
 const surprises = import.meta.glob<Surprises>('./surprises/*.ts', { eager: true, import: 'default' });
@@ -10,7 +11,7 @@ export const templates: Scenario[] = Object.values(
   import.meta.glob<Scenario>('./scenarios/*.ts', { eager: true, import: 'default' }),
 ).map((scene) => {
   const own = surprises[`./surprises/${scene.id}.ts`];
-  return own ? { ...scene, surprises: own } : scene;
+  return castScene(own ? { ...scene, surprises: own } : scene);
 });
 
 /** Every scene as it goes the first time. */

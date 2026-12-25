@@ -25,6 +25,8 @@ const noRecogniser = (page: Page) =>
   page.addInitScript(() => Object.assign(window, { SpeechRecognition: undefined, webkitSpeechRecognition: undefined }));
 
 test('map to conversation to summary, by voice', async ({ page }) => {
+  // The partner really speaks here, in real time.
+  test.slow();
   await fakeRecogniser(page, ['はい、お願いします', '袋を大丈夫です', '袋は大丈夫です', 'はい、二膳お願いします', 'カードでお願いします']);
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip, start from the beginning' }).click();

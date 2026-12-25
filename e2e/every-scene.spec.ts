@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { rubyToPlain } from '../src/core/ruby.js';
 import type { Scenario } from '../src/core/types.js';
 import { vary } from '../src/core/variation.js';
-import { pickTiles } from './player.js';
+import { pickTiles, withoutRecordings } from './player.js';
 
 /** Every place on the street, played to its end: the scene, its twists, its drills and its ear training. */
 const files = readdirSync(new URL('../src/content/scenarios/', import.meta.url));
@@ -36,6 +36,7 @@ for (const file of files) {
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(error.message));
     const { default: template } = (await import(`../src/content/scenarios/${file}`)) as { default: Scenario };
+    await withoutRecordings(page);
     await hurried(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Skip, start from the beginning' }).click();

@@ -1,0 +1,5 @@
+These recordings were made with VOICEVOX (https://voicevox.hiroshiba.jp/) for Hanasu.
+They are not free material. Anyone who uses them must follow VOICEVOX's terms and those of each
+voice, credit the voices, and not train voice models on them.
+The voices, their credits and links to their terms: docs/voices.md in Hanasu's repository, and
+Settings > Voices > Credits in the app.

@@ -7,6 +7,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App.js';
+import { forgetOld } from './game/recordings.js';
 import { chime, unlockSound } from './game/sound.js';
 import { stopTakes } from './game/diary.js';
 import { openFromReminder } from './game/reminders.js';
@@ -39,6 +40,8 @@ document.addEventListener('visibilitychange', () => {
   hush();
   stopTakes();
 });
+
+void forgetOld().catch(() => {});
 
 // Ask the browser not to clear progress when space runs short.
 void navigator.storage?.persist?.();

@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
 import type { VoiceInputSupport } from '../../core/ports.js';
-import type { Utterance } from '../../core/types.js';
+import { credits } from '../../content/cast.js';
+import { sample } from '../../content/welcome.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
 import { DiaryPromise } from '../components/Diary.js';
 import { Icon } from '../components/Icon.js';
@@ -12,10 +13,9 @@ import { showSpace, spaceUsed } from '../../core/diary.js';
 import { useTakes } from '../game/diary.js';
 import { canRecord } from '../game/record.js';
 import { localDate, showDate } from '../game/progress.js';
-import { useGame, useJapaneseVoice, useOnline } from '../game/state.js';
+import { useCanHear, useGame, useOnline } from '../game/state.js';
+import { allBytes, keepAll, keptPacks } from '../game/recordings.js';
 import { voiceInput } from '../game/voice.js';
-
-const sample: Utterance = { jp: '{温|あたた}めますか？', en: 'Shall I heat it up?' };
 
 function Toggle({ label, help, on, onChange }: { label: string; help: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -60,11 +60,38 @@ function Status({ ok, children }: { ok?: boolean; children: ReactNode }) {
   );
 }
 
+/** Each place saves its voices when she first goes there. This fetches the rest at once, before a flight. */
+function Offline() {
+  const [have, setHave] = useState<{ kept: number; all: number }>();
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  useEffect(() => void keptPacks().then(setHave).catch(() => {}), []);
+  if (!have) return null;
+  const save = async () => {
+    setState('busy');
+    const saved = await keepAll(() => setHave((now) => now && { ...now, kept: Math.min(now.all, now.kept + 1) }));
+    setHave(await keptPacks());
+    setState(saved ? 'idle' : 'failed');
+  };
+  return (
+    <div className="mt-3">
+      <p className="text-sm" role="status">
+        {have.kept >= have.all ? 'All the voices are on this phone' : `Voices saved for ${have.kept} of ${have.all} places. The rest are saved as you go there`}
+        {state === 'failed' && '. That stopped partway: check the connection and the space on your phone'}
+      </p>
+      {have.kept < have.all && (
+        <button type="button" className="chip mt-2" disabled={state === 'busy'} onClick={() => void save()}>
+          <Icon name="save" size={18} /> {state === 'busy' ? 'Saving…' : `Save them all (${Math.round(allBytes / 1e6)} MB)`}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function Settings() {
   const { progress, settings, set } = useGame();
   const online = useOnline();
   const takes = useTakes() ?? [];
-  const voice = useJapaneseVoice();
+  const voice = useCanHear(sample);
   const [input, setInput] = useState<VoiceInputSupport>();
   const native = Capacitor.isNativePlatform();
   const [saved, setSaved] = useState(native);
@@ -91,6 +118,7 @@ export function Settings() {
           <Toggle label="Romaji" help="Roman letters under lines" on={settings.romaji} onChange={(romaji) => set({ romaji })} />
           <Toggle label="Quiet mode" help="Answer with tiles or typing, not your voice" on={settings.quietMode} onChange={(quietMode) => set({ quietMode })} />
           <Toggle label="Sounds" help="Taps and chimes. Voices always play" on={settings.sounds !== false} onChange={(sounds) => set({ sounds })} />
+          <Toggle label="Background sound" help="A busy izakaya, a station, a street. Quiet while you speak" on={settings.background === true} onChange={(background) => set({ background })} />
           <Choice label="Speaking speed" value={settings.speechRate} onChange={(speechRate) => set({ speechRate })} options={[[0.75, 'Slow'], [1, 'Natural'], [1.2, 'Fast']]} />
           <Choice label="Way of talking to practise" value={settings.focus ?? 'polite'} onChange={(focus) => set({ focus })} options={[['polite', 'Polite です'], ['casual', 'Casual']]} />
           <Choice label="Sentences a day" value={settings.dailyGoalSentences} onChange={(dailyGoalSentences) => set({ dailyGoalSentences })} options={[[5, '5'], [10, '10'], [20, '20']]} />
@@ -118,7 +146,7 @@ export function Settings() {
             <Status ok={online}>{online ? 'Online' : 'Offline. Everything but speech checking still works'}</Status>
             <Status ok={saved}>{saved ? 'Saved for offline use' : 'Not saved for offline use yet. Open it once more while online'}</Status>
             <Status ok={voice}>
-              {voice === undefined ? 'Checking the voice…' : voice ? 'Japanese voice ready' : 'No Japanese voice, so lines are shown to read. Add one in your phone’s text-to-speech settings'}
+              {voice === undefined ? 'Checking the voice…' : voice ? 'Japanese voices ready' : 'The voices couldn’t be fetched, so lines are shown to read. Try again with a connection'}
             </Status>
             <Status ok={input && input !== 'none'}>
               {input === undefined
@@ -130,8 +158,27 @@ export function Settings() {
                     : 'Speech checking on this phone'}
             </Status>
           </ul>
+          {!native && <Offline />}
           {!native && <p className="mt-3 text-sm text-ink-soft">On iPhone, use Share, then “Add to Home Screen”, so your progress isn’t cleared.</p>}
           <p className="mt-3 text-sm text-ink-soft">Learning since {showDate(localDate(progress.createdAt))}</p>
+        </section>
+        <section className="slip p-4">
+          <h2 className="text-lg font-bold">Voices</h2>
+          <p className="mt-1 text-sm">
+            The people here are computer voices, made with{' '}
+            <a className="font-bold text-ai-ink underline" href="https://voicevox.hiroshiba.jp/" target="_blank" rel="noreferrer">
+              VOICEVOX
+            </a>
+            . They sound natural, but nobody recorded these lines, so the melody of a word is now and then off.
+          </p>
+          <details className="mt-1">
+            <summary className="min-h-11 content-center font-bold text-ai-ink">Credits</summary>
+            <ul className="space-y-1 text-sm" lang="ja">
+              {credits.map((credit) => (
+                <li key={credit}>{credit}</li>
+              ))}
+            </ul>
+          </details>
         </section>
       </main>
     </div>

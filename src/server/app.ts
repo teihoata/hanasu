@@ -33,6 +33,8 @@ export function createApp(webDir: string): Express {
 
   // Vite names these files by their content, so they never change.
   app.use('/assets', express.static(join(webDir, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
+  // The voice packs are named by content too. Phones keep them, and the background sounds are asked for again.
+  app.use('/audio', express.static(join(webDir, 'audio'), { setHeaders: (res, path) => res.setHeader('Cache-Control', path.endsWith('.bin') ? 'public, max-age=31536000, immutable' : 'no-cache'), fallthrough: false }));
   // Everything else, sw.js above all, is checked again on every visit.
   const page = { 'Cache-Control': 'no-cache' };
   // Cloudflare stores .js files and tells browsers to keep them for hours; private stops both, so a

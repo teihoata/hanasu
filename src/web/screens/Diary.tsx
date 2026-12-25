@@ -92,7 +92,7 @@ function Phrase({ phrase: { line, first, latest }, canAdd, onRemove }: { phrase:
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-            The phone’s voice: <Replay line={line} />
+            How it sounds: <Replay line={line} />
           </div>
           <div className="flex flex-wrap gap-x-5 border-t border-dashed border-thread pt-1">
             {[first, ...(latest ? [latest] : [])].map((take) => {

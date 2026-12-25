@@ -59,6 +59,7 @@ const PLACE = /<([A-Za-z]\w*)(?:\.(\w+))?(:jp)?>/g;
 const JAPANESE = new Set(['jp', 'frame', 'tiles', 'extras', 'name', 'keys', 'about', 'said']);
 
 function fill(text: string, key: string, picks: Picks): string {
+  if (!text.includes('<')) return text;
   return text.replace(PLACE, (place, name: string, fact: string | undefined, plain: string | undefined) => {
     const id = name.charAt(0).toLowerCase() + name.slice(1);
     // What she chooses is only known once she has said it.

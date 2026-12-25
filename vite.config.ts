@@ -62,7 +62,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The voices (.bin) are far too big to fetch at once: recordings.ts keeps each place's as it is opened.
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'audio/ambience/*.mp3'],
         navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
       },
     }),
