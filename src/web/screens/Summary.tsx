@@ -66,7 +66,7 @@ export function Summary({ result, partner, onAgain }: { result: Result; partner:
                   </p>
                 )}
                 <Japanese text={line.jp} className="text-lg font-bold leading-loose" />
-                <Romaji text={line.jp} />
+                <Romaji text={line.jp} romaji={line.romaji} />
                 <p className="text-sm text-ink-soft">{note ?? line.en}</p>
                 <div className="mt-2">
                   <Replay line={line} />

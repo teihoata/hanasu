@@ -1,6 +1,6 @@
-import { rubyPieces } from '../../core/ruby.js';
+import { kanaToRomaji } from '../../core/romaji.js';
+import { rubyPieces, rubyToReading } from '../../core/ruby.js';
 import type { RubyText } from '../../core/types.js';
-import { rubyToRomaji } from '../game/romaji.js';
 import { useGame } from '../game/state.js';
 
 /**
@@ -24,8 +24,8 @@ export function Japanese({ text, className }: { text: RubyText; className?: stri
   );
 }
 
-/** The romaji under a line, when the learner has asked for it. */
-export function Romaji({ text }: { text: RubyText }) {
+/** The romaji under a line, when the learner has asked for it. The scene's own is used if it has one. */
+export function Romaji({ text, romaji }: { text: RubyText; romaji?: string }) {
   const { settings } = useGame();
-  return settings.romaji ? <span className="block text-sm text-ink-soft italic">{rubyToRomaji(text)}</span> : null;
+  return settings.romaji ? <span className="block text-sm text-ink-soft italic">{romaji ?? kanaToRomaji(rubyToReading(text))}</span> : null;
 }

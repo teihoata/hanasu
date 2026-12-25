@@ -6,8 +6,10 @@ import { AnswerPad } from '../components/AnswerPad.js';
 import { Avatar, Backdrop, type Mood } from '../components/Avatar.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
 import { Bar, Button, Replay, TopBar, useSay } from '../components/ui.js';
-import { asksToRepeat, judge } from '../game/judge.js';
-import { finishScene, record } from '../game/progress.js';
+import { judge } from '../../core/judge.js';
+import { buildLexicon } from '../../core/normalize.js';
+import { partnerLine } from '../../core/session.js';
+import { practise, recordScene } from '../game/progress.js';
 import { chime } from '../game/sound.js';
 import { useGame } from '../game/state.js';
 import { Summary, type Result } from './Summary.js';
@@ -45,7 +47,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
   const [verdict, setVerdict] = useState<{ next: TurnId | null; evaluation: SpeechEvaluation } | null>(null);
   const [done, setDone] = useState<Result | null>(null);
   const tally = useRef<Result>({ title, spoken: 0, right: 0, total: 0, hesitations: [], lines: [] });
-  const hinted = useRef(false);
+  const hintsUsed = useRef(0);
   const count = useRef(0);
   const asked = useRef<Utterance | null>(null);
   const [simpler, setSimpler] = useState<Utterance | null>(null);
@@ -82,8 +84,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
     }
     if (shown.current === turnId) return;
     shown.current = turnId;
-    const options = [current.line, ...(current.variants ?? [])];
-    const line = options[Math.floor(Math.random() * options.length)] ?? current.line;
+    const line = partnerLine(current);
     asked.current = line;
     setSimpler(current.simpler ?? line);
     push({ who: 'partner', line });
@@ -95,7 +96,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
 
   useEffect(() => {
     if (turnId !== null || done) return;
-    update((p) => finishScene(p, scene.id, { twistId: twist?.id, hinted: hinted.current }));
+    update((p) => recordScene(p, { id: scene.id, twistId: twist?.id, hintsUsed: hintsUsed.current, at: Date.now() }));
     // A beat, so the goodbye can be read.
     const timer = setTimeout(() => setDone(tally.current), 900);
     return () => clearTimeout(timer);
@@ -108,13 +109,19 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
   if (done) return <Summary result={done} partner={scene.id} onAgain={onAgain} />;
 
   const answer = (current: LearnerTurn, heard: HeardSpeech, mode: InputMode) => {
-    if (asksToRepeat(heard) && simpler) {
+    const lexicon = buildLexicon([
+      ...current.accepts.map((accepted) => accepted.utterance.jp),
+      ...scene.introduces.flatMap((c) => c.examples.map((e) => e.jp)),
+      ...(asked.current ? [asked.current.jp] : []),
+    ]);
+    const evaluation = judge(current, heard, { lexicon, inputMode: mode, hesitationMs: heard.firstSoundMs });
+    const landed = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';
+    // “Say that again, please” works in every scene.
+    if (!landed && simpler && heard.guesses.some((g) => /もう(一|1|いち)(度|ど)|もういっかい|ゆっくり|mou ?ichido/i.test(g.transcript))) {
       push({ who: 'partner', line: simpler });
       void speak(simpler);
       return;
     }
-    const context = [...scene.introduces.flatMap((c) => c.examples.map((e) => e.jp)), ...(asked.current ? [asked.current.jp] : [])];
-    const evaluation = judge(current.accepts, heard, mode, context);
     if (evaluation.outcome === 'unheard') {
       setMood('puzzled');
       setVerdict({ next: current.id, evaluation });
@@ -137,11 +144,12 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
       t.lines.push({ line: model.utterance, said: evaluation.transcript, note: match?.note });
     }
     update((p) =>
-      record(p, {
+      practise(p, {
         chunkIds: (match ?? model)?.chunkIds ?? [],
-        mode: 'speak',
-        success: ok && spoken,
-        hinted: hints > 0,
+        // Typed and tiled answers show the sentence can be built, not that it can be said.
+        mode: spoken ? 'speak' : 'form',
+        outcome: evaluation.outcome,
+        hintsUsed: hints,
         spoken,
         practiceMs: Math.min(60_000, Date.now() - turnStarted.current),
       }),
@@ -163,7 +171,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
   const goals = scene.turns.filter((t) => t.speaker === 'learner').length;
 
   const rescue = (current: LearnerTurn) => {
-    hinted.current = true;
+    hintsUsed.current++;
     tally.current.total++;
     if (model) tally.current.lines.push({ line: model.utterance });
     push({ who: 'partner', line: current.rescue.line });
@@ -233,7 +241,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
                   <div className="rounded-slip border border-thread bg-slip p-4">
                     <p className="text-sm font-bold text-ai-ink">A local would say</p>
                     <Japanese text={model.utterance.jp} className="text-lg font-bold leading-loose" />
-                    <Romaji text={model.utterance.jp} />
+                    <Romaji text={model.utterance.jp} romaji={model.utterance.romaji} />
                     <p className="mb-2 text-sm text-ink-soft">{model.utterance.en}</p>
                     <Replay line={model.utterance} />
                   </div>
@@ -260,7 +268,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
                       className="chip"
                       onClick={() => {
                         if (hints >= learner.hints.length) return rescue(learner);
-                        hinted.current = true;
+                        hintsUsed.current++;
                         setHints(hints + 1);
                       }}
                     >
@@ -322,7 +330,7 @@ function Heard({ line }: { line: Utterance }) {
         ) : (
           <>
             <Japanese text={line.jp} className="spoken-line block" />
-            <Romaji text={line.jp} />
+            <Romaji text={line.jp} romaji={line.romaji} />
             <span className="block text-sm text-ink-soft">{shown === 2 ? line.en : 'Tap for English'}</span>
           </>
         )}

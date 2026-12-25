@@ -146,28 +146,36 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech) => void; on
   const [listening, setListening] = useState(false);
   const [partial, setPartial] = useState('');
   const [told, setTold] = useState(() => localStorage.getItem(NOTICE) === 'yes');
-  const current = useRef<AbortController | null>(null);
+  const current = useRef<{ cancel: AbortController; release: AbortController } | null>(null);
   const pressedAt = useRef(0);
   const alive = useRef(true);
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
-      current.current?.abort();
+      current.current?.cancel.abort();
     };
   }, []);
 
   const start = async () => {
-    const controller = new AbortController();
-    current.current = controller;
+    const run = { cancel: new AbortController(), release: new AbortController() };
+    current.current = run;
+    const timer = setTimeout(() => run.release.abort(), 12_000);
     setPartial('');
     setListening(true);
     try {
-      const heard = await voiceInput.listen({ signal: controller.signal, onPartial: setPartial });
+      const heard = await voiceInput.listen({
+        signal: run.cancel.signal,
+        stop: run.release.signal,
+        continuous: true,
+        silenceMs: 1500,
+        onPartial: setPartial,
+      });
       if (alive.current) onHeard(heard);
     } catch (error) {
       if (alive.current) onProblem(error instanceof VoiceError ? error.reason : 'failed');
     } finally {
+      clearTimeout(timer);
       if (alive.current) setListening(false);
     }
   };
@@ -204,12 +212,12 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech) => void; on
           pressedAt.current = Date.now();
         }}
         onPointerUp={() => {
-          if (listening && Date.now() - pressedAt.current > 600) current.current?.abort();
+          if (listening && Date.now() - pressedAt.current > 600) current.current?.release.abort();
         }}
         onContextMenu={(event) => event.preventDefault()}
         onClick={() => {
           if (!listening) void start();
-          else current.current?.abort();
+          else current.current?.release.abort();
         }}
       >
         <svg viewBox="0 0 24 24" width="36" height="36" fill="currentColor" aria-hidden="true">

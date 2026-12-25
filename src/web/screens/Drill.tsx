@@ -5,8 +5,10 @@ import type { InputMode, Scenario, SentenceDrill, Utterance } from '../../core/t
 import { AnswerPad, Tiles } from '../components/AnswerPad.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
 import { Bar, Button, Replay, TopBar, useSay } from '../components/ui.js';
-import { judge } from '../game/judge.js';
-import { record } from '../game/progress.js';
+import { drillMode, judgeDrill } from '../../core/drills.js';
+import { buildLexicon } from '../../core/normalize.js';
+import type { SpeechOutcome } from '../../core/types.js';
+import { practise } from '../game/progress.js';
 import { chime } from '../game/sound.js';
 import { useGame } from '../game/state.js';
 import { Summary, type Result } from './Summary.js';
@@ -51,7 +53,7 @@ function Run({ items, title, minutes, back, onAgain }: Parameters<typeof Drills>
   if (done) return <Summary result={done} partner={items[0]?.scene.id ?? 'konbini'} onAgain={onAgain} />;
   if (!item) return null;
 
-  const finish = (outcome: { success: boolean; spoken: boolean; said?: string; hesitationMs?: number }) => {
+  const finish = (outcome: Outcome) => {
     const { drill } = item;
     const t = tally.current;
     t.total++;
@@ -60,10 +62,10 @@ function Run({ items, title, minutes, back, onAgain }: Parameters<typeof Drills>
     if (outcome.spoken) t.spoken++;
     if (outcome.hesitationMs !== undefined) t.hesitations.push(outcome.hesitationMs);
     update((p) =>
-      record(p, {
+      practise(p, {
         chunkIds: drill.chunkIds,
-        mode: drill.kind === 'catch' ? 'listen' : outcome.spoken ? 'speak' : 'form',
-        success: outcome.success,
+        mode: drillMode(drill),
+        outcome: outcome.outcome,
         spoken: outcome.spoken,
         practiceMs: Math.min(60_000, Date.now() - started.current),
       }),
@@ -111,6 +113,14 @@ function Tips({ item }: { item: DrillItem }) {
   );
 }
 
+interface Outcome {
+  success: boolean;
+  outcome: SpeechOutcome;
+  spoken: boolean;
+  said?: string;
+  hesitationMs?: number;
+}
+
 function Drill({
   item,
   onResult,
@@ -118,7 +128,7 @@ function Drill({
   last,
 }: {
   item: DrillItem;
-  onResult: (outcome: { success: boolean; spoken: boolean; said?: string; hesitationMs?: number }) => void;
+  onResult: (outcome: Outcome) => void;
   onNext: () => void;
   last: boolean;
 }) {
@@ -145,7 +155,7 @@ function Drill({
     return () => clearInterval(timer);
   }, [drill.kind, cued, result]);
 
-  const settle = (good: boolean, message: string, extra: { spoken: boolean; said?: string; hesitationMs?: number }) => {
+  const settle = (good: boolean, message: string, extra: Omit<Outcome, 'success'>) => {
     chime(good ? 'good' : 'nudge');
     setResult({ good, message });
     setUnheard(false);
@@ -153,17 +163,13 @@ function Drill({
   };
 
   const answer = (heard: HeardSpeech, mode: InputMode) => {
-    const targets = [drill.target, ...(drill.kind === 'respond' ? drill.alternatives : [])];
-    const evaluation = judge(
-      targets.map((utterance, i) => ({ id: String(i), utterance, register: 'polite', quality: 'natural', chunkIds: [], next: null })),
-      heard,
-      mode,
-      scene.introduces.flatMap((c) => c.examples.map((e) => e.jp)),
-    );
+    const lexicon = buildLexicon([drill.target.jp, ...scene.introduces.flatMap((c) => c.examples.map((e) => e.jp))]);
+    const evaluation = judgeDrill(drill, heard, { lexicon, inputMode: mode, hesitationMs: heard.firstSoundMs });
     if (evaluation.outcome === 'unheard') return setUnheard(true);
-    const good = evaluation.outcome === 'natural';
+    const good = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';
     const slow = drill.kind === 'respond' && left === 0;
     settle(good, good ? (slow ? 'Right, a touch slow.' : 'Nicely said!') : (evaluation.feedback[0]?.message ?? ''), {
+      outcome: evaluation.outcome,
       spoken: mode === 'speech' || mode === 'self',
       said: evaluation.transcript,
       hesitationMs: evaluation.hesitationMs,
@@ -180,7 +186,7 @@ function Drill({
           {drill.kind === 'shadow' || result ? (
             <>
               <Japanese text={cue.jp} className="spoken-line block" />
-              <Romaji text={cue.jp} />
+              <Romaji text={cue.jp} romaji={cue.romaji} />
               <span className="block text-sm text-ink-soft">{cue.en}</span>
             </>
           ) : (
@@ -223,11 +229,12 @@ function Drill({
             {drill.kind !== 'catch' && drill.kind !== 'shadow' && (
               <>
                 <Japanese text={drill.target.jp} className="block text-lg font-bold leading-loose" />
-                <Romaji text={drill.target.jp} />
+                <Romaji text={drill.target.jp} romaji={drill.target.romaji} />
                 <span className="block text-sm">{drill.target.en}</span>
               </>
             )}
           </div>
+          {drill.coaching && <p className="rounded-slip border border-thread bg-slip p-3 text-sm">{drill.coaching}</p>}
           {drill.kind !== 'catch' && <Replay line={drill.target} />}
           <Button onClick={onNext}>{last ? 'Finish' : 'Next'}</Button>
         </div>
@@ -239,7 +246,7 @@ function Drill({
                 <Button
                   key={choice}
                   kind="quiet"
-                  onClick={() => settle(i === drill.answerIndex, i === drill.answerIndex ? 'You caught it!' : `It was: ${drill.choices[drill.answerIndex]}`, { spoken: false })}
+                  onClick={() => settle(i === drill.answerIndex, i === drill.answerIndex ? 'You caught it!' : `It was: ${drill.choices[drill.answerIndex]}`, { outcome: i === drill.answerIndex ? 'natural' : 'missed', spoken: false })}
                 >
                   {choice}
                 </Button>

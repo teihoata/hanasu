@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { VoiceInputSupport } from '../../core/ports.js';
+import type { Utterance } from '../../core/types.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
 import { Replay, TopBar } from '../components/ui.js';
 import { showDate } from '../game/progress.js';
 import { useGame, useOnline } from '../game/state.js';
 import { voiceInput, voiceOutput } from '../game/voice.js';
 
-const sample = { jp: '{温|あたた}めますか？', en: 'Shall I heat it up?' };
+const sample: Utterance = { jp: '{温|あたた}めますか？', en: 'Shall I heat it up?' };
 
 function Toggle({ label, help, on, onChange }: { label: string; help: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -60,7 +61,7 @@ export function Settings() {
       <main className="page-column space-y-4">
         <section className="rounded-slip border border-thread bg-slip p-4">
           <Japanese text={sample.jp} className="spoken-line block" />
-          <Romaji text={sample.jp} />
+          <Romaji text={sample.jp} romaji={sample.romaji} />
           <Replay line={sample} />
         </section>
         <section className="divide-y divide-thread">

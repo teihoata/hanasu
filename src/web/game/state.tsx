@@ -1,6 +1,28 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createProgressStore, newProgress, parseProgress, PROGRESS_KEY } from '../../core/progress.js';
 import type { UserProgress, UserSettings } from '../../core/types.js';
-import { read, store } from './store.js';
+const store = createProgressStore({
+  getItem: (key) => localStorage.getItem(key),
+  setItem: (key, value) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Full or blocked. The game still works for this visit.
+    }
+  },
+});
+
+function read(): UserProgress {
+  try {
+    const saved = localStorage.getItem(PROGRESS_KEY);
+    if (saved) return parseProgress(saved);
+  } catch {
+    // Unreadable or blocked storage: start fresh rather than not at all, and keep what was there.
+    const saved = localStorage.getItem(PROGRESS_KEY);
+    if (saved) localStorage.setItem(`${PROGRESS_KEY}.unreadable`, saved);
+  }
+  return newProgress(Date.now());
+}
 
 interface Game {
   progress: UserProgress;

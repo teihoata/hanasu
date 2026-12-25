@@ -51,6 +51,7 @@ export function SceneScreen({ scene, title }: { scene: Scenario; title: string }
           <span className="text-ink-soft"> · {scene.partner.role} · speaks {scene.partner.register}</span>
         </p>
         <p className="rounded-slip border border-thread bg-slip p-4">{scene.briefing}</p>
+        {scene.registerNote && <p className="text-sm text-ink-soft">{scene.registerNote}</p>}
 
         <div className="space-y-3">
           <Button kind="quiet" onClick={() => void listenIn()}>
@@ -67,6 +68,19 @@ export function SceneScreen({ scene, title }: { scene: Scenario; title: string }
             </Button>
           ))}
         </div>
+
+        {scene.tips && (
+          <details className="rounded-slip border border-thread bg-slip px-4">
+            <summary className="flex min-h-11 items-center gap-2 font-bold text-ai-ink">
+              <Icon name="bulb" /> How things are done here
+            </summary>
+            <ul className="list-disc space-y-2 pb-3 pl-5 text-sm">
+              {scene.tips.map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ul>
+          </details>
+        )}
 
         <section>
           <h2 className="text-lg font-bold">What you’ll be able to say</h2>
