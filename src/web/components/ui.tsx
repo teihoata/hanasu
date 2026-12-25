@@ -23,6 +23,15 @@ export function Button({ kind = 'main', className = '', ...props }: ButtonHTMLAt
   );
 }
 
+/** No list of right answers is complete, and she knows what she meant. */
+export function MeantTheSame({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="mx-auto flex min-h-11 items-center px-4 font-bold text-ink-soft" onClick={onClick}>
+      Mine meant the same
+    </button>
+  );
+}
+
 export function TopBar({ title, back = '/', children }: { title: string; back?: string; children?: ReactNode }) {
   return (
     <header className="top-bar">
@@ -158,13 +167,23 @@ export function Doorway({ id, title, jp, note, onOpen }: { id: ScenarioId; title
         setStage('open');
         onOpen();
       },
-      stage === 'open' ? 700 : note ? 1500 : 800,
+      stage === 'open' ? 700 : note ? Math.max(1500, note.length * 38) : 800,
     );
     return () => clearTimeout(timer);
   }, [stage, note, onOpen]);
   if (stage === 'gone') return null;
   return (
-    <div className="doorway" data-chapter={chapterOf(id)} data-open={stage === 'open'}>
+    <div
+      className="doorway"
+      data-chapter={chapterOf(id)}
+      data-open={stage === 'open'}
+      onClick={() => {
+        // Read it already: no need to wait.
+        if (stage !== 'closed') return;
+        setStage('open');
+        onOpen();
+      }}
+    >
       <span />
       <span />
       <span />
@@ -178,7 +197,8 @@ export function Doorway({ id, title, jp, note, onOpen }: { id: ScenarioId; title
           <Button
             kind="lamp"
             className="mt-3 !px-8"
-            onClick={() => {
+            onClick={(event) => {
+              event.stopPropagation();
               setStage('open');
               onOpen();
             }}

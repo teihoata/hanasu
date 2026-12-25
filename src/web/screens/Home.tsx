@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { catalog } from '../../content/catalog.js';
 import { scenarios } from '../../content/index.js';
 import { rubyToPlain } from '../../core/ruby.js';
@@ -11,6 +12,7 @@ import { Street } from '../components/Street.js';
 import { Button, Ring, Seals } from '../components/ui.js';
 import { isDue, mastery, spokenToday, streak } from '../game/progress.js';
 import { go, useGame, useOnline } from '../game/state.js';
+import { planToday } from '../game/today.js';
 
 export const chapters: { level: ScenarioSummary['level']; title: string; jp: string; blurb: string }[] = [
   { level: 1, title: 'Your neighbourhood', jp: '{近所|きんじょ}', blurb: 'Quick questions, short answers.' },
@@ -35,7 +37,14 @@ export function Home() {
   const run = streak(progress);
   const hello = greeting(spoken, settings.dailyGoalSentences, progress.days.length);
   const written = catalog.filter((entry) => scenarios.some((s) => s.id === entry.id));
-  const next = written.find((entry) => !progress.scenarios[entry.id]?.stamps) ?? written[0];
+  const [plan] = useState(() => planToday(progress, Date.now()));
+  const next = written.find((entry) => entry.id === plan.talkId);
+  const agenda = [
+    plan.reviews ? `${plan.reviews} ${plan.reviews === 1 ? 'phrase' : 'phrases'} to bring back` : '',
+    next ? `${progress.scenarios[next.id] ? '' : 'new: '}${next.title}` : '',
+  ]
+    .filter(Boolean)
+    .join(', then ');
 
   return (
     <div className="home with-nav">
@@ -58,8 +67,12 @@ export function Home() {
         </div>
         <div className="page-column !pb-0">
           {!online && <p className="mb-3 w-fit rounded-full bg-matcha px-3 py-1 text-sm font-bold text-matcha-ink">Offline: everything still works</p>}
-          <Button kind="lamp" className="min-h-16 text-xl" onClick={() => go('/quick')}>
-            <Icon name="mic" size={26} /> Speak for 3 mins
+          <Button kind={plan.sessions ? 'quiet' : 'lamp'} className="min-h-18" onClick={() => go('/today')}>
+            <Icon name={plan.sessions ? 'check' : 'mic'} size={28} className="shrink-0" />
+            <span className="text-left leading-tight">
+              <span className="block text-xl">{plan.sessions ? 'Today is done' : `Today · ${plan.minutes} min`}</span>
+              <span className="block text-sm font-medium">{plan.sessions ? 'Fancy one more round? 4 min' : agenda}</span>
+            </span>
           </Button>
           <div className="mt-3 grid grid-cols-2 gap-3">
             <a href="#/progress" className="stat">
@@ -129,7 +142,7 @@ function Shop({ entry, next }: { entry: ScenarioSummary; next: boolean }) {
           ))}
         </span>
         <Avatar id={entry.id} size={104} mood={stamps ? 'happy' : 'idle'} />
-        {next && <span className="here">{stamps ? 'Again' : 'Next'}</span>}
+        {next && <span className="here">{stamps ? 'Today' : 'Next'}</span>}
       </span>
       <span className="flex items-center gap-3 px-4 py-3">
         <span className="min-w-0 flex-1">

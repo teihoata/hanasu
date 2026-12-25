@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { catalog } from '../content/catalog.js';
-import { scenarios } from '../content/index.js';
+import { playScene } from '../content/index.js';
 import { listeningLines } from '../core/drills.js';
 import { Icon } from './components/Icon.js';
-import { isDue } from './game/progress.js';
-import type { Scenario } from '../core/types.js';
+import { SCENARIO_IDS, type Scenario } from '../core/types.js';
 import { GameProvider, useGame, useRoute } from './game/state.js';
 import { Drills, type DrillItem } from './screens/Drill.js';
 import { Home } from './screens/Home.js';
@@ -12,6 +11,8 @@ import { ProgressScreen } from './screens/Progress.js';
 import { SceneScreen } from './screens/Scene.js';
 import { Settings } from './screens/Settings.js';
 import { Talk } from './screens/Talk.js';
+import { Today } from './screens/Today.js';
+import { Welcome } from './screens/Welcome.js';
 
 export function App() {
   return (
@@ -22,16 +23,20 @@ export function App() {
 }
 
 function Screen() {
-  const { settings } = useGame();
+  const { progress, settings } = useGame();
+  // The first visit, until she leaves it. Anyone with something saved has been here before.
+  const [first, setFirst] = useState(() => !progress.placement && !progress.days.length && !Object.keys(progress.scenarios).length);
   const [page = '', id, extra] = useRoute();
   const path = `${page}/${id}/${extra}`;
   // Braces: newer browsers return a promise from scrolling, which React would take for a cleanup.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [path]);
-  const scene = scenarios.find((s) => s.id === id);
+  const sceneId = SCENARIO_IDS.find((known) => known === id);
+  // As it will go the next time she plays it. Each screen keeps the one it opened with.
+  const scene = sceneId && playScene(sceneId, progress.scenarios[sceneId]?.plays ?? 0, settings.name);
   // Inside a scene there is only the way back, so a thumb can't leave a conversation by accident.
-  const inside = page === 'quick' || (!!scene && ['scene', 'drill', 'ear', 'talk'].includes(page));
+  const inside = page === 'today' || (first && page === '') || (!!scene && ['scene', 'drill', 'ear', 'talk'].includes(page));
   const title = catalog.find((c) => c.id === id)?.title ?? '';
 
   return (
@@ -40,8 +45,8 @@ function Screen() {
         <Settings />
       ) : page === 'progress' ? (
         <ProgressScreen />
-      ) : page === 'quick' ? (
-        <Quick />
+      ) : page === 'today' ? (
+        <Today />
       ) : page === 'scene' && scene ? (
         <SceneScreen key={path} scene={scene} title={title} />
       ) : page === 'drill' && scene ? (
@@ -49,7 +54,9 @@ function Screen() {
       ) : page === 'ear' && scene ? (
         <Ear key={path} scene={scene} title={title} />
       ) : page === 'talk' && scene ? (
-        <Talk key={path} scene={scene} title={title} twistId={extra} />
+        <Talk key={path} id={scene.id} title={title} twistId={extra} />
+      ) : first ? (
+        <Welcome onLeave={() => setFirst(false)} />
       ) : (
         <Home />
       )}
@@ -88,22 +95,4 @@ function Ear({ scene, title }: { scene: Scenario; title: string }) {
       .map(([, target], i) => ({ scene, blind: true, drill: { id: `ear-${i}`, kind: 'shadow', chunkIds: [], prompt: 'Say back what you hear.', target } })),
   );
   return <Drills items={items} title={`${title} by ear`} back={`/scene/${scene.id}`} onward={{ label: 'Now have the conversation', path: `/talk/${scene.id}` }} />;
-}
-
-/** Three minutes of whatever will do the most good: what's due, then what's new. */
-function Quick() {
-  const { progress } = useGame();
-  // Chosen once, so answering doesn't reshuffle the run.
-  const [items] = useState<DrillItem[]>(() => {
-    const order = catalog.flatMap((c) => scenarios.filter((s) => s.id === c.id));
-    const due = order.filter((s) => isDue(progress, s));
-    const fresh = order.filter((s) => !progress.scenarios[s.id]?.stamps && !due.includes(s));
-    const picked = [...due, ...fresh, ...order.filter((s) => !due.includes(s) && !fresh.includes(s))].slice(0, 3);
-    // Speaking drills first: it is a speaking button.
-    return picked
-      .flatMap((scene) => scene.drills.map((drill) => ({ scene, drill })))
-      .sort((a, b) => Number(a.drill.kind === 'catch') - Number(b.drill.kind === 'catch'))
-      .slice(0, 9);
-  });
-  return <Drills items={items} title="3-minute speaking" minutes={3} back="/" />;
 }

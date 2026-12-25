@@ -21,7 +21,7 @@ const DAY = 86_400_000;
 const START_EASE = 2.5;
 const MIN_EASE = 1.3;
 const MAX_INTERVAL = 180;
-const MAX_HESITATION = 20_000;
+export const MAX_HESITATION = 20_000;
 
 export const DEFAULT_SETTINGS: UserSettings = {
   furigana: 'always',

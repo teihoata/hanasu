@@ -2,19 +2,19 @@ import { Icon } from '../components/Icon.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HeardSpeech } from '../../core/ports.js';
 import { catalog } from '../../content/catalog.js';
-import { findChunk } from '../../content/index.js';
-import type { AcceptedResponse, InputMode, LearnerTurn, Scenario, SpeechEvaluation, TurnId, Utterance } from '../../core/types.js';
+import { findChunk, playScene } from '../../content/index.js';
+import type { AcceptedResponse, InputMode, LearnerTurn, Scenario, ScenarioId, SpeechEvaluation, TurnId, UserProgress, Utterance } from '../../core/types.js';
 import { AnswerPad } from '../components/AnswerPad.js';
 import { Avatar, type Mood } from '../components/Avatar.js';
 import { Backdrop } from '../components/Backdrop.js';
 import { Koto } from '../components/Koto.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
-import { Bar, Button, Doorway, Replay, TopBar, useSay, Wave } from '../components/ui.js';
+import { Bar, Button, Doorway, MeantTheSame, Replay, TopBar, useSay, Wave } from '../components/ui.js';
 import { judge } from '../../core/judge.js';
 import { buildLexicon } from '../../core/normalize.js';
 import { rubyToPlain } from '../../core/ruby.js';
 import { answersLeft, partnerLine } from '../../core/session.js';
-import { practise, recordScene } from '../game/progress.js';
+import { amend, hesitation, practise, recordScene } from '../game/progress.js';
 import { chime } from '../game/sound.js';
 import { useGame, useJapaneseVoice } from '../game/state.js';
 import { canSpeakJapanese, hush } from '../game/voice.js';
@@ -33,13 +33,26 @@ const badge: Record<SpeechEvaluation['outcome'], string> = {
   unheard: 'I didn’t hear that',
 };
 
-export function Talk({ scene, title, twistId }: { scene: Scenario; title: string; twistId?: string }) {
-  const [round, setRound] = useState(0);
-  return <Run key={`${twistId}-${round}`} scene={scene} title={title} twistId={twistId} onAgain={() => setRound(round + 1)} />;
+interface TalkProps {
+  id: ScenarioId;
+  title: string;
+  twistId?: string;
+  /** Inside a daily session: what comes back when it is over, in place of the look back. */
+  onDone?: (result: Result) => void;
+  back?: string;
 }
 
-function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: string; twistId?: string; onAgain: () => void }) {
+export function Talk(props: TalkProps) {
+  const [round, setRound] = useState(0);
+  return <Run key={`${props.twistId}-${round}`} {...props} onAgain={() => setRound(round + 1)} />;
+}
+
+function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: TalkProps & { onAgain: () => void }) {
   const { settings, update, progress } = useGame();
+  // Set once: the count goes up at the end, and the scene on screen must not change with it.
+  const [play] = useState(progress.scenarios[id]?.plays ?? 0);
+  const [scene] = useState<Scenario | undefined>(() => playScene(id, play, settings.name));
+  if (!scene) throw new Error(`There is no scene "${id}"`);
   const say = useSay();
   const voice = useJapaneseVoice();
   const [stampsBefore] = useState(progress.scenarios[scene.id]?.stamps ?? 0);
@@ -67,6 +80,9 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
   /** Learner turns already answered, for the bar. */
   const [cleared, setCleared] = useState(0);
   const turnStarted = useRef(0);
+  /** When it first became her turn, until she has answered once: a second try has had time to think. */
+  const waiting = useRef(0);
+  const beforeAnswer = useRef<{ progress: UserProgress; chunkIds: string[]; spoken: boolean } | null>(null);
   const scroller = useRef<HTMLElement>(null);
   const alive = useRef(true);
   useEffect(() => {
@@ -109,6 +125,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
     if (!current) return;
     if (current.speaker === 'learner') {
       turnStarted.current = Date.now();
+      waiting.current = turnStarted.current;
       return;
     }
     if (shown.current === turnId) return;
@@ -127,8 +144,10 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
     if (turnId !== null || done) return;
     update((p) => recordScene(p, { id: scene.id, twistId: twist?.id, hintsUsed: hintsUsed.current, at: Date.now() }));
     // A beat, so the goodbye can be read.
-    const timer = setTimeout(() => setDone(tally.current), 900);
+    const timer = setTimeout(() => (onDone ? onDone(tally.current) : setDone(tally.current)), 900);
     return () => clearTimeout(timer);
+    // `onDone` is a new function each time; the ending happens once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnId, done, scene.id, twist?.id, update]);
 
   useEffect(() => {
@@ -137,13 +156,14 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
   }, [log.length, verdict, hints, turnId]);
 
   if (done) {
-    const first = scene.twists[0];
+    const played = progress.scenarios[scene.id]?.finishedTwistIds ?? [];
+    const first = scene.twists.find((t) => !played.includes(t.id));
     return (
       <Summary
         result={done}
         partner={scene.id}
         stampsBefore={stampsBefore}
-        onward={!twist && first ? { label: 'Try the twist', path: `/talk/${scene.id}/${first.id}` } : undefined}
+        onward={first ? { label: twist ? 'Try another twist' : 'Try a twist', path: `/talk/${scene.id}/${first.id}` } : undefined}
         onAgain={onAgain}
       />
     );
@@ -155,14 +175,14 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
     void speak(line);
   };
 
-  const answer = (current: LearnerTurn, heard: HeardSpeech, mode: InputMode) => {
+  const answer = (current: LearnerTurn, heard: HeardSpeech, mode: InputMode, startedAt?: number) => {
     // Later lines win where a kanji reads two ways, so the accepted answers go last.
     const lexicon = buildLexicon([
       ...(asked.current ? [asked.current.jp] : []),
       ...scene.introduces.flatMap((c) => c.examples.map((e) => e.jp)),
       ...current.accepts.map((accepted) => accepted.utterance.jp),
     ]);
-    const evaluation = judge(current, heard, { lexicon, inputMode: mode, hesitationMs: heard.firstSoundMs });
+    const evaluation = judge(current, heard, { lexicon, inputMode: mode, hesitationMs: hesitation(waiting.current, startedAt, heard.firstSoundMs) });
     const ok = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';
     // “Say that again, please” works in every scene.
     if (!ok && simpler && heard.guesses.some((g) => /もう(一|1|いち)(度|ど)|もういっかい|ゆっくり|mou ?ichido/i.test(g.transcript))) {
@@ -175,6 +195,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
     }
     const match = current.accepts.find((a) => a.id === evaluation.matchedResponseId);
     const spoken = mode === 'speech' || mode === 'self';
+    waiting.current = 0;
     push({ who: 'you', evaluation });
     setMood(ok ? 'happy' : 'puzzled');
     chime(ok ? 'good' : 'nudge');
@@ -188,19 +209,33 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
     if (evaluation.outcome !== 'natural' && model && !t.lines.some((l) => l.line === model.utterance)) {
       t.lines.push({ line: model.utterance, said: evaluation.transcript, note: match?.note });
     }
+    const chunkIds = (match ?? model)?.chunkIds ?? [];
+    beforeAnswer.current = { progress, chunkIds, spoken };
     update((p) =>
       practise(p, {
-        chunkIds: (match ?? model)?.chunkIds ?? [],
+        chunkIds,
         // Typed and tiled answers show the sentence can be built, not that it can be said.
         mode: spoken ? 'speak' : 'form',
         outcome: evaluation.outcome,
         hintsUsed: hints,
         spoken,
+        hesitationMs: evaluation.hesitationMs,
         practiceMs: Math.min(60_000, Date.now() - turnStarted.current),
       }),
     );
     // `match.next` may be null: that is the end of the scene, not a missing answer.
     setVerdict({ next: match ? match.next : current.rescue.next, evaluation, note: match?.quality === 'understood' ? match.note : undefined });
+  };
+
+  /** A right answer that isn't on the list. The conversation goes on as if it were. */
+  const meantTheSame = (current: LearnerTurn) => {
+    const was = beforeAnswer.current;
+    if (was) update((p) => amend(p, was.progress, was.chunkIds, was.spoken ? 'speak' : 'form', hints));
+    const t = tally.current;
+    t.right++;
+    t.lines = t.lines.filter((entry) => entry.line !== preferred(current, settings.focus)?.utterance);
+    chime('good');
+    moveOn((preferred(current, settings.focus) ?? current.rescue).next);
   };
 
   const moveOn = (next: TurnId | null) => {
@@ -235,16 +270,16 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
   };
 
   return (
-    <div className="talk">
+    <div className="talk" data-play={play} data-scene={id}>
       <Doorway
         id={scene.id}
         title={twist ? `${title}, another day` : title}
         jp={catalog.find((entry) => entry.id === scene.id)?.titleJp}
-        note={twist?.briefing}
+        note={twist?.briefing ?? (onDone && scene.briefing)}
         onOpen={begin}
       />
       <div className="talk-stage">
-        <TopBar title={twist ? `${title}: the twist` : title} back={`/scene/${scene.id}`}>
+        <TopBar title={twist ? `${title}: the twist` : title} back={back}>
           <span className="w-24">
             <Bar value={turnId === null ? 1 : cleared / Math.max(1, cleared + ahead)} label="Scene progress" />
           </span>
@@ -319,6 +354,8 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
                 Let them help
               </Button>
             )}
+            {/* Where the answer was in what they said, there is a right one. */}
+            {outcome === 'missed' && !learner.keys && verdict.evaluation.inputMode !== 'tiles' && <MeantTheSame onClick={() => meantTheSame(learner)} />}
           </div>
         ) : (
           model && (
@@ -338,7 +375,7 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
                   {hint.kind === 'idea' ? hint.text : hint.kind === 'first-words' ? <Japanese text={hint.jp} className="font-bold" /> : <ChunkHint id={hint.chunkId} />}
                 </p>
               ))}
-              <AnswerPad key={`${learner.id}-${log.length}`} model={model.utterance} onAnswer={(heard, mode) => answer(learner, heard, mode)} />
+              <AnswerPad key={`${learner.id}-${log.length}`} model={model.utterance} decoys={learner.decoys} onAnswer={(heard, mode, startedAt) => answer(learner, heard, mode, startedAt)} />
               <div className="flex flex-wrap justify-center gap-2 border-t border-dashed border-thread pt-3">
                 <button
                   type="button"

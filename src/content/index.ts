@@ -1,4 +1,5 @@
 import type { Chunk, ChunkId, Scenario, ScenarioId } from '../core/types.js';
+import { kanaToRomaji } from '../core/romaji.js';
 import { type Picks, vary } from '../core/variation.js';
 
 /** Every written scene, with `<slots>` still in it. A new file in scenarios/ is picked up by itself: there is no list to edit. */
@@ -15,7 +16,7 @@ export function playScene(id: ScenarioId, play: number, name?: string): Scenario
   return scene && vary(scene, play, named(name));
 }
 
-const named = (name?: string): Picks => (name ? { me: { jp: name, romaji: name, en: name } } : {});
+const named = (name?: string): Picks => (name ? { me: { jp: name, romaji: kanaToRomaji(name), en: name } } : {});
 
 const chunks = new Map(scenarios.flatMap((scene) => scene.introduces.map((chunk) => [chunk.id, chunk] as const)));
 

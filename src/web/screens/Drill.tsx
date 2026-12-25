@@ -3,14 +3,14 @@ import { Icon } from '../components/Icon.js';
 import { Koto } from '../components/Koto.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HeardSpeech } from '../../core/ports.js';
-import type { InputMode, Scenario, SentenceDrill, Utterance } from '../../core/types.js';
+import type { InputMode, Scenario, SentenceDrill, UserProgress, Utterance } from '../../core/types.js';
 import { AnswerPad, Tiles } from '../components/AnswerPad.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
-import { Bar, Button, Doorway, Replay, TopBar, useSay, Wave } from '../components/ui.js';
+import { Bar, Button, Doorway, MeantTheSame, Replay, TopBar, useSay, Wave } from '../components/ui.js';
 import { drillMode, judgeDrill } from '../../core/drills.js';
 import { buildLexicon } from '../../core/normalize.js';
 import type { SpeechOutcome } from '../../core/types.js';
-import { practise } from '../game/progress.js';
+import { amend, hesitation, practise } from '../game/progress.js';
 import { chime } from '../game/sound.js';
 import { findChunk } from '../../content/index.js';
 import { touched, useGame, useJapaneseVoice } from '../game/state.js';
@@ -30,6 +30,7 @@ const kinds: Record<SentenceDrill['kind'], string> = {
   build: 'Build it',
   swap: 'Swap a part',
   respond: 'Answer in time',
+  recall: 'Say it cold',
 };
 
 interface DrillRun {
@@ -47,7 +48,7 @@ export function Drills({ items, title, minutes, back, onward }: DrillRun) {
 }
 
 function Run({ items, title, minutes, back, onward, onAgain }: DrillRun & { onAgain: () => void }) {
-  const { update } = useGame();
+  const { tally, mark, meant } = useTally(title);
   // Opened from a link or a reload, it needs a tap before it may make a sound.
   const [begun, setBegun] = useState(touched);
   const [door] = useState(!begun);
@@ -55,13 +56,8 @@ function Run({ items, title, minutes, back, onward, onAgain }: DrillRun & { onAg
   const [index, setIndex] = useState(0);
   const [done, setDone] = useState<Result | null>(null);
   const [left, setLeft] = useState((minutes ?? 0) * 60);
-  const tally = useRef<Result>({ title, spoken: 0, right: 0, total: 0, hesitations: [], lines: [] });
-  const started = useRef(0);
   const item = items[index];
 
-  useEffect(() => {
-    started.current = Date.now();
-  }, [index]);
   useEffect(() => {
     if (!minutes || !begun) return;
     const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000);
@@ -70,25 +66,6 @@ function Run({ items, title, minutes, back, onward, onAgain }: DrillRun & { onAg
 
   if (done) return <Summary result={done} partner={items[0]?.scene.id ?? 'konbini'} onward={onward} onAgain={onAgain} />;
   if (!item) return null;
-
-  const finish = (outcome: Outcome) => {
-    const { drill } = item;
-    const t = tally.current;
-    t.total++;
-    if (outcome.success) t.right++;
-    else t.lines.push({ line: drill.target, said: outcome.said });
-    if (outcome.spoken) t.spoken++;
-    if (outcome.hesitationMs !== undefined) t.hesitations.push(outcome.hesitationMs);
-    update((p) =>
-      practise(p, {
-        chunkIds: drill.chunkIds,
-        mode: drillMode(drill),
-        outcome: outcome.outcome,
-        spoken: outcome.spoken,
-        practiceMs: Math.min(60_000, Date.now() - started.current),
-      }),
-    );
-  };
 
   const next = () => {
     if (index + 1 >= items.length || (minutes && left === 0)) setDone(tally.current);
@@ -107,18 +84,77 @@ function Run({ items, title, minutes, back, onward, onAgain }: DrillRun & { onAg
       </TopBar>
       <main className="page-column space-y-4">
         <Bar value={index / items.length} label={`Drill ${index + 1} of ${items.length}`} />
-        <Drill key={`${index}-${item.drill.id}-${begun}`} ready={begun} item={item} onResult={finish} onNext={next} last={index + 1 === items.length} />
+        <Drill key={`${index}-${item.drill.id}-${begun}`} ready={begun} item={item} onResult={(outcome) => mark(item, outcome)} onMeant={() => meant(item)} onNext={next} last={index + 1 === items.length} />
       </main>
     </div>
   );
 }
 
+/** Keeps count of a run, and tells the saved progress about each answer. */
+export function useTally(title: string) {
+  const { progress, update } = useGame();
+  const tally = useRef<Result>({ title, spoken: 0, right: 0, total: 0, hesitations: [], lines: [] });
+  const last = useRef<{ at: number; before: UserProgress; outcome: Outcome } | null>(null);
+  const since = useRef(0);
+  useEffect(() => {
+    since.current = Date.now();
+  }, []);
+
+  const mark = ({ drill }: DrillItem, outcome: Outcome) => {
+    const t = tally.current;
+    const now = Date.now();
+    last.current = { at: now, before: progress, outcome };
+    t.total++;
+    if (outcome.success) t.right++;
+    else t.lines.push({ line: drill.target, said: outcome.said });
+    if (outcome.spoken) t.spoken++;
+    if (outcome.hesitationMs !== undefined) t.hesitations.push(outcome.hesitationMs);
+    update((p) =>
+      practise(p, {
+        chunkIds: drill.chunkIds,
+        mode: modeOf(drill, outcome),
+        outcome: outcome.outcome,
+        hintsUsed: outcome.hintsUsed,
+        spoken: outcome.spoken,
+        hesitationMs: outcome.hesitationMs,
+        practiceMs: Math.min(60_000, now - since.current),
+      }),
+    );
+    since.current = now;
+  };
+
+  /** “Mine meant the same”: the last miss wasn't one. */
+  const meant = ({ drill }: DrillItem) => {
+    const was = last.current;
+    if (!was) return;
+    tally.current.right++;
+    tally.current.lines.pop();
+    update((p) => amend(p, was.before, drill.chunkIds, modeOf(drill, was.outcome), was.outcome.hintsUsed));
+  };
+
+  /** A conversation held along the way. */
+  const add = (result: Result) => {
+    const t = tally.current;
+    t.spoken += result.spoken;
+    t.right += result.right;
+    t.total += result.total;
+    t.hesitations.push(...result.hesitations);
+    t.lines.push(...result.lines);
+    since.current = Date.now();
+  };
+
+  return { tally, mark, meant, add };
+}
+
+/** Typed and tiled answers show the sentence can be built, not that it can be said. */
+const modeOf = (drill: SentenceDrill, { spoken }: Outcome) => (drillMode(drill) === 'speak' && !spoken ? 'form' : drillMode(drill));
+
 /** Particle and register hints for what's being practised. */
-function Tips({ item }: { item: DrillItem }) {
+function Tips({ item, onOpen }: { item: DrillItem; onOpen: () => void }) {
   const chunks = item.drill.chunkIds.flatMap((id) => findChunk(id) ?? []);
   if (!chunks.length) return null;
   return (
-    <details className="slip px-4">
+    <details className="slip px-4" onToggle={(event) => event.currentTarget.open && onOpen()}>
       <summary className="flex min-h-12 items-center font-bold text-ai-ink">
         <Icon name="bulb" className="mr-2" /> Hint
       </summary>
@@ -132,42 +168,57 @@ function Tips({ item }: { item: DrillItem }) {
   );
 }
 
-interface Outcome {
+export interface Outcome {
   success: boolean;
   outcome: SpeechOutcome;
   spoken: boolean;
   said?: string;
   hesitationMs?: number;
+  hintsUsed?: number;
 }
 
-function Drill({
+export function Drill({
   item,
   ready,
   onResult,
+  onMeant,
   onNext,
   last,
+  calm,
+  skip = 'Skip',
 }: {
   item: DrillItem;
   /** False while the curtain is still closed. */
   ready: boolean;
   onResult: (outcome: Outcome) => void;
+  /** She says a missed answer meant the same. */
+  onMeant: () => void;
   onNext: () => void;
   last: boolean;
+  /** No clock. */
+  calm?: boolean;
+  /** What the way past is called. */
+  skip?: string;
 }) {
   const { drill, scene, blind } = item;
   const say = useSay();
   const voice = useJapaneseVoice();
-  const [result, setResult] = useState<{ good: boolean; message: string; picked?: number } | null>(null);
+  const [result, setResult] = useState<{ good: boolean; message: string; picked?: number; arguable?: boolean } | null>(null);
   const [unheard, setUnheard] = useState(false);
   const [left, setLeft] = useState(drill.kind === 'respond' ? drill.seconds : 0);
   const [cued, setCued] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const hinted = useRef(0);
+  /** When it became her turn. */
+  const turnAt = useRef(0);
 
   const cue: Utterance | null = drill.kind === 'respond' ? drill.cue : drill.kind === 'catch' || drill.kind === 'shadow' ? drill.target : null;
 
   // Heard before it is read.
   useEffect(() => {
-    if (!cue || !ready) return;
+    if (!ready) return;
+    turnAt.current = Date.now();
+    if (!cue) return;
     let here = true;
     void canSpeakJapanese().then(async (can) => {
       if (!here) return;
@@ -175,6 +226,7 @@ function Drill({
       if (can) await say(cue);
       if (!here) return;
       setPlaying(false);
+      turnAt.current = Date.now();
       setCued(true);
     });
     return () => {
@@ -186,31 +238,32 @@ function Drill({
 
   // The gentle clock starts when the line has been said. Running out costs nothing but the stamp.
   useEffect(() => {
-    if (drill.kind !== 'respond' || !cued || result) return;
+    if (drill.kind !== 'respond' || calm || !cued || result) return;
     const timer = setInterval(() => setLeft((s) => Math.max(0, s - 0.1)), 100);
     return () => clearInterval(timer);
-  }, [drill.kind, cued, result]);
+  }, [drill.kind, calm, cued, result]);
 
-  const settle = (good: boolean, message: string, extra: Omit<Outcome, 'success'>, picked?: number) => {
+  const settle = (good: boolean, message: string, extra: Omit<Outcome, 'success'>, more: { picked?: number; arguable?: boolean } = {}) => {
     chime(good ? 'good' : 'nudge');
-    setResult({ good, message, picked });
+    setResult({ good, message, ...more });
     setUnheard(false);
-    onResult({ success: good, ...extra });
+    onResult({ success: good, hintsUsed: hinted.current, ...extra });
   };
 
-  const answer = (heard: HeardSpeech, mode: InputMode) => {
+  const answer = (heard: HeardSpeech, mode: InputMode, startedAt?: number) => {
     const lexicon = buildLexicon([...scene.introduces.flatMap((c) => c.examples.map((e) => e.jp)), drill.target.jp]);
-    const evaluation = judgeDrill(drill, heard, { lexicon, inputMode: mode, hesitationMs: heard.firstSoundMs });
+    const evaluation = judgeDrill(drill, heard, { lexicon, inputMode: mode, hesitationMs: hesitation(turnAt.current, startedAt, heard.firstSoundMs) });
     if (evaluation.outcome === 'unheard') return setUnheard(true);
     const good = evaluation.outcome === 'natural' || evaluation.outcome === 'understood';
-    const slow = drill.kind === 'respond' && left === 0;
+    const slow = drill.kind === 'respond' && !calm && left === 0;
     const praise = mode === 'self' ? 'Said it. You be the judge.' : slow ? 'Right, a touch slow.' : mode === 'speech' ? 'Nicely said!' : 'That’s it!';
     settle(good, good ? praise : (evaluation.feedback[0]?.message ?? 'Not quite. Compare it with this.'), {
       outcome: evaluation.outcome,
       spoken: mode === 'speech' || mode === 'self',
       said: evaluation.transcript,
-      hesitationMs: evaluation.hesitationMs,
-    });
+      // Saying a line along with the voice is not looking for words.
+      hesitationMs: drill.kind === 'shadow' ? undefined : evaluation.hesitationMs,
+    }, { arguable: evaluation.outcome === 'missed' && drill.kind !== 'shadow' && mode !== 'tiles' });
   };
 
   const readable = !!result || voice === false || (drill.kind === 'shadow' && !blind);
@@ -255,9 +308,9 @@ function Drill({
         </div>
       )}
 
-      {drill.kind === 'respond' && !result && <Bar value={left / drill.seconds} label="Time to answer" />}
+      {drill.kind === 'respond' && !calm && !result && <Bar value={left / drill.seconds} label="Time to answer" />}
 
-      {!result && drill.kind !== 'catch' && !blind && <Tips item={item} />}
+      {!result && drill.kind !== 'catch' && !blind && <Tips item={item} onOpen={() => (hinted.current = 1)} />}
 
       {unheard && (
         <p role="status" className="text-center">
@@ -276,7 +329,7 @@ function Drill({
               data-state={!result ? undefined : i === drill.answerIndex ? 'right' : 'other'}
               onClick={() => {
                 const good = i === drill.answerIndex;
-                settle(good, good ? 'You caught it!' : `It was: ${drill.choices[drill.answerIndex]}`, { outcome: good ? 'natural' : 'missed', spoken: false }, i);
+                settle(good, good ? 'You caught it!' : `It was: ${drill.choices[drill.answerIndex]}`, { outcome: good ? 'natural' : 'missed', spoken: false }, { picked: i });
               }}
             >
               <i aria-hidden="true">{result && i === drill.answerIndex ? <Icon name="check" /> : i + 1}</i> {choice}
@@ -309,13 +362,22 @@ function Drill({
           <Button autoFocus onClick={onNext}>
             {last ? 'Finish' : 'Next'}
           </Button>
+          {result.arguable && (
+            <MeantTheSame
+              onClick={() => {
+                onMeant();
+                chime('good');
+                setResult({ good: true, message: 'Fair enough. Here is another way to put it.' });
+              }}
+            />
+          )}
         </div>
       ) : (
         <>
           {drill.kind === 'build' && <Tiles tiles={drill.tiles} extras={drill.extras} onDone={(said) => answer({ guesses: [{ transcript: said }] }, 'tiles')} />}
           {drill.kind !== 'catch' && drill.kind !== 'build' && <AnswerPad model={drill.target} onAnswer={answer} />}
           <button type="button" className="mx-auto flex min-h-11 items-center px-4 font-bold text-ink-soft" onClick={onNext}>
-            Skip
+            {skip}
           </button>
         </>
       )}

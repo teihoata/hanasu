@@ -36,10 +36,13 @@ export function shuffled<T>(items: readonly T[], random: () => number): T[] {
 /** The order one slot goes through its values in one round. The first round is the order written. */
 function round(slot: VariationSlot, number: number): number[] {
   const all = slot.values.map((_, i) => i);
-  if (number === 0) return all;
-  const order = shuffled(all, seeded(hash(slot.id) + number));
-  // Two rounds never meet on the same value.
-  if (order.length > 1 && order[0] === round(slot, number - 1).at(-1)) order.push(order.shift() ?? 0);
+  // Two values can only take turns, or a round would open with the one the last round closed on.
+  if (number === 0 || all.length < 3) return all;
+  const raw = (n: number) => (n === 0 ? all : shuffled(all, seeded(hash(slot.id) + n)));
+  const order = raw(number);
+  // Never the same value either side of the join. Swapping the first two leaves the last alone, so
+  // the next round can be checked against the plain shuffle.
+  if (order[0] === raw(number - 1).at(-1)) order.unshift(...order.splice(1, 1));
   return order;
 }
 
@@ -116,9 +119,18 @@ export function vary(scene: Scenario, play: number, fixed: Picks = {}): Scenario
   return withPicks(scene, picks);
 }
 
-/** Every value of every slot at least once: what the tests check. The first is the first play. */
+/**
+ * Every value of every slot at least once: what the tests check. The first is the first play, then
+ * one slot changes at a time, then all of them together, for the turns two choices lead to.
+ */
 export function everyVersion(scene: Scenario): Scenario[] {
   const slots = scene.slots ?? [];
   const first = Object.fromEntries(slots.map((slot) => [slot.id, slot.values[0] as VariationValue]));
-  return [first, ...slots.flatMap((slot) => slot.values.slice(1).map((value) => ({ ...first, [slot.id]: value })))].map((picks) => withPicks(scene, picks));
+  const longest = Math.max(1, ...slots.map((slot) => slot.values.length));
+  const together = Array.from({ length: longest - 1 }, (_, i) =>
+    Object.fromEntries(slots.map((slot) => [slot.id, slot.values[(i + 1) % slot.values.length] as VariationValue])),
+  );
+  return [first, ...slots.flatMap((slot) => slot.values.slice(1).map((value) => ({ ...first, [slot.id]: value }))), ...together].map((picks) =>
+    withPicks(scene, picks),
+  );
 }

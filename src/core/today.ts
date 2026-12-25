@@ -18,7 +18,7 @@ export type Why =
   | 'extra';
 
 export type Step =
-  | { kind: 'drill'; sceneId: ScenarioId; drill: SentenceDrill; why: Why; blind?: boolean }
+  | { kind: 'drill'; sceneId: ScenarioId; drill: SentenceDrill; why: Why }
   | { kind: 'talk'; sceneId: ScenarioId; twistId?: string; why: 'new' | 'again' };
 
 export interface Session {

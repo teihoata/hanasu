@@ -91,7 +91,17 @@ type Way = 'speak' | 'type' | 'tiles';
  * Where the learner answers: a push-to-talk microphone, with typing, tiles, and record-and-compare
  * for when the phone can't listen.
  */
-export function AnswerPad({ model, onAnswer }: { model: Utterance; onAnswer: (heard: HeardSpeech, mode: InputMode) => void }) {
+export function AnswerPad({
+  model,
+  decoys,
+  onAnswer,
+}: {
+  model: Utterance;
+  /** Things it could have been, to go among the tiles, so they don't give away what was said. */
+  decoys?: RubyText[];
+  /** `startedAt` is when the microphone opened. */
+  onAnswer: (heard: HeardSpeech, mode: InputMode, startedAt?: number) => void;
+}) {
   const { settings } = useGame();
   const online = useOnline();
   const [support, setSupport] = useState<VoiceInputSupport>();
@@ -107,7 +117,7 @@ export function AnswerPad({ model, onAnswer }: { model: Utterance; onAnswer: (he
       {way === 'speak' && support !== undefined && (
         canListen && !problem ? (
           <Mic
-            onHeard={(heard) => onAnswer(heard, 'speech')}
+            onHeard={(heard, startedAt) => onAnswer(heard, 'speech', startedAt)}
             onProblem={(reason) => setProblem(problems[reason])}
           />
         ) : (
@@ -120,7 +130,7 @@ export function AnswerPad({ model, onAnswer }: { model: Utterance; onAnswer: (he
                 <Icon name="repeat" /> Try the microphone again
               </button>
             )}
-            <Recorder model={model} onSaid={() => onAnswer({ guesses: [{ transcript: rubyToPlain(model.jp) }] }, 'self')} />
+            <Recorder model={model} onSaid={(startedAt, firstSoundMs) => onAnswer({ guesses: [{ transcript: rubyToPlain(model.jp) }], firstSoundMs }, 'self', startedAt)} />
           </>
         )
       )}
@@ -154,7 +164,7 @@ export function AnswerPad({ model, onAnswer }: { model: Utterance; onAnswer: (he
         <Tiles
           key={model.jp}
           tiles={tilesFor(model.jp)}
-          extras={['を', 'に', 'が'].filter((x) => !tilesFor(model.jp).includes(x)).slice(0, 2)}
+          extras={[...(decoys ?? []), ...['を', 'に', 'が'].filter((x) => !tilesFor(model.jp).includes(x))].slice(0, 3)}
           onDone={(said) => onAnswer({ guesses: [{ transcript: said }] }, 'tiles')}
         />
       )}
@@ -172,7 +182,7 @@ export function AnswerPad({ model, onAnswer }: { model: Utterance; onAnswer: (he
   );
 }
 
-function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech) => void; onProblem: (reason: VoiceError['reason']) => void }) {
+function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech, startedAt: number) => void; onProblem: (reason: VoiceError['reason']) => void }) {
   const [listening, setListening] = useState(false);
   const [partial, setPartial] = useState('');
   const [told, setTold] = useState(wasTold);
@@ -189,6 +199,7 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech) => void; on
   const start = async () => {
     const run = { cancel: new AbortController(), release: new AbortController() };
     current.current = run;
+    const startedAt = Date.now();
     const timer = setTimeout(() => run.release.abort(), 12_000);
     // The partner stops talking when you start, and the microphone never hears the phone.
     hush();
@@ -203,7 +214,7 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech) => void; on
         silenceMs: 1500,
         onPartial: setPartial,
       });
-      if (alive.current) onHeard(heard);
+      if (alive.current) onHeard(heard, startedAt);
     } catch (error) {
       if (alive.current) onProblem(error instanceof VoiceError ? error.reason : 'failed');
     } finally {
@@ -284,11 +295,13 @@ function Levels({ levels }: { levels: number[] }) {
 }
 
 /** Record, listen back beside the model, and judge it yourself. Works with no connection. */
-function Recorder({ model, onSaid }: { model: Utterance; onSaid: () => void }) {
+function Recorder({ model, onSaid }: { model: Utterance; onSaid: (startedAt?: number, firstSoundMs?: number) => void }) {
   const [recorder, setRecorder] = useState<MediaRecorder | null>(null);
   const [url, setUrl] = useState('');
   const [levels, setLevels] = useState<number[]>([]);
   const cleanup = useRef<() => void>(() => {});
+  /** The first take is the one that shows how long the words took to come. */
+  const first = useRef<{ startedAt: number; soundMs?: number } | null>(null);
   useEffect(() => () => cleanup.current(), []);
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
 
@@ -303,7 +316,9 @@ function Recorder({ model, onSaid }: { model: Utterance; onSaid: () => void }) {
       const data = new Uint8Array(analyser.fftSize);
       const timer = setInterval(() => {
         analyser.getByteTimeDomainData(data);
+        // Louder than a quiet room.
         const peak = data.reduce((max, v) => Math.max(max, Math.abs(v - 128) / 128), 0);
+        if (peak > 0.08 && first.current) first.current.soundMs ??= Date.now() - first.current.startedAt;
         setLevels((before) => [...before.slice(-14), Math.min(1, peak * 2.5)]);
       }, 80);
       cleanup.current = () => {
@@ -316,6 +331,7 @@ function Recorder({ model, onSaid }: { model: Utterance; onSaid: () => void }) {
       media.ondataavailable = (event) => chunks.push(event.data);
       media.onstop = () => setUrl(URL.createObjectURL(new Blob(chunks, { type: media.mimeType })));
       media.start();
+      first.current ??= { startedAt: Date.now() };
       setRecorder(media);
     } catch {
       // No microphone at all: say it aloud and mark it yourself.
@@ -348,7 +364,7 @@ function Recorder({ model, onSaid }: { model: Utterance; onSaid: () => void }) {
           </div>
         </div>
       )}
-      <Button kind="quiet" onClick={onSaid}>
+      <Button kind="quiet" onClick={() => onSaid(first.current?.startedAt, first.current?.soundMs)}>
         I said it
       </Button>
     </div>

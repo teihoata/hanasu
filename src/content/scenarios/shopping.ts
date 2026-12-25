@@ -87,7 +87,7 @@ const shopping: Scenario = {
       ['Announce your choice with にする.', 'kore-ni-shimasu', 'これ…'],
       rescue(u('こちらになさいますか？', 'kochira ni nasaimasu ka', 'Will you take this one?'), 'pay-ask'),
     ),
-    partner('pay-ask', u('ありがとうございます。お{支払|しはら}いはいかがなさいますか？', 'arigatou gozaimasu. oshiharai wa ikaga nasaimasu ka', 'Thank you. How will you pay?'), 'pay', { simpler: u('お{支払|しはら}いは？', 'oshiharai wa', 'How are you paying?') }),
+    partner('pay-ask', u('ありがとうございます。<price>でございます。お{支払|しはら}いはいかがなさいますか？', 'arigatou gozaimasu. <price> de gozaimasu. oshiharai wa ikaga nasaimasu ka', 'Thank you. That is <price>. How will you pay?'), 'pay', { simpler: u('お{支払|しはら}いは？', 'oshiharai wa', 'How are you paying?') }),
     learner(
       'pay',
       'Pay <pay>',

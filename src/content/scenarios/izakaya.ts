@@ -24,7 +24,8 @@ const izakaya: Scenario = {
     slot('wrong', v('{日本酒|にほんしゅ}', 'nihonshu', 'sake'), v('{梅酒|うめしゅ}', 'umeshu', 'plum wine'), v('ジンジャーエール', 'jinjaa eeru', 'ginger ale')),
     slot('price', v('{四千二百円|よんせんにひゃくえん}', 'yonsen nihyaku en', '4,200 yen'), v('{三千八百円|さんぜんはっぴゃくえん}', 'sanzen happyaku en', '3,800 yen'), v('{五千六百円|ごせんろっぴゃくえん}', 'gosen roppyaku en', '5,600 yen')),
     way('toPay', 'bye-total', 'ask-split'),
-    way('foodCount', 'arrive', 'how-many', 'how-many'),
+    way('foodCount', 'limit', 'how-many', 'how-many'),
+    slot('last', v('{九時半|くじはん}', 'kuji han', 'half past nine'), v('{十時|じゅうじ}', 'juuji', 'ten'), v('{十時半|じゅうじはん}', 'juuji han', 'half past ten'), v('{九時|くじ}', 'kuji', 'nine')),
   ],
   introduces: [
     chunk('toriaezu', 'とりあえず〜', '〜 to start with', 'The classic first order while everyone still reads the menu.', [u('とりあえず{生|なま}ビールで。', 'toriaezu nama biiru de', 'Draught beer to start.')]),
@@ -70,7 +71,7 @@ const izakaya: Scenario = {
       [
         ok('osusume', u('おすすめは{何|なん}ですか？', 'osusume wa nan desu ka', 'What do you recommend?'), 'yakitori', ['osusume-wa']),
         ...oks('osusume-alt', 'yakitori', ['osusume-wa'], u('{今日|きょう}のおすすめは{何|なん}ですか？', 'kyou no osusume wa nan desu ka', "What's good today?"), u('おすすめはありますか？', 'osusume wa arimasu ka', 'Do you have a recommendation?'), u('どれがおすすめですか？', 'dore ga osusume desu ka', 'Which do you recommend?')),
-        ok('order', u('{唐揚|からあ}げをください。', 'karaage wo kudasai', 'Fried chicken, please.'), 'arrive'),
+        ok('order', u('{唐揚|からあ}げをください。', 'karaage wo kudasai', 'Fried chicken, please.'), 'limit'),
       ],
       ['Ask for a recommendation.', 'osusume-wa', 'おすすめは…'],
       rescue(u('おすすめをお{伝|つた}えしますね。', 'osusume wo otsutae shimasu ne', "I'll tell you what's good."), 'yakitori'),
@@ -91,11 +92,22 @@ const izakaya: Scenario = {
       'say-many',
       'Say <count>',
       [
-        ...oks('count', 'arrive', [], u('<count>お{願|ねが}いします。', '<count> onegaishimasu', '<Count>, please.'), u('<count>ください。', '<count> kudasai', '<Count>, please.'), u('<count>です。', '<count> desu', '<Count>.')),
-        meh('count-de', u('<count>でお{願|ねが}いします。', '<count> de onegaishimasu', '<Count>, please.'), 'arrive', 'Fine. With a number people usually skip the で: <count:jp>お願いします.'),
+        ...oks('count', 'limit', [], u('<count>お{願|ねが}いします。', '<count> onegaishimasu', '<Count>, please.'), u('<count>ください。', '<count> kudasai', '<Count>, please.'), u('<count>です。', '<count> desu', '<Count>.')),
+        meh('count-de', u('<count>でお{願|ねが}いします。', '<count> de onegaishimasu', '<Count>, please.'), 'limit', 'Fine. With a number people usually skip the で: <count:jp>お願いします.'),
       ],
       ['The ひとつ, ふたつ, みっつ way of counting.', null, '<count>…'],
-      rescue(u('では、<count>お{持|も}ちしますね。', 'dewa, <count> omochi shimasu ne', "I'll bring <count>, then."), 'arrive'),
+      rescue(u('では、<count>お{持|も}ちしますね。', 'dewa, <count> omochi shimasu ne', "I'll bring <count>, then."), 'limit'),
+    ),
+    partner('limit', u('かしこまりました。ラストオーダーは<last>になります。', 'kashikomarimashita. rasuto oodaa wa <last> ni narimasu', 'Certainly. Last orders are at <last>.'), 'check-limit', { simpler: u('ラストオーダーは、<last>です。', 'rasuto oodaa wa, <last> desu', 'Last orders: <last>.') }),
+    learner(
+      'check-limit',
+      'They told you when last orders are. Check it',
+      [
+        ...oks('last', 'arrive', [], u('<last>ですね。', '<last> desu ne', '<Last>, right?'), u('<last>ですね。わかりました。', '<last> desu ne. wakarimashita', '<Last>, right? Got it.')),
+      ],
+      ['Say the time back with ですね. もう一度 gets you another listen.', null, '<last>…'],
+      rescue(u('<last>でございます。', '<last> de gozaimasu', "It's <last>."), 'arrive'),
+      { keys: ['<last>'] },
     ),
     partner('arrive', u('お{待|ま}たせしました、お{飲|の}み{物|もの}です。', 'omatase shimashita, onomimono desu', 'Here we are, your drinks.'), 'toast'),
     partner('toast', u('じゃあ、{皆|みな}さん、{今週|こんしゅう}もお{疲|つか}れ{様|さま}でした。{乾杯|かんぱい}！', 'jaa, minasan, konshuu mo otsukaresama deshita. kanpai', '(Your boss lifts a glass.) Well, everyone, good work this week. Cheers!'), 'cheers', { simpler: u('{乾杯|かんぱい}！', 'kanpai', 'Cheers!') }),
@@ -120,7 +132,7 @@ const izakaya: Scenario = {
       ['One more glass, or you are fine now.', 'mou-ippai', 'じゃあ、もう…'],
       rescue(u('またお{声|こえ}がけください。', 'mata okoegake kudasai', 'Just call if you want one.'), 'last-orders'),
     ),
-    partner('last-orders', u('そろそろラストオーダーのお{時間|じかん}ですが、ご{注文|ちゅうもん}はございますか？', 'sorosoro rasuto oodaa no ojikan desu ga, gochuumon wa gozaimasu ka', "It's nearly time for last orders. Would you like anything else?"), 'pay', { simpler: u('ラストオーダーです。', 'rasuto oodaa desu', 'Last orders.') }),
+    partner('last-orders', u('そろそろラストオーダーのお{時間|じかん}ですが、ほかにご{注文|ちゅうもん}はございますか？', 'sorosoro rasuto oodaa no ojikan desu ga, hoka ni gochuumon wa gozaimasu ka', "It's nearly time for last orders. Would you like anything else?"), 'pay', { simpler: u('ラストオーダーです。', 'rasuto oodaa desu', 'Last orders.') }),
     learner(
       'pay',
       'You have had enough. Ask for the bill',

@@ -24,8 +24,9 @@ function modelPath(scene: Scenario): Overheard[] {
   return lines;
 }
 
-export function SceneScreen({ scene, title }: { scene: Scenario; title: string }) {
+export function SceneScreen({ scene: opened, title }: { scene: Scenario; title: string }) {
   const { progress } = useGame();
+  const [scene] = useState(opened);
   const say = useSay();
   const voice = useJapaneseVoice();
   const [path] = useState(() => modelPath(scene));
@@ -40,6 +41,7 @@ export function SceneScreen({ scene, title }: { scene: Scenario; title: string }
     [],
   );
   const stamps = progress.scenarios[scene.id]?.stamps ?? 0;
+  const done = progress.scenarios[scene.id]?.finishedTwistIds ?? [];
   const listening = at !== null;
 
   // Overhear the scene with no text: ears first, and only then the words.
@@ -91,12 +93,21 @@ export function SceneScreen({ scene, title }: { scene: Scenario; title: string }
               <Icon name="ear" /> Train your ear
             </Button>
           </div>
-          {scene.twists.map((twist) => (
-            <Button key={twist.id} kind="quiet" className="!text-base" disabled={!stamps} onClick={() => go(`/talk/${scene.id}/${twist.id}`)}>
-              <Icon name={stamps ? 'dice' : 'lock'} /> {stamps ? 'Twist: another day' : 'Twist: finish the scene first'}
-            </Button>
-          ))}
         </div>
+
+        <section>
+          <h2 className="text-lg font-bold">Another day</h2>
+          <p className="text-sm text-ink-soft">{stamps ? 'It never goes quite the same way twice.' : 'Finish the conversation once and these open.'}</p>
+          <ul className="mt-2 space-y-2">
+            {scene.twists.map((twist) => (
+              <li key={twist.id}>
+                <Button kind="quiet" className="!justify-start !text-left !text-base !font-medium" disabled={!stamps} onClick={() => go(`/talk/${scene.id}/${twist.id}`)}>
+                  <Icon name={!stamps ? 'lock' : done.includes(twist.id) ? 'check' : 'dice'} className="shrink-0" /> {twist.briefing}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
 
         <section className="slip p-4">
           <h2 className="font-bold">Listen in</h2>
