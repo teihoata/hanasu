@@ -100,7 +100,9 @@ function Run({ scene, title, twistId, onAgain }: { scene: Scenario; title: strin
     return () => clearTimeout(timer);
   }, [turnId, done, scene.id, twist?.id, update]);
 
-  useEffect(() => bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }), [log.length, verdict, hints, turnId]);
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [log.length, verdict, hints, turnId]);
 
   if (done) return <Summary result={done} partner={scene.id} onAgain={onAgain} />;
 

@@ -25,7 +25,7 @@ const noRecogniser = (page: Page) =>
   page.addInitScript(() => Object.assign(window, { SpeechRecognition: undefined, webkitSpeechRecognition: undefined }));
 
 test('map to conversation to summary, by voice', async ({ page }) => {
-  await fakeRecogniser(page, ['はい、お願いします', 'カードをお願いします', '袋は大丈夫です', 'はい、二膳お願いします', 'カードでお願いします']);
+  await fakeRecogniser(page, ['はい、お願いします', '袋を大丈夫です', '袋は大丈夫です', 'はい、二膳お願いします', 'カードでお願いします']);
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Your neighbourhood' })).toBeVisible();
   await page.getByRole('link', { name: /Convenience store/ }).click();

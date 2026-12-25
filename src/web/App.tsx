@@ -21,7 +21,10 @@ function Screen() {
   const { settings } = useGame();
   const [page = '', id, extra] = useRoute();
   const path = `${page}/${id}/${extra}`;
-  useEffect(() => window.scrollTo(0, 0), [path]);
+  // Braces: newer browsers return a promise from scrolling, which React would take for a cleanup.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [path]);
   const scene = scenarios.find((s) => s.id === id);
   const title = catalog.find((c) => c.id === id)?.title ?? '';
 
