@@ -6,6 +6,7 @@ import type { InputMode, RubyText, Utterance } from '../../core/types.js';
 import { useGame, useOnline } from '../game/state.js';
 import { chime } from '../game/sound.js';
 import { stopRecording, useRecorder } from '../game/record.js';
+import { hushPlace } from '../game/ambience.js';
 import { hush, VoiceError, voiceInput } from '../game/voice.js';
 import { Japanese } from './Japanese.js';
 import { Koto } from './Koto.js';
@@ -206,6 +207,7 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech, startedAt: 
     hush();
     // Some phones can't record and check speech at once, so checking always has the microphone to itself.
     stopRecording();
+    hushPlace(true);
     chime('listen');
     setPartial('');
     setListening(true);
@@ -222,6 +224,7 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech, startedAt: 
       if (alive.current) onProblem(error instanceof VoiceError ? error.reason : 'failed');
     } finally {
       clearTimeout(timer);
+      hushPlace(false);
       if (alive.current) setListening(false);
     }
   };

@@ -21,6 +21,8 @@ export interface Utterance {
   en: string;
   /** A bundled recording, as a path under /audio. Without one, the device's Japanese voice reads it. */
   audio?: string;
+  /** Who says it, as `pack/person`: see voices.ts. Without it, the device's own voice reads the line. */
+  by?: string;
   /** Hepburn with spaces between words, particles as said (wa, e, o). */
   romaji?: string;
 }
@@ -371,6 +373,8 @@ export interface UserSettings {
   quietMode: boolean;
   /** Chimes and taps, not voices. Absent means on. */
   sounds?: boolean;
+  /** The sound of the place behind a conversation. Absent means off. */
+  background?: boolean;
   dailyGoalSentences: number;
   /** Which way of talking to show first and coach towards. Absent means polite. */
   focus?: 'polite' | 'casual';

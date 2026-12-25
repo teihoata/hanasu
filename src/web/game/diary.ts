@@ -112,8 +112,8 @@ const toBase64 = (sound: Blob) =>
 
 /** Keeps a recording. The new one is safe before any older one goes. Throws if it can't be saved. */
 export async function keepTake(line: Utterance, sound: Blob, at = Date.now()): Promise<void> {
-  const { jp, en, romaji } = line;
-  await store.add({ id: String(at), line: { jp, en, ...(romaji ? { romaji } : {}) }, at, mime: sound.type || 'audio/mp4', audio: await toBase64(sound) });
+  const { jp, en, romaji, by } = line;
+  await store.add({ id: String(at), line: { jp, en, ...(romaji ? { romaji } : {}), ...(by ? { by } : {}) }, at, mime: sound.type || 'audio/mp4', audio: await toBase64(sound) });
   await tidy();
 }
 

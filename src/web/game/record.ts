@@ -3,6 +3,7 @@
  * checked: some phones can't do both, and on those that can, checking may hear less well.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { hushPlace } from './ambience.js';
 import { hush } from './voice.js';
 
 export interface Recorded {
@@ -35,6 +36,7 @@ async function record(run: { cancel: AbortController; stop: AbortController }, {
   hush();
   stopRecording();
   current = run;
+  hushPlace(true);
   let stream: MediaStream | undefined;
   let audio: AudioContext | undefined;
   let meter: ReturnType<typeof setInterval> | undefined;
@@ -84,7 +86,11 @@ async function record(run: { cancel: AbortController; stop: AbortController }, {
     clearTimeout(limit);
     stream?.getTracks().forEach((track) => track.stop());
     void audio?.close().catch(() => {});
-    if (current === run) current = null;
+    // Another recording may have taken over: then the place stays quiet for that one.
+    if (current === run) {
+      current = null;
+      hushPlace(false);
+    }
   }
 }
 

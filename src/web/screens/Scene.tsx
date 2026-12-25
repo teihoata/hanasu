@@ -5,7 +5,7 @@ import { Backdrop } from '../components/Backdrop.js';
 import { Icon } from '../components/Icon.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
 import { Button, Replay, Seals, TopBar, useSay, Wave } from '../components/ui.js';
-import { go, useGame, useJapaneseVoice } from '../game/state.js';
+import { go, useCanHear, useGame } from '../game/state.js';
 import { hush } from '../game/voice.js';
 
 type Overheard = { who: 'them' | 'you'; line: Utterance };
@@ -28,8 +28,8 @@ export function SceneScreen({ scene: opened, title }: { scene: Scenario; title: 
   const { progress } = useGame();
   const [scene] = useState(opened);
   const say = useSay();
-  const voice = useJapaneseVoice();
   const [path] = useState(() => modelPath(scene));
+  const voice = useCanHear(path[0]?.line);
   /** Which line is being said, or null when nobody is talking. */
   const [at, setAt] = useState<number | null>(null);
   const [overheard, setOverheard] = useState(false);
@@ -112,7 +112,7 @@ export function SceneScreen({ scene: opened, title }: { scene: Scenario; title: 
         <section className="slip p-4">
           <h2 className="font-bold">Listen in</h2>
           <p className="text-sm text-ink-soft">
-            {voice === false ? 'This phone has no Japanese voice yet, so read it instead.' : 'Overhear the whole scene once. What did they want?'}
+            {voice === false ? 'The voices couldn’t be fetched just now, so read it instead.' : 'Overhear the whole scene once. What did they want?'}
           </p>
           {voice !== false && (
             <div className="mt-3 flex items-center gap-3">

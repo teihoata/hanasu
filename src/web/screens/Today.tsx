@@ -14,6 +14,7 @@ import { spokenToday, streak } from '../game/progress.js';
 import { canRecord } from '../game/record.js';
 import { chime } from '../game/sound.js';
 import { go, touched, useGame } from '../game/state.js';
+import { prepare } from '../game/recordings.js';
 import { planToday, titleOf } from '../game/today.js';
 import { Drill, useTally } from './Drill.js';
 import { ThenAndNow } from './Progress.js';
@@ -41,6 +42,8 @@ function Session({ onAgain }: { onAgain: () => void }) {
   const said = useRef<Utterance[]>([]);
   const [done, setDone] = useState<{ result: Result; said: Utterance[] } | null>(null);
   const step = steps[index];
+  // The voices of the places ahead, in the order they come.
+  useEffect(() => void prepare(plan.steps.map(({ sceneId }) => sceneId)), [plan]);
 
   if (done) return <Finished {...done} onAgain={onAgain} />;
   if (!step) return null;

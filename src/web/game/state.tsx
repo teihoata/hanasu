@@ -1,8 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createProgressStore, newProgress, parseProgress, PROGRESS_KEY } from '../../core/progress.js';
-import type { UserProgress, UserSettings } from '../../core/types.js';
+import type { UserProgress, UserSettings, Utterance } from '../../core/types.js';
 import { allowSounds } from './sound.js';
-import { canSpeakJapanese } from './voice.js';
+import { setCalled } from './recordings.js';
+import { canSay } from './voice.js';
 
 const store = createProgressStore({
   getItem: (key) => localStorage.getItem(key),
@@ -46,6 +47,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   useEffect(() => void store.save(progress), [progress]);
   const sounds = progress.settings.sounds !== false;
   useEffect(() => allowSounds(sounds), [sounds]);
+  const { name } = progress.settings;
+  useEffect(() => setCalled(name), [name]);
   const update = useCallback((change: (progress: UserProgress) => UserProgress) => setProgress(change), []);
   const set = useCallback(
     (settings: Partial<UserSettings>) => setProgress((p) => ({ ...p, settings: { ...p.settings, ...settings } })),
@@ -86,11 +89,20 @@ export const replace = (path: string) => window.location.replace(`#${path}`);
  */
 export const touched = () => navigator.userActivation?.hasBeenActive ?? true;
 
-/** Whether the phone has a Japanese voice. Undefined while it is still finding out. */
-export function useJapaneseVoice(): boolean | undefined {
-  const [has, setHas] = useState<boolean>();
-  useEffect(() => void canSpeakJapanese().then(setHas), []);
-  return has;
+/** Whether this line can be heard, from its recording or the phone's own voice. Undefined while it is still finding out. */
+export function useCanHear(line: Utterance | undefined): boolean | undefined {
+  const [can, setCan] = useState<boolean>();
+  useEffect(() => {
+    if (!line) return;
+    let here = true;
+    void canSay(line).then((answer) => here && setCan(answer));
+    return () => {
+      here = false;
+    };
+    // The same words by the same person are the same line, however often the scene is made again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [line?.jp, line?.by]);
+  return can;
 }
 
 export function useOnline(): boolean {

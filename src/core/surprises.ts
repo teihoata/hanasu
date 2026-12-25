@@ -148,6 +148,26 @@ const STOCK: Record<Register, Record<Stock, Utterance>> = {
   },
 };
 
+/** What anyone who talks like this may say, for the voices to have it ready. */
+export const stockLines = (register: Register): Utterance[] => [...Object.values(STOCK[register]), ...GREETINGS];
+
+/** The ways a choice of hers is said back, for the voices. `several`: two choices in one answer. `ordering`: asked back as a question. */
+export const echoes = (register: Register, values: VariationValue[], { several, ordering }: { several: boolean; ordering: boolean }): string[] =>
+  values.flatMap((value) => [echoOf(value, register).jp, ...(several ? [`${value.jp}、`] : []), ...(ordering && value.jp !== '<me>' ? [offerOf(value).jp] : [])]).concat('あ、', '{大丈夫|だいじょうぶ}です。', 'はい、{大丈夫|だいじょうぶ}です。');
+
+const echoOf = (value: VariationValue, register: Register): Utterance => {
+  const capital = value.en.charAt(0).toUpperCase() + value.en.slice(1);
+  return register === 'casual' ? u(`${value.jp}ね。`, `${value.romaji} ne`, `${capital}, got it.`) : u(`${value.jp}ですね。`, `${value.romaji} desu ne`, `${capital}, then.`);
+};
+const offerOf = (said: VariationValue): Utterance =>
+  fillAll(u('はい、{大丈夫|だいじょうぶ}です。<said>になさいますか？', 'hai, daijoubu desu. <said> ni nasaimasu ka', 'Yes, that is fine. Would you like <said>?'), { said });
+
+const GREETINGS = [
+  u('おはようございます。', 'ohayou gozaimasu', 'Good morning.'),
+  u('こんばんは。', 'konbanwa', 'Good evening.'),
+  u('こんにちは。', 'konnichiwa', 'Hello.'),
+];
+
 /** Two things said in one breath. */
 function join(...lines: (Utterance | null | undefined)[]): Utterance {
   const all = lines.filter((line): line is Utterance => !!line);
@@ -301,7 +321,9 @@ const got = (evaluation: SpeechEvaluation) => evaluation.outcome === 'natural' |
 
 /** What the partner does about an answer. Pure: the same scene, answer and memory always give the same reply. */
 export function respond(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memory = {}, options: JudgeOptions = {}): Reply {
-  const reply = react(play, turn, speech, memory, options);
+  const said = react(play, turn, speech, memory, options);
+  // Whoever has this turn says all of it, the stock phrases too.
+  const reply = said.line ? { ...said, line: { ...said.line, by: `${play.scene.id}/${play.scene.surprises?.turns?.[turn.id]?.voice ? 'other' : play.scene.id}` } } : said;
   if (!reply.line || !reply.next) return reply;
   // “Certainly. Certainly, that comes to…”: where the next line opens with the same words, once will do.
   const { turns } = reply.picks ? withPicks(play.template, reply.picks) : play.scene;
@@ -411,8 +433,7 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
   const echo = (...values: VariationValue[]): Utterance => {
     const value: VariationValue = { jp: values.map((v) => v.jp).join('、'), romaji: values.map((v) => v.romaji).join(', '), en: values.map((v) => v.en).join(', ') };
     if (off.takes) return fillAll(off.takes, { said: value });
-    const capital = value.en.charAt(0).toUpperCase() + value.en.slice(1);
-    return register === 'casual' ? u(`${value.jp}ね。`, `${value.romaji} ne`, `${capital}, got it.`) : u(`${value.jp}ですね。`, `${value.romaji} desu ne`, `${capital}, then.`);
+    return echoOf(value, register);
   };
 
   const choose = (said: Ears): Reply | null => {
@@ -574,8 +595,7 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
     const choice = chosen(turn, { raw: thing, text: thing, lexicon });
     const value = choice?.picks[choice.settled[0] ?? ''];
     if (choice && value) {
-      const line = fillAll(u('はい、{大丈夫|だいじょうぶ}です。<said>になさいますか？', 'hai, daijoubu desu. <said> ni nasaimasu ka', 'Yes, that is fine. Would you like <said>?'), { said: value });
-      return stay('question', line, { picks: choice.picks, given: choice.settled, helped: true });
+      return stay('question', offerOf(value), { picks: choice.picks, given: choice.settled, helped: true });
     }
   }
   const swapped = /^(.+?)(?:じゃなくて|ではなくて|じゃなく|ではなく)(.+)$/.exec(ears.text)?.[2];
@@ -618,7 +638,7 @@ function react(play: Play, turn: LearnerTurn, speech: HeardSpeech, memory: Memor
   const refused = refuse(ears);
   if (refused) return refused;
   if (GREETING.test(ears.text)) {
-    const back = /^おはよう/.test(ears.text) ? u('おはようございます。', 'ohayou gozaimasu', 'Good morning.') : /^こんばん/.test(ears.text) ? u('こんばんは。', 'konbanwa', 'Good evening.') : u('こんにちは。', 'konnichiwa', 'Hello.');
+    const back = GREETINGS[/^おはよう/.test(ears.text) ? 0 : /^こんばん/.test(ears.text) ? 1 : 2];
     return stay('social', join(back, easier), { helped });
   }
   if (THANKS.test(ears.text)) return stay('social', join(stock.thanks, easier), { helped });

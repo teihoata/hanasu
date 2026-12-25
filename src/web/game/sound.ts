@@ -24,6 +24,16 @@ export function unlockSound(): void {
   }
 }
 
+/** What everything is played through, once a tap has allowed it. */
+export function audioContext(): AudioContext | undefined {
+  try {
+    context ??= new AudioContext();
+  } catch {
+    // No sound is fine.
+  }
+  return context;
+}
+
 /** One plucked string (Karplus-Strong): noise going round a loop that softens it each time. */
 function pluck(audio: AudioContext, frequency: number): AudioBuffer {
   const known = strings.get(frequency);

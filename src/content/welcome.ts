@@ -1,11 +1,12 @@
-import type { ScenarioId, SentenceDrill } from '../core/types.js';
+import type { ScenarioId, SentenceDrill, Utterance } from '../core/types.js';
+import { castDrill } from '../core/voices.js';
 import { recall, respond, u } from './helpers.js';
 
 /**
  * The first run: things people really say to her, easy to hard. Where they stop coming out is where
  * the daily path starts. Two for each of the first three levels; getting through them all is level 4.
  */
-export const situations: { level: 1 | 2 | 3; sceneId: ScenarioId; drill: SentenceDrill }[] = [
+const moments: { level: 1 | 2 | 3; sceneId: ScenarioId; drill: SentenceDrill }[] = [
   {
     level: 1,
     sceneId: 'konbini',
@@ -62,3 +63,8 @@ export const situations: { level: 1 | 2 | 3; sceneId: ScenarioId; drill: Sentenc
     ]),
   },
 ];
+
+export const situations = moments.map((moment) => ({ ...moment, drill: castDrill(moment.drill, 'welcome', moment.sceneId) }));
+
+/** The line in Settings, to try the voice and the lettering on. */
+export const sample: Utterance = { ...u('{温|あたた}めますか？', 'atatamemasu ka', 'Shall I heat it up?'), by: 'welcome/konbini' };

@@ -13,8 +13,8 @@ import type { SpeechOutcome } from '../../core/types.js';
 import { amend, hesitation, practise } from '../game/progress.js';
 import { chime } from '../game/sound.js';
 import { findChunk } from '../../content/index.js';
-import { touched, useGame, useJapaneseVoice } from '../game/state.js';
-import { canSpeakJapanese } from '../game/voice.js';
+import { touched, useCanHear, useGame } from '../game/state.js';
+import { canSay } from '../game/voice.js';
 import { Summary, type Result } from './Summary.js';
 
 export interface DrillItem {
@@ -202,7 +202,6 @@ export function Drill({
 }) {
   const { drill, scene, blind } = item;
   const say = useSay();
-  const voice = useJapaneseVoice();
   const [result, setResult] = useState<{ good: boolean; message: string; picked?: number; arguable?: boolean } | null>(null);
   const [unheard, setUnheard] = useState(false);
   const [left, setLeft] = useState(drill.kind === 'respond' ? drill.seconds : 0);
@@ -213,6 +212,7 @@ export function Drill({
   const turnAt = useRef(0);
 
   const cue: Utterance | null = drill.kind === 'respond' ? drill.cue : drill.kind === 'catch' || drill.kind === 'shadow' ? drill.target : null;
+  const voice = useCanHear(cue ?? undefined);
 
   // Heard before it is read.
   useEffect(() => {
@@ -220,7 +220,7 @@ export function Drill({
     turnAt.current = Date.now();
     if (!cue) return;
     let here = true;
-    void canSpeakJapanese().then(async (can) => {
+    void canSay(cue).then(async (can) => {
       if (!here) return;
       setPlaying(can);
       if (can) await say(cue);
