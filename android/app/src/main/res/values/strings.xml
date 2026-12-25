@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hanasu</string>
+    <string name="title_activity_main">Hanasu</string>
+    <string name="package_name">nz.marcusball.hanasu</string>
+    <string name="custom_url_scheme">nz.marcusball.hanasu</string>
+</resources>
