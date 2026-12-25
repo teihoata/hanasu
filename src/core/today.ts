@@ -1,0 +1,235 @@
+/**
+ * The daily session: about eight minutes, mostly out loud. It opens with something she can say at
+ * once, brings back what is due, gets the next new thing ready, and ends in a conversation.
+ *
+ * Plain data in, plain data out. The same progress on the same day gives the same session.
+ */
+import { drillMode } from './drills.js';
+import { dueChunks, localDate } from './progress.js';
+import { hash, seeded, shuffled } from './variation.js';
+import type { ChunkId, Scenario, ScenarioId, ScenarioSummary, SentenceDrill, SpeechOutcome, Timestamp, UserProgress } from './types.js';
+
+export type Why =
+  /** Due today. */
+  | 'review'
+  /** Met for the first time, or on the way to it. */
+  | 'new'
+  /** Not due yet: keeps an easy day from being an empty one. */
+  | 'extra';
+
+export type Step =
+  | { kind: 'drill'; sceneId: ScenarioId; drill: SentenceDrill; why: Why; blind?: boolean }
+  | { kind: 'talk'; sceneId: ScenarioId; twistId?: string; why: 'new' | 'again' };
+
+export interface Session {
+  steps: Step[];
+  minutes: number;
+  /** How many phrases it brings back. */
+  reviews: number;
+}
+
+export const SESSION_MINUTES = 8;
+const DRILL_SECONDS = 25;
+const ANSWER_SECONDS = 22;
+const TALK_SECONDS = 30;
+/** More than this many due, and there is nothing new until they are down. */
+const TOO_MANY_DUE = 12;
+const MAX_REVIEWS = 8;
+
+/** Scenes in the order she meets them: from where the first run put her, then the easier ones. */
+export function path(catalog: ScenarioSummary[], level = 1): ScenarioId[] {
+  return [...catalog.filter((s) => s.level >= level), ...catalog.filter((s) => s.level < level)].map((s) => s.id);
+}
+
+export interface NextTalk {
+  sceneId: ScenarioId;
+  twistId?: string;
+  why: 'new' | 'again';
+}
+
+/**
+ * Today's conversation. A scene is met one day and comes back another day with a twist, before the
+ * next one opens. Once all are met, the one left longest comes round, with twists not yet done first.
+ */
+export function nextTalk(progress: UserProgress, scenarios: Scenario[], catalog: ScenarioSummary[], now: Timestamp, not: ScenarioId[] = []): NextTalk | null {
+  const today = localDate(now);
+  const order = path(catalog, progress.placement?.level).filter((id) => !not.includes(id) && scenarios.some((s) => s.id === id));
+  const played = (id: ScenarioId) => progress.scenarios[id];
+  const again = (id: ScenarioId): NextTalk => {
+    const done = played(id)?.finishedTwistIds ?? [];
+    const plays = played(id)?.plays ?? 0;
+    const twists = scenarios.find((s) => s.id === id)?.twists ?? [];
+    const fresh = twists.find((twist) => !done.includes(twist.id));
+    // All done: the plain scene and its twists take turns, each in a new version.
+    const turn = plays % (twists.length + 1);
+    const twist = fresh ?? (turn ? twists[turn - 1] : undefined);
+    return { sceneId: id, ...(twist ? { twistId: twist.id } : {}), why: 'again' };
+  };
+  const met = order.filter((id) => played(id)).sort((a, b) => (played(a)?.lastPlayedAt ?? 0) - (played(b)?.lastPlayedAt ?? 0));
+  const rested = met.filter((id) => localDate(played(id)?.lastPlayedAt ?? 0) !== today);
+  const once = rested.find((id) => (played(id)?.plays ?? 0) < 2);
+  if (once) return again(once);
+  const unmet = order.find((id) => !played(id));
+  if (unmet && (dueChunks(progress, now).length <= TOO_MANY_DUE || !met.length)) return { sceneId: unmet, why: 'new' };
+  const back = rested[0] ?? met[0];
+  return back ? again(back) : unmet ? { sceneId: unmet, why: 'new' } : null;
+}
+
+/** How many times she speaks in a conversation, if every answer is the model one. */
+function answersIn(scene: Scenario, twistId?: string): number {
+  let id = scene.twists.find((t) => t.id === twistId)?.startTurnId ?? scene.startTurnId;
+  let count = 0;
+  for (let i = 0; i < 60; i++) {
+    const turn = scene.turns.find((t) => t.id === id);
+    if (!turn) break;
+    if (turn.speaker === 'learner') count++;
+    const next = turn.speaker === 'learner' ? turn.accepts[0]?.next : turn.next;
+    if (!next) break;
+    id = next;
+  }
+  return count;
+}
+
+export interface SessionInput {
+  progress: UserProgress;
+  /** As they go today: already varied. */
+  scenarios: Scenario[];
+  catalog: ScenarioSummary[];
+  now: Timestamp;
+  minutes?: number;
+  /** Changes which situations come up, so a second session in a day isn't the first again. */
+  seed?: number;
+}
+
+export function buildSession({ progress, scenarios, catalog, now, minutes = SESSION_MINUTES, seed = 0 }: SessionInput): Session {
+  const random = seeded(seed + hash(localDate(now)));
+  const budget = minutes * 60;
+  const sceneOf = (id: ScenarioId) => scenarios.find((s) => s.id === id);
+  const home = new Map(scenarios.flatMap((s) => s.introduces.map((c) => [c.id, s] as const)));
+  const used = new Set<string>();
+
+  /** A drill for one chunk, as hard as she is ready for. */
+  const drillFor = (id: ChunkId): Step | null => {
+    const scene = home.get(id);
+    if (!scene) return null;
+    const mine = (drills: SentenceDrill[] = []) =>
+      shuffled(drills.filter((d) => d.chunkIds.includes(id) && !used.has(`${scene.id}/${d.id}`)), random);
+    const said = progress.mastery[id]?.speak;
+    // The last try didn't come out: put it together once more before saying it cold.
+    const shaky = !!said && said.streak === 0 && said.attempts > 0;
+    const unaided = [...mine(scene.recalls), ...mine(scene.drills.filter((d) => d.kind === 'respond'))];
+    const led = mine(scene.drills.filter((d) => d.kind === 'swap' || d.kind === 'shadow'));
+    const drill = (shaky ? [...led, ...unaided] : [...unaided, ...led])[0] ?? mine(scene.drills)[0];
+    if (!drill) return null;
+    used.add(`${scene.id}/${drill.id}`);
+    return { kind: 'drill', sceneId: scene.id, drill, why: 'review' };
+  };
+
+  const talk = nextTalk(progress, scenarios, catalog, now);
+  const scene = talk && sceneOf(talk.sceneId);
+  const talkTime = (next: NextTalk) => {
+    const s = sceneOf(next.sceneId);
+    return s ? TALK_SECONDS + answersIn(s, next.twistId) * ANSWER_SECONDS : 0;
+  };
+  let left = budget - (talk ? talkTime(talk) : 0);
+
+  // Getting ready for the conversation: each chunk she hasn't said yet, heard and copied, then used.
+  const ready: Step[] = [];
+  if (scene) {
+    const unsaid = scene.introduces.filter((c) => !progress.mastery[c.id]?.speak).map((c) => c.id);
+    for (const id of unsaid) {
+      const led = scene.drills.filter((d) => d.chunkIds.includes(id));
+      const [first] = [...led].sort((a, b) => order(a) - order(b));
+      const [then] = (scene.recalls ?? []).filter((d) => d.chunkIds.includes(id));
+      for (const drill of [first, then]) {
+        if (!drill || used.has(`${scene.id}/${drill.id}`)) continue;
+        used.add(`${scene.id}/${drill.id}`);
+        ready.push({ kind: 'drill', sceneId: scene.id, drill, why: 'new' });
+      }
+    }
+  }
+  left -= ready.length * DRILL_SECONDS;
+
+  // Reviews get at least two places, whatever else is on.
+  const room = Math.min(MAX_REVIEWS, Math.max(2, Math.floor(left / DRILL_SECONDS)));
+  const reviews = dueChunks(progress, now).flatMap((id) => drillFor(id) ?? []).slice(0, room);
+  left -= reviews.length * DRILL_SECONDS;
+
+  const extra: Step[] = [];
+  // A light day has time for a second conversation, somewhere she has been.
+  const met = Object.keys(progress.scenarios).length;
+  let second: NextTalk | null = null;
+  if (talk && met > 2) {
+    second = nextTalk(progress, scenarios.filter((s) => progress.scenarios[s.id]), catalog, now, [talk.sceneId]);
+    if (second && left >= talkTime(second)) left -= talkTime(second);
+    else second = null;
+  }
+  // Then whatever she has gone longest without saying.
+  const soonest = Object.entries(progress.mastery)
+    .filter(([id, m]) => m.speak && m.speak.dueAt > now && localDate(m.speak.lastPractisedAt) !== localDate(now) && home.has(id))
+    .sort(([, a], [, b]) => (a.speak?.lastPractisedAt ?? 0) - (b.speak?.lastPractisedAt ?? 0))
+    .map(([id]) => id);
+  for (const id of soonest) {
+    if (left < DRILL_SECONDS) break;
+    const step = drillFor(id);
+    if (!step || step.kind !== 'drill') continue;
+    extra.push({ ...step, why: 'extra' });
+    left -= DRILL_SECONDS;
+  }
+
+  const talkStep = (next: NextTalk): Step => ({ kind: 'talk', ...next });
+  // Something she can say comes first. A brand new learner starts by copying a line.
+  const steps = [...apart([...reviews, ...extra]), ...(second ? [talkStep(second)] : []), ...ready, ...(talk ? [talkStep(talk)] : [])];
+  return { steps, minutes: Math.max(1, Math.round((budget - left) / 60)), reviews: reviews.length };
+}
+
+const ORDER: SentenceDrill['kind'][] = ['shadow', 'swap', 'build', 'respond', 'recall', 'catch'];
+const order = (drill: SentenceDrill) => ORDER.indexOf(drill.kind);
+
+/** Keeps two from the same scene from sitting together, where there is another to put between. */
+function apart(steps: Step[]): Step[] {
+  const rest = [...steps];
+  const out: Step[] = [];
+  while (rest.length) {
+    const i = rest.findIndex((step) => step.sceneId !== out.at(-1)?.sceneId);
+    out.push(...rest.splice(Math.max(0, i), 1));
+  }
+  return out;
+}
+
+/** A drill that didn't come out comes back once, a little later and before the conversation. */
+export function bringBack(steps: Step[], at: number): Step[] {
+  const step = steps[at];
+  if (step?.kind !== 'drill' || steps.slice(0, at).some((s) => s.kind === 'drill' && s.drill === step.drill)) return steps;
+  const talk = steps.findIndex((s, i) => i > at && s.kind === 'talk');
+  const to = Math.min(at + 3, talk === -1 ? steps.length : talk);
+  return [...steps.slice(0, to), step, ...steps.slice(to)];
+}
+
+/** Whether a step asks her to speak, which nearly all of them should. */
+export const speaks = (step: Step) => step.kind === 'talk' || drillMode(step.drill) === 'speak' || step.drill.kind === 'shadow' || step.drill.kind === 'swap';
+
+// ---------------------------------------------------------------------------------------------
+// The first run
+
+export interface Tried {
+  level: 1 | 2 | 3 | 4;
+  outcome: SpeechOutcome | 'skipped';
+}
+
+const through = ({ outcome }: Tried) => outcome === 'natural' || outcome === 'understood' || outcome === 'close';
+
+/**
+ * Where to start: the first level where something didn't come out. Getting the point across is
+ * enough, and one slip in two at a level still passes it, because nerves are not a level.
+ */
+export function placeLevel(tried: Tried[]): 1 | 2 | 3 | 4 {
+  for (const level of [1, 2, 3] as const) {
+    const here = tried.filter((t) => t.level === level);
+    if (!here.length || here.filter(through).length * 2 < here.length) return level;
+  }
+  return 4;
+}
+
+/** Two in a row that didn't come out is enough: nobody needs to be shown more of what they can't do. */
+export const enough = (tried: Tried[]) => tried.length >= 2 && tried.slice(-2).every((t) => !through(t));

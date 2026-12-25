@@ -10,6 +10,8 @@ import type {
   SentenceDrill,
   TurnId,
   Utterance,
+  VariationSlot,
+  VariationValue,
 } from '../core/types.js';
 
 /** A line: Japanese with furigana, its romaji, and what an English speaker would say. */
@@ -36,16 +38,18 @@ export function learner(
   id: TurnId,
   intent: string,
   accepts: AcceptedResponse[],
-  hints: [idea: string, chunkId: ChunkId, firstWords: string],
+  /** No chunk when none of the scene's would help here. */
+  hints: [idea: string, chunkId: ChunkId | null, firstWords: string],
   rescue: LearnerTurn['rescue'],
+  extra: { keys?: string[] } = {},
 ): LearnerTurn {
   const [idea, chunkId, jp] = hints;
   const opened: Hint[] = [
     { kind: 'idea', text: idea },
-    { kind: 'chunk', chunkId },
+    ...(chunkId ? [{ kind: 'chunk', chunkId } as const] : []),
     { kind: 'first-words', jp },
   ];
-  return { id, speaker: 'learner', intent, accepts, hints: opened, rescue };
+  return { id, speaker: 'learner', intent, accepts, hints: opened, rescue, ...extra };
 }
 
 /** An answer that sounds natural. */
@@ -56,6 +60,10 @@ export const ok = (
   chunkIds: ChunkId[] = [],
   register: Register = 'polite',
 ): AcceptedResponse => ({ id, utterance, register, quality: 'natural', chunkIds, next });
+
+/** Several natural ways to say one thing, all leading the same way. The first is the model. */
+export const oks = (id: string, next: TurnId | null, chunkIds: ChunkId[], ...utterances: Utterance[]): AcceptedResponse[] =>
+  utterances.map((utterance, i) => ok(i ? `${id}-${i + 1}` : id, utterance, next, chunkIds));
 
 /** An answer that gets through, with what people say instead. */
 export const meh = (
@@ -117,3 +125,38 @@ export const respond = (
   alternatives: Utterance[] = [],
   seconds = 5,
 ): SentenceDrill => ({ id, kind: 'respond', chunkIds, prompt, cue, target, alternatives, seconds });
+
+/** A situation, and nothing to lean on. */
+export const recall = (id: string, chunkIds: ChunkId[], prompt: string, target: Utterance, alternatives: Utterance[] = []): SentenceDrill => ({
+  id: `recall-${id}`,
+  kind: 'recall',
+  chunkIds,
+  prompt,
+  target,
+  alternatives,
+});
+
+/** One thing that changes between plays. The first value is the first play's. */
+export const slot = (id: string, ...values: VariationValue[]): VariationSlot => ({ id, values });
+
+export const v = (jp: string, romaji: string, en: string, facts?: VariationValue['with']): VariationValue => ({
+  jp,
+  romaji,
+  en,
+  ...(facts ? { with: facts } : {}),
+});
+
+/** English only: part of an instruction, or the turn a scene goes to next. */
+export const en = (text: string): VariationValue => v(text, text, text);
+
+/** Which way the scene goes this time. */
+export const way = (id: string, ...turns: TurnId[]): VariationSlot => slot(id, ...turns.map(en));
+
+/** How to pay, the same at every till. */
+export const payment = slot(
+  'pay',
+  v('カード', 'kaado', 'by card'),
+  v('{現金|げんきん}', 'genkin', 'in cash'),
+  v('スイカ', 'suika', 'with Suica'),
+  v('ペイペイ', 'peipei', 'with PayPay'),
+);

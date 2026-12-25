@@ -20,6 +20,8 @@ import type { HeardSpeech } from './ports.js';
 /** Anything with accepted answers: a learner turn, or a drill turned into one. */
 export interface Answerable {
   accepts: AcceptedResponse[];
+  /** Words that had to be caught from the partner. */
+  keys?: string[];
 }
 
 export interface JudgeOptions {
@@ -46,7 +48,7 @@ const PARTICLES: Record<string, string> = {
 const DROPPABLE = new Set(['は', 'を', 'が']);
 
 /** Little words people start with. They change nothing, so they are ignored on either side. */
-const OPENERS = /^(えっと|ええと|えーと|えーっと|あのー?|あ(?!り|の|つ|さ|し|め|ま|た)|じゃあ|じゃ|では|すみません、?|はい、?|ええ|うん)+/;
+const OPENERS = /^(えっと|ええと|えーと|えーっと|あのー?|あ(?!り|の|つ|さ|し|め|ま|た)|それじゃあ|じゃあ|じゃ|では|まあ|どうも|すみません、?|はい、?|いいえ|いえいえ|いえ(?![でにのをは])|いや|ええ|うん)+/;
 
 function withoutOpener(text: string): string {
   const rest = text.replace(OPENERS, '');
@@ -65,6 +67,14 @@ const SAME_ENDINGS: [RegExp, string][] = [
   [/のです/, 'んです'],
   [/です(けど|けれど)/, 'ですが'],
   [/んです(が)?$/, 'んです'],
+  [/でおねがいします$/, 'で'],
+  [/(て|で)いただけますか$/, '$1もらえますか'],
+  [/ぐらい/, 'くらい'],
+  [/じっぷん/, 'じゅっぷん'],
+  [/じゃない/, 'ではない'],
+  [/じゃありません/, 'ではありません'],
+  [/ないです$/, 'ありません'],
+  [/([てで])(ます|ません|る)/, '$1い$2'],
 ];
 
 /** The forms of a sentence that count as the same answer. Includes the sentence itself. */
@@ -75,7 +85,7 @@ function variants(text: string): string[] {
       const next = form.replace(ending, instead);
       if (next.length >= 2) seen.add(next);
     }
-    if (seen.size > 24) break;
+    if (seen.size > 40) break;
   }
   return [...seen];
 }
@@ -192,6 +202,8 @@ interface Candidate {
   heard: string;
   score: number;
   exact: boolean;
+  /** Right, but for a です left off the end. */
+  clipped: boolean;
   confidence?: number;
   transcript: string;
 }
@@ -203,17 +215,22 @@ function compare(response: AcceptedResponse, transcript: string, lexicon: Lexico
   const targets = new Set([reading, normalize(rubyToPlain(response.utterance.jp), lexicon)]);
   // Romaji can't tell は from わ, so compare those as typed.
   const even = isRomaji(transcript) ? (text: string) => text.replace(/わ/g, 'は') : (text: string) => text;
+  const said = variants(even(heard));
   let score = 0;
   let exact = false;
+  let clipped = false;
   for (const target of targets) {
-    for (const a of variants(even(target))) {
-      for (const b of variants(even(heard))) {
-        if (a === b) exact = true;
-        score = Math.max(score, similarity(a, b));
-      }
+    const forms = variants(even(target));
+    const all = new Set(forms);
+    if (said.some((form) => all.has(form))) {
+      exact = true;
+      break;
     }
+    if (response.register !== 'casual' && said.some((form) => all.has(`${form}です`))) clipped = true;
+    // The first few are the plainest. The rest are for exact matches, and would only slow this down.
+    for (const a of forms.slice(0, 5)) for (const b of said.slice(0, 5)) score = Math.max(score, similarity(a, b));
   }
-  return { response, heard, score: exact ? 1 : score, exact, confidence, transcript };
+  return { response, heard, score: exact ? 1 : clipped ? 0.99 : score, exact, clipped, confidence, transcript };
 }
 
 function lexiconFor(turn: Answerable): Lexicon {
@@ -255,11 +272,18 @@ export function judge(turn: Answerable, speech: HeardSpeech | string, options: J
   const feedback: SpeechFeedback[] = [];
   let outcome: SpeechOutcome;
 
+  const missedKey = !exact && score >= 0.6 && turn.keys?.some((key) => !heard.includes(normalize(rubyToReading(key))));
   const slip = exact ? null : particleSlip(parts, withoutOpener(heard));
   if (exact) {
     outcome = response.quality;
     if (response.quality === 'understood' && response.note) feedback.push({ kind: 'word', message: response.note });
     else feedback.push({ kind: 'praise', message: praiseFor(response.register) });
+  } else if (missedKey) {
+    outcome = 'missed';
+    feedback.push({ kind: 'word', message: 'A good sentence, but that isn’t what they said. Ask for it again and listen for the detail.' });
+  } else if (best.clipped) {
+    outcome = 'understood';
+    feedback.push({ kind: 'politeness', message: 'Right. Finish with です and it sounds polite.' });
   } else if (slip) {
     const dropped = slip.heard === null && DROPPABLE.has(slip.expected);
     outcome = dropped ? 'understood' : 'close';

@@ -7,7 +7,7 @@ import type { AcceptedResponse, PracticeMode, Scenario, SentenceDrill, SpeechEva
 /** Which of the three skills a drill counts towards. Saying along with a voice is ear work. */
 export function drillMode(drill: SentenceDrill): PracticeMode {
   if (drill.kind === 'build' || drill.kind === 'swap') return 'form';
-  return drill.kind === 'respond' ? 'speak' : 'listen';
+  return drill.kind === 'respond' || drill.kind === 'recall' ? 'speak' : 'listen';
 }
 
 /** Everything that may be said for this drill, the target first. */

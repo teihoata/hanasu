@@ -95,6 +95,32 @@ export interface Scenario {
   tips?: string[];
   /** Polite or casual: who speaks how in this scene, and what that means for the learner. */
   registerNote?: string;
+  /**
+   * What changes from one play to the next. Text anywhere in the scene can hold `<name>`, and
+   * variation.ts puts today's value there. A scene that has been through it has no slots left.
+   */
+  slots?: VariationSlot[];
+  /** Situations to say a chunk in with nothing to lean on. The daily session draws on these. */
+  recalls?: SentenceDrill[];
+}
+
+/** One thing that changes between plays: the drink, the platform, the price. */
+export interface VariationSlot {
+  id: string;
+  /** The first is the one a first play gets. */
+  values: VariationValue[];
+}
+
+/**
+ * `<drink>` becomes the Japanese in Japanese text, the romaji in romaji, and the English everywhere
+ * else. `<Drink>` starts the English with a capital, and `<drink:jp>` is Japanese in an English line.
+ */
+export interface VariationValue {
+  jp: RubyText;
+  romaji: string;
+  en: string;
+  /** Facts that change with it, as `<drink.price>`. */
+  with?: Record<string, { jp: RubyText; romaji: string; en: string }>;
 }
 
 export interface ScenarioTwist {
@@ -135,6 +161,13 @@ export interface LearnerTurn {
   hints: Hint[];
   /** After the hints run out the partner helps, and the scene goes on. Nobody gets stuck or fails. */
   rescue: { line: Utterance; next: TurnId | null };
+  /**
+   * What had to be understood from the partner, like the platform number. An answer without these
+   * words didn't catch it, however well it was said, so it doesn't pass as a slip.
+   */
+  keys?: RubyText[];
+  /** Wrong keys for the tiles, so quiet mode needs the ears as well. Filled in by variation.ts. */
+  decoys?: RubyText[];
 }
 
 export interface AcceptedResponse {
@@ -180,7 +213,9 @@ export type SentenceDrill =
   /** Hear a line and answer it before the timer runs out. `alternatives` also count. */
   | (DrillBase & { kind: 'respond'; cue: Utterance; seconds: number; alternatives: Utterance[] })
   /** Hear a line with no text and pick what the person wants. The target is what was said. */
-  | (DrillBase & { kind: 'catch'; choices: string[]; answerIndex: number });
+  | (DrillBase & { kind: 'catch'; choices: string[]; answerIndex: number })
+  /** A situation and nothing else: no line to copy, no cue. The nearest a drill gets to real life. */
+  | (DrillBase & { kind: 'recall' });
 
 export type DrillKind = SentenceDrill['kind'];
 
@@ -269,6 +304,11 @@ export interface PracticeDay {
   /** Sentences said aloud: the number Hanasu celebrates. */
   sentencesSpoken: number;
   practiceMs: number;
+  /** Time to start speaking, added up over the answers that were timed. Absent on days before v2. */
+  hesitationMs?: number;
+  hesitations?: number;
+  /** Daily sessions finished. */
+  sessions?: number;
 }
 
 export interface UserSettings {
@@ -283,6 +323,8 @@ export interface UserSettings {
   dailyGoalSentences: number;
   /** Which way of talking to show first and coach towards. Absent means polite. */
   focus?: 'polite' | 'casual';
+  /** What people call the learner, in kana, for the scenes that ask. */
+  name?: string;
   /** The scripted partner always works. The AI one needs a connection and a server that offers it. */
   partner: 'scripted' | 'ai';
 }
@@ -290,11 +332,15 @@ export interface UserSettings {
 /** Everything kept about the learner. It lives on the device, as one document. */
 export interface UserProgress {
   /** Raised when the shape changes, with a migration from the one before. */
-  schemaVersion: 1;
+  schemaVersion: 2;
   createdAt: Timestamp;
   settings: UserSettings;
   scenarios: Partial<Record<ScenarioId, ScenarioProgress>>;
   mastery: Record<ChunkId, ChunkMastery>;
   /** Oldest first, one per day practised. */
   days: PracticeDay[];
+  /** When each chunk was first said aloud with no help. */
+  unprompted: Record<ChunkId, Timestamp>;
+  /** Where the first run said to start. Absent until it has been done or skipped. */
+  placement?: { at: Timestamp; level: 1 | 2 | 3 | 4 };
 }
