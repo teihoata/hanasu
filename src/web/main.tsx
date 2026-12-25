@@ -9,7 +9,6 @@ import { registerSW } from 'virtual:pwa-register';
 import { App } from './App.js';
 import { chime, unlockSound } from './game/sound.js';
 import { stopTakes } from './game/diary.js';
-import { stopRecording } from './game/record.js';
 import { openFromReminder } from './game/reminders.js';
 import { hush, unlockVoice } from './game/voice.js';
 
@@ -34,12 +33,11 @@ document.addEventListener(
   },
   true,
 );
-// Nobody wants their pocket to talk, or to listen.
+// Nobody wants their pocket to talk.
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) return;
   hush();
   stopTakes();
-  stopRecording();
 });
 
 // Ask the browser not to clear progress when space runs short.

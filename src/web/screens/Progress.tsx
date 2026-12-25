@@ -85,6 +85,8 @@ export function ProgressScreen() {
 
   const file = () => new File([withVoice ? exportWithDiary(progress, takes) : exportProgress(progress)], `hanasu-${localDate(now)}.json`, { type: 'application/json' });
   const canShare = () => !!navigator.canShare?.({ files: [file()] });
+  // Android's web view can neither download a made file nor share one.
+  const canSave = !Capacitor.isNativePlatform() || canShare();
   const save = async () => {
     const copy = file();
     try {
@@ -231,7 +233,7 @@ export function ProgressScreen() {
       <section className="slip space-y-3 p-4">
         <h2 className="font-bold">Keep a copy</h2>
         <p className="text-sm text-ink-soft">Everything stays on this phone. Save a copy before you change phones, or if you use Safari without adding Hanasu to your home screen.</p>
-        {takes.length > 0 && (
+        {takes.length > 0 && canSave && (
           <label className="flex min-h-11 items-center justify-between gap-4 text-sm">
             <span>
               <b className="block">Put my voice recordings in the copy</b>
@@ -241,8 +243,7 @@ export function ProgressScreen() {
           </label>
         )}
         <div className="grid grid-cols-2 gap-3">
-          {/* Android's web view can neither download a made file nor share one. */}
-          {(!Capacitor.isNativePlatform() || canShare()) && (
+          {canSave && (
             <Button kind="quiet" className="!px-2 !text-base" onClick={() => void save()}>
               <Icon name="save" /> Save a copy
             </Button>

@@ -167,7 +167,7 @@ const nativeApp = (page: Page, allowed: boolean) =>
   page.addInitScript(({ granted, take }) => {
     const app = { pending: [] as { id: number }[], files: { 'voice-diary/1.json': take } as Record<string, string>, folders: [] as string[] };
     const listeners: Record<string, (data: unknown) => void> = {};
-    type Options = { eventName: string; notifications: { id: number }[]; path: string; directory: string; data: string };
+    type Options = { eventName: string; notifications: { id: number }[]; path: string; directory: string; data: string; text: string };
     const answers: Record<string, (options: Options) => unknown> = {
       'LocalNotifications.checkPermissions': () => ({ display: granted ? 'granted' : 'denied' }),
       'LocalNotifications.requestPermissions': () => ({ display: granted ? 'granted' : 'denied' }),
@@ -194,6 +194,9 @@ const nativeApp = (page: Page, allowed: boolean) =>
         setTimeout(() => listeners.partialResults?.({ matches: [window.say ?? ''] }), 60);
       },
       'TextToSpeech.isLanguageSupported': () => ({ supported: true }),
+      'TextToSpeech.speak': ({ text }) => {
+        window.heard = text;
+      },
     };
     const methods: Record<string, string[]> = {
       LocalNotifications: ['checkPermissions', 'requestPermissions', 'cancel', 'schedule', 'createChannel', 'removeAllDeliveredNotifications'],
@@ -279,4 +282,21 @@ test('in the app: a phone that says no is told how to change it, and nothing is 
   await expect(page.getByText('Notifications are off for Hanasu.')).toBeVisible();
   await expect(page.getByRole('switch', { name: /Daily reminder/ })).not.toBeChecked();
   expect((await app(page)).pending).toEqual([]);
+});
+
+test('in the app: asked once after a visit, and the first one comes tomorrow', async ({ page }) => {
+  test.setTimeout(120_000);
+  await phone(page);
+  await nativeApp(page, true);
+  await begin(page, { voiceDiary: false });
+  await page.clock.install({ time: start });
+  await page.goto('/#/today');
+  await page.getByRole('button', { name: 'Tap to go in' }).click();
+  await holdSession(page);
+  await expect(page.getByRole('heading', { name: /voice diary|Hear yourself/ })).toHaveCount(0);
+  await page.getByRole('heading', { name: 'A gentle reminder?' }).scrollIntoViewIfNeeded();
+  await shot(page, 'reminder-offer');
+  await page.getByRole('button', { name: 'Remind me' }).click();
+  await expect(page.getByText('You’ll get one at 19:00, from tomorrow.')).toBeVisible();
+  await expect.poll(() => pendingDays(page)).toEqual([26, 27, 28, 29, 30, 31, 1]);
 });

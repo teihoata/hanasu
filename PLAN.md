@@ -50,7 +50,8 @@ The **Today** button is one visit, about eight minutes, planned by `src/core/tod
 2. **Something new** (2 min). The next place's phrases: heard and copied, then said cold.
 3. **The conversation** (3 min). The new place, or an earlier one with a twist. Its details change
    every time, so it is answered by listening and not from memory.
-4. **Look back**. What was said today beside the first week, and what comes tomorrow.
+4. **Look back**. What was said today beside the first week, and what comes tomorrow. If she keeps a
+   voice diary, one phrase is recorded here, to play beside the same phrase weeks later.
 
 A miss comes back once, before the conversation. The first visit is a few spoken moments that find
 where to start. From the street, any place can also be opened on its own: listen in, warm up, train
@@ -59,7 +60,7 @@ your ear, talk, or try a twist.
 **What keeps it fun:** the scenes are places on a street, each behind its own noren curtain. A scene
 earns up to three stamps (finished, finished without hints, twist without hints). The number that
 grows is *sentences said out loud*, and the one that falls is *time to start speaking*. No hearts, no
-leagues, no guilt messages. A missed day costs nothing.
+leagues, no guilt messages. A missed day costs nothing. The apps can remind her once a day, if she asks.
 
 ## The scenes
 
@@ -105,7 +106,8 @@ native speaker before the family relies on it.
   or pitch accent: a speech recogniser reports which words it heard, not how good they sounded.
 - **Kind.** The learner is an adult who has put in a year. No baby talk, no shame.
 - **Private.** Progress stays on the phone. If a phone's speech service sends audio to its maker, say
-  so before the first use.
+  so before the first use. Her voice is recorded only for the diary, only if she says yes, and stays on
+  the device: never uploaded, and in a saved copy only if she puts it there.
 - **Works in public.** Quiet mode swaps speaking for typing or tiles, anywhere, at any time.
 
 ## Architecture
@@ -144,6 +146,11 @@ to find the one slip worth mentioning. Same input, same result.
 person would do about it: say it again, explain a word, take another choice and use it from then on,
 accept a no, answer a question, wait. Each scene's own replies are in `content/surprises/`. What it
 can't place gets "sorry?" and an easier question, never a pretend success.
+
+**Recording** (`game/record.ts`) never runs while speech is being checked, since some phones can't do both.
+The voice diary (`core/diary.ts`) is apart from `UserProgress`, so it can't leave in an export by accident.
+**Reminders** (`core/reminders.ts`) are single notifications for the next seven days, set again at each
+practice and each return to the app. Native apps only.
 
 ### Optional AI partner
 

@@ -39,6 +39,8 @@ async function record(run: { cancel: AbortController; stop: AbortController }, {
   let audio: AudioContext | undefined;
   let meter: ReturnType<typeof setInterval> | undefined;
   let limit: ReturnType<typeof setTimeout> | undefined;
+  // Never from a pocket. Watched only once it has begun, since the phone's own question can hide the page.
+  const away = () => document.hidden && run.cancel.abort();
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     if (run.cancel.signal.aborted) return null;
@@ -60,6 +62,7 @@ async function record(run: { cancel: AbortController; stop: AbortController }, {
     const startedAt = Date.now();
     let heard = false;
     media.start();
+    document.addEventListener('visibilitychange', away);
     onStart?.(startedAt);
     if (maxMs) limit = setTimeout(end, maxMs);
     meter = setInterval(() => {
@@ -76,6 +79,7 @@ async function record(run: { cancel: AbortController; stop: AbortController }, {
     await ended;
     return run.cancel.signal.aborted ? null : { sound: new Blob(chunks, { type: media.mimeType }), heard };
   } finally {
+    document.removeEventListener('visibilitychange', away);
     clearInterval(meter);
     clearTimeout(limit);
     stream?.getTracks().forEach((track) => track.stop());
