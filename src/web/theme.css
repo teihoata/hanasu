@@ -1,0 +1,191 @@
+@import 'tailwindcss';
+
+/*
+ * Hanasu's look: unbleached washi, indigo-dyed cloth, a vermilion seal, matcha for a job done.
+ * Colours are named by what they are for. Use these (bg-paper, text-ink, bg-ai ...), never raw hex,
+ * so night mode keeps working.
+ */
+:root {
+  color-scheme: light dark;
+
+  --washi: #f2f0e9; /* the page */
+  --slip: #fbfaf6; /* paper laid on the page */
+  --sumi: #22242b; /* text */
+  --usuzumi: #5a5d68; /* thinned ink: secondary text */
+  --thread: #d5d1c4; /* hairlines */
+
+  --ai: #1f3763; /* indigo cloth: the brand, main buttons */
+  --ai-deep: #162848; /* its folds and pressed edges */
+  --on-ai: #f7f5ee;
+  --ai-ink: #1f3763; /* indigo as text */
+
+  --shu: #c5371b; /* vermilion: the learner's turn to speak, and nothing else */
+  --on-shu: #ffffff;
+  --shu-ink: #ab2c13;
+
+  --matcha: #dfe5bd; /* done, natural, understood */
+  --matcha-ink: #46551a;
+
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260' fill='none' stroke='%23857b5f' stroke-width='.7' stroke-opacity='.13' stroke-linecap='round'%3E%3Cpath d='M18 40q22-9 41 4M150 22q9 18 30 17M92 118q-20 12-17 31M208 96q14 9 31 2M34 206q17-14 36-6M160 184q4 19 24 25M118 66q9 3 12 12M226 226q-13-9-25-3M60 96q-7-6-16-5M130 236q12-7 20 0'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --washi: #12161f;
+    --slip: #1c2230;
+    --sumi: #ecebe4;
+    --usuzumi: #a6abb8;
+    --thread: #343c4e;
+    --ai: #2b4a82;
+    --ai-deep: #1d3560;
+    --ai-ink: #a9c1ee;
+    --shu: #cf4224;
+    --shu-ink: #ff9a80;
+    --matcha: #35401a;
+    --matcha-ink: #d3e092;
+  }
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-paper: var(--washi);
+  --color-slip: var(--slip);
+  --color-ink: var(--sumi);
+  --color-ink-soft: var(--usuzumi);
+  --color-thread: var(--thread);
+  --color-ai: var(--ai);
+  --color-ai-deep: var(--ai-deep);
+  --color-on-ai: var(--on-ai);
+  --color-ai-ink: var(--ai-ink);
+  --color-shu: var(--shu);
+  --color-on-shu: var(--on-shu);
+  --color-shu-ink: var(--shu-ink);
+  --color-matcha: var(--matcha);
+  --color-matcha-ink: var(--matcha-ink);
+
+  /* The phone's own Japanese font covers any character not downloaded yet. */
+  --font-sans: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Noto Sans CJK JP', 'Noto Sans JP', sans-serif;
+  --radius-slip: 0.875rem;
+}
+
+@layer base {
+  html {
+    background: var(--washi) var(--fibre);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    color: var(--sumi);
+    font-family: var(--font-sans);
+    font-weight: 500;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  :focus-visible {
+    outline: 3px solid var(--ai-ink);
+    outline-offset: 3px;
+  }
+
+  /* Japanese breaks at phrase ends where the browser can, and never strands a 。 on its own line. */
+  :lang(ja) {
+    line-break: strict;
+    word-break: auto-phrase;
+  }
+  ruby {
+    ruby-align: center;
+  }
+  rt {
+    color: var(--usuzumi);
+    font-size: 0.5em;
+    font-weight: 500;
+    /* Copying a line copies the sentence, not the readings. */
+    user-select: none;
+  }
+  /* Hidden, not removed, so lines don't jump when readings are switched off. */
+  [data-furigana='off'] rt {
+    visibility: hidden;
+  }
+}
+
+/* The page column: one hand wide, clear of the notch, the rounded corners and the home bar. */
+@utility page-column {
+  width: 100%;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
+  padding-bottom: calc(2.5rem + env(safe-area-inset-bottom));
+}
+
+/* A Japanese line set to be read aloud: large, with room above for its readings. */
+@utility spoken-line {
+  font-size: clamp(1.375rem, 6.2vw, 1.75rem);
+  font-weight: 700;
+  line-height: 2;
+}
+
+/* A solid key with an edge that sinks when pressed. */
+@utility press {
+  min-height: 3.25rem;
+  border-radius: var(--radius-slip);
+  box-shadow: 0 4px 0 var(--press-edge, var(--ai-deep));
+  transition:
+    transform 90ms,
+    box-shadow 90ms;
+  &:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--press-edge, var(--ai-deep));
+  }
+}
+
+/* The noren: the split curtain over a shop door. You go through it into every scene. */
+.noren {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding-inline: 0.75rem;
+  /* The cloth runs up behind the status bar. */
+  background: linear-gradient(var(--ai-deep) 0 0) top / 100% calc(env(safe-area-inset-top) + 0.5rem) no-repeat;
+}
+.noren > span {
+  display: grid;
+  place-items: end center;
+  height: calc(env(safe-area-inset-top) + 7rem);
+  padding-bottom: 1rem;
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(90deg, var(--ai-deep), var(--ai) 18% 82%, var(--ai-deep));
+  color: var(--on-ai);
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1;
+  transform-origin: top;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .noren > span {
+    animation: sway 900ms ease-out both;
+  }
+  .noren > span:nth-child(2) {
+    animation-delay: 70ms;
+  }
+  .noren > span:nth-child(3) {
+    animation-delay: 140ms;
+  }
+  @keyframes sway {
+    from {
+      transform: perspective(600px) rotateX(-16deg);
+    }
+    60% {
+      transform: perspective(600px) rotateX(5deg);
+    }
+  }
+}
