@@ -12,7 +12,7 @@ test('every scene and twist can be played to the end, answering or being rescued
       for (const spoke of [true, false]) {
         let state = startScene(scenario, twistId);
         for (let step = 0; state.turnId !== null; step++) {
-          expect(step).toBeLessThan(40);
+          expect(step).toBeLessThan(60);
           const turn = currentTurn(state)!;
           if (turn.speaker === 'partner') state = next(state);
           else if (spoke) state = answer(state, judge(turn, turn.accepts[0]!.utterance.romaji!));

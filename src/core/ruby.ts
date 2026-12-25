@@ -30,3 +30,11 @@ export function rubyToPlain(text: RubyText): string {
 export function rubyToReading(text: RubyText): string {
   return rubyPieces(text).map((piece) => piece.reading ?? piece.base).join('');
 }
+
+/**
+ * For a voice to read out. A voice says 1234 as a sum and guesses at letters, so figures and Latin
+ * letters go by their reading; kanji stay, because voices need them for the right accent.
+ */
+export function rubyToSpoken(text: RubyText): string {
+  return rubyPieces(text).map((piece) => (piece.reading && /^[\w-]+$/.test(piece.base) ? piece.reading : piece.base)).join('');
+}

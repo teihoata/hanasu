@@ -44,6 +44,18 @@ export const SCENARIO_IDS = [
   'travel',
   'clinic',
   'phone-call',
+  'taxi',
+  'delivery',
+  'post-office',
+  'returns',
+  'hair-salon',
+  'sightseeing',
+  'neighbour',
+  'workplace',
+  'home-visit',
+  'lost-property',
+  'booking-details',
+  'running-late',
 ] as const;
 
 export type ScenarioId = (typeof SCENARIO_IDS)[number];

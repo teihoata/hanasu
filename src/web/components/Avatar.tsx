@@ -3,8 +3,10 @@ import type { ScenarioId } from '../../core/types.js';
 
 export type Mood = 'idle' | 'talking' | 'listening' | 'happy' | 'puzzled';
 
-type Hair = 'crop' | 'bob' | 'bun' | 'waves' | 'side' | 'silver';
-type Outfit = 'uniform' | 'apron' | 'station' | 'coat' | 'towel' | 'happi' | 'shirt' | 'office' | 'hoodie' | 'kimono' | 'lab' | 'headset';
+type Hair = 'crop' | 'bob' | 'bun' | 'waves' | 'side' | 'silver' | 'tied' | 'swept' | 'curls';
+type Outfit =
+  | ('uniform' | 'apron' | 'station' | 'coat' | 'towel' | 'happi' | 'shirt' | 'office' | 'hoodie' | 'kimono' | 'lab' | 'headset')
+  | ('driver' | 'courier' | 'postal' | 'scarf' | 'stylist' | 'traveller' | 'cardigan' | 'lanyard' | 'homely' | 'clerk' | 'scrubs' | 'jacket');
 
 /** Original characters, one for each place, dressed for what they do there. */
 const cast: Record<ScenarioId, { hair: Hair; tone: string; outfit: Outfit; cloth: string; glasses?: boolean }> = {
@@ -20,6 +22,18 @@ const cast: Record<ScenarioId, { hair: Hair; tone: string; outfit: Outfit; cloth
   travel: { hair: 'bun', tone: 'var(--hair-3)', outfit: 'kimono', cloth: 'var(--art-moss)' },
   clinic: { hair: 'side', tone: 'var(--hair-2)', outfit: 'lab', cloth: 'var(--art-cream)', glasses: true },
   'phone-call': { hair: 'bob', tone: 'var(--hair-1)', outfit: 'headset', cloth: 'var(--art-night)' },
+  taxi: { hair: 'side', tone: 'var(--hair-3)', outfit: 'driver', cloth: 'var(--art-night)' },
+  delivery: { hair: 'tied', tone: 'var(--hair-1)', outfit: 'courier', cloth: 'var(--art-dusk)' },
+  'post-office': { hair: 'crop', tone: 'var(--hair-2)', outfit: 'postal', cloth: 'var(--art-moss)', glasses: true },
+  returns: { hair: 'bun', tone: 'var(--hair-2)', outfit: 'scarf', cloth: 'var(--art-plum)' },
+  'hair-salon': { hair: 'swept', tone: 'var(--hair-2)', outfit: 'stylist', cloth: 'var(--art-night)' },
+  sightseeing: { hair: 'silver', tone: 'var(--hair-3)', outfit: 'traveller', cloth: 'var(--art-leaf)' },
+  neighbour: { hair: 'curls', tone: 'var(--hair-3)', outfit: 'cardigan', cloth: 'var(--art-rose)', glasses: true },
+  workplace: { hair: 'bob', tone: 'var(--hair-1)', outfit: 'lanyard', cloth: 'var(--art-sky)' },
+  'home-visit': { hair: 'curls', tone: 'var(--hair-1)', outfit: 'homely', cloth: 'var(--art-moss)' },
+  'lost-property': { hair: 'swept', tone: 'var(--hair-1)', outfit: 'clerk', cloth: 'var(--art-steel)', glasses: true },
+  'booking-details': { hair: 'tied', tone: 'var(--hair-2)', outfit: 'scrubs', cloth: 'var(--art-sky)' },
+  'running-late': { hair: 'bob', tone: 'var(--hair-2)', outfit: 'jacket', cloth: 'var(--art-kaki)' },
 };
 
 const ink = 'var(--face-ink)';
@@ -28,6 +42,15 @@ const white = 'var(--art-cream)';
 const behind: Partial<Record<Hair, ReactNode>> = {
   bob: <path d="M34 66C26-3 134-3 126 66l2 40q-8 8-18 4H50q-10 4-18-4z" />,
   waves: <path d="M34 62C26-3 134-3 126 62q10 14 4 28 8 16-6 32-12 8-22-2H58q-10 10-22 2-14-16-6-32-6-14 4-28z" />,
+  tied: <path d="M112 40q30 2 30 36 0 26-10 40-10-14-12-40-2-22-8-36z" />,
+  curls: (
+    <>
+      <circle cx="36" cy="60" r="15" />
+      <circle cx="124" cy="60" r="15" />
+      <circle cx="38" cy="82" r="12" />
+      <circle cx="122" cy="82" r="12" />
+    </>
+  ),
 };
 
 const front: Record<Hair, ReactNode> = {
@@ -42,6 +65,17 @@ const front: Record<Hair, ReactNode> = {
   waves: <path d="M37 72C24-4 136-4 123 72q-8-10-10-26-14-2-22-14-14 18-44 16 0 14-8 24z" />,
   side: <path d="M38 66C26-1 134-1 122 66q-5-8-7-22-40 4-60-10-2 16-10 18-2 8-5 14z" />,
   silver: <path d="M36 66q-8-14 2-22Q36 24 54 24 62 8 82 14q20-6 26 12 16 4 14 20 10 8 2 22-6-6-10-20-10-2-14-10-12 10-26 6-10 6-22 6-4 10-16 16z" />,
+  tied: <path d="M37 66C27 0 133 0 123 66q-6-8-8-20-14-2-24-16-14 18-40 18-6 8-14 18z" />,
+  swept: <path d="M37 64Q28 18 62 16 84-4 108 12q22 12 15 52-6-6-8-20-22 4-46-12-10 14-22 14-4 10-10 18z" />,
+  curls: (
+    <>
+      <path d="M38 62C30 4 130 4 122 62q-6-8-10-18-30 6-64 0-4 10-10 18z" />
+      <circle cx="48" cy="30" r="14" />
+      <circle cx="68" cy="18" r="15" />
+      <circle cx="92" cy="18" r="15" />
+      <circle cx="112" cy="30" r="14" />
+    </>
+  ),
 };
 
 function Clothes({ outfit, cloth }: { outfit: Outfit; cloth: string }) {
@@ -168,6 +202,122 @@ function Clothes({ outfit, cloth }: { outfit: Outfit; cloth: string }) {
           <path d="M70 136l10 8 10-8v14l-10-6-10 6z" fill="var(--art-kaki)" />
         </>
       );
+    case 'driver':
+      return (
+        <>
+          {body}
+          {collar}
+          <path d="M80 141l7 8-7 27-7-27z" fill="var(--art-dusk)" />
+          <rect x="98" y="150" width="20" height="10" rx="2" fill="var(--art-glow)" />
+        </>
+      );
+    case 'courier':
+      return (
+        <>
+          {body}
+          <path d="M23 154q57 12 114 0v11q-57 12-114 0z" fill="var(--art-glow)" />
+          <path d="M62 121q18 18 36 0" stroke={white} strokeWidth="6" fill="none" />
+          <path d="M80 134v42" stroke={white} strokeWidth="2.5" />
+        </>
+      );
+    case 'postal':
+      return (
+        <>
+          {body}
+          {collar}
+          <path d="M80 144v32" stroke={ink} strokeWidth="2" opacity=".5" />
+          <circle cx="106" cy="154" r="9" fill="var(--art-kaki)" />
+          <path d="M101 150h10M101 154h10M106 154v6" stroke={white} strokeWidth="2" />
+        </>
+      );
+    case 'scarf':
+      return (
+        <>
+          {body}
+          <path d="M58 121q22 22 44 0l4 9q-26 24-52 0z" fill="var(--art-glow)" />
+          <path d="M86 138l16 20-14 4-10-20z" fill="var(--art-glow)" />
+          <rect x="44" y="150" width="20" height="9" rx="2" fill={white} />
+        </>
+      );
+    case 'stylist':
+      return (
+        <>
+          {body}
+          <path d="M62 121q18 24 36 0l3 3q-21 30-42 0z" fill="var(--skin-shade)" />
+          <path d="M28 160q52 14 104 0l3 16H26z" fill="var(--art-wood)" />
+          <path d="M58 164v-12M66 166v-15M98 166l4-14" stroke="var(--art-steel)" strokeWidth="4" strokeLinecap="round" />
+        </>
+      );
+    case 'traveller':
+      return (
+        <>
+          {body}
+          {collar}
+          <path d="M46 126l8 50M114 126l-8 50" stroke="var(--art-wood)" strokeWidth="9" />
+          <path d="M60 128q20 30 40 0" stroke={ink} strokeWidth="2.5" fill="none" />
+          <rect x="67" y="146" width="26" height="18" rx="4" fill={ink} />
+          <circle cx="80" cy="155" r="6" fill="var(--art-sky)" />
+        </>
+      );
+    case 'cardigan':
+      return (
+        <>
+          <path d="M22 176q-2-48 38-54h40q40 6 38 54z" fill={white} />
+          <path d="M22 176q-2-48 38-54l16 54zM138 176q2-48-38-54l-16 54z" fill={cloth} />
+          <g fill="var(--art-bark)">
+            <circle cx="68" cy="160" r="2.5" />
+            <circle cx="71" cy="171" r="2.5" />
+          </g>
+        </>
+      );
+    case 'lanyard':
+      return (
+        <>
+          {body}
+          {collar}
+          <path d="M60 124l20 30 20-30" stroke="var(--art-kaki)" strokeWidth="4" fill="none" />
+          <rect x="71" y="152" width="18" height="22" rx="2" fill={white} />
+          <circle cx="80" cy="160" r="4" fill="var(--art-peach)" />
+          <path d="M75 169h10" stroke={ink} strokeWidth="2" />
+        </>
+      );
+    case 'homely':
+      return (
+        <>
+          <path d="M22 176q-2-48 38-54h40q40 6 38 54z" fill="var(--art-peach)" />
+          <path d="M54 124q-4 14 0 24M106 124q4 14 0 24" stroke={cloth} strokeWidth="9" fill="none" />
+          <path d="M44 144q36 12 72 0l6 32H38z" fill={cloth} />
+          <path d="M66 160h28v10q-14 8-28 0z" fill="var(--art-glow)" />
+        </>
+      );
+    case 'clerk':
+      return (
+        <>
+          {body}
+          {collar}
+          <path d="M80 141l7 8-7 27-7-27z" fill="var(--art-moss)" />
+          <path d="M26 156h20v14H25zM134 156h-20v14h21z" fill="var(--art-night)" />
+        </>
+      );
+    case 'scrubs':
+      return (
+        <>
+          {body}
+          <path d="M62 121l18 28 18-28z" fill="var(--skin-shade)" />
+          <path d="M60 121l20 31 20-31" stroke={white} strokeWidth="5" fill="none" />
+          <rect x="96" y="152" width="22" height="18" rx="2" fill={white} opacity=".55" />
+          <path d="M104 164v-16" stroke="var(--art-kaki)" strokeWidth="3" strokeLinecap="round" />
+        </>
+      );
+    case 'jacket':
+      return (
+        <>
+          {body}
+          <path d="M80 140v36" stroke={white} strokeWidth="3" />
+          <path d="M48 120q32 22 64 0l3 15q-35 24-70 0z" fill="var(--art-dusk)" />
+          <path d="M54 132q26 14 52 0" stroke="var(--art-sky)" strokeWidth="3" fill="none" />
+        </>
+      );
   }
 }
 
@@ -180,6 +330,29 @@ function Extras({ outfit }: { outfit: Outfit }) {
         <path d="M34 40q46-12 92 0l-2 9q-44-12-88 0z" fill="var(--art-kaki)" />
         <path d="M46 47q34-9 68 0 2 6-4 8-30-10-60 0-6-2-4-8z" fill={ink} />
         <circle cx="80" cy="24" r="6" fill="var(--art-glow)" />
+      </>
+    );
+  if (outfit === 'driver')
+    return (
+      <>
+        <path d="M36 38Q36 12 80 10q44 2 44 28-44-12-88 0z" fill="var(--art-night)" />
+        <path d="M44 42q36-10 72 0 4 7-4 8-32-9-64 0-8-1-4-8z" fill={ink} />
+        <path d="M37 36q43-11 86 0" stroke="var(--art-glow)" strokeWidth="3" fill="none" />
+      </>
+    );
+  if (outfit === 'courier')
+    return (
+      <>
+        <path d="M37 42Q38 8 80 8t43 34q-43-14-86 0z" fill="var(--art-dusk)" />
+        <path d="M62 38q36-10 66 4 8 6 2 10-30-14-66-6z" fill="var(--art-glow)" />
+      </>
+    );
+  if (outfit === 'traveller')
+    return (
+      <>
+        <path d="M42 36Q46 4 80 4t38 32z" fill="var(--art-sand)" />
+        <path d="M42 34h76" stroke="var(--art-kaki)" strokeWidth="6" />
+        <path d="M22 42q58-18 116 0-58 10-116 0z" fill="var(--art-sand)" />
       </>
     );
   if (outfit === 'towel')
@@ -220,7 +393,7 @@ const Hand = ({ d, cx, cy, cloth }: { d: string; cx: number; cy: number; cloth: 
 /** The person you are talking to. They lean in to listen, and it shows when they have understood. */
 export function Avatar({ id, mood = 'idle', size = 120 }: { id: ScenarioId; mood?: Mood; size?: number }) {
   const { hair, tone, outfit, cloth, glasses } = cast[id];
-  const sleeve = outfit === 'lab' ? '#fff' : outfit === 'apron' || outfit === 'headset' ? white : cloth;
+  const sleeve = outfit === 'lab' ? '#fff' : outfit === 'apron' || outfit === 'headset' ? white : outfit === 'homely' ? 'var(--art-peach)' : cloth;
   return (
     <svg viewBox="0 0 160 176" width={size} height={size * 1.1} className="avatar" data-mood={mood} lang="ja" aria-hidden="true">
       <g className="head">

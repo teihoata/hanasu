@@ -36,7 +36,15 @@ const ANSWER_SECONDS = 22;
 const TALK_SECONDS = 30;
 /** More than this many due, and there is nothing new until they are down. */
 const TOO_MANY_DUE = 12;
-const MAX_REVIEWS = 8;
+/**
+ * The more phrases she knows, the more fall due on an ordinary day, and that alone mustn't close the
+ * road. So a new place still opens for every few days practised, unless she is just back from a break:
+ * then it waits until she has practised on a few days of the last fortnight.
+ */
+const DAYS_A_PLACE = 4;
+const BACK_IN_STEP = 5;
+export const MAX_REVIEWS = 12;
+const DAY = 86_400_000;
 const MAX_BY_EAR = 5;
 /** Shorter lines, such as はい？, are nothing to train an ear on. */
 const MIN_BY_EAR = 6;
@@ -75,7 +83,12 @@ export function nextTalk(progress: UserProgress, scenarios: Scenario[], catalog:
   const once = rested.find((id) => (played(id)?.plays ?? 0) < 2);
   if (once) return again(once);
   const unmet = order.find((id) => !played(id));
-  if (unmet && (dueChunks(progress, now).length <= TOO_MANY_DUE || !met.length)) return { sceneId: unmet, why: 'new' };
+  const due = dueChunks(progress, now).length;
+  const slow = progress.days.length >= Object.keys(progress.scenarios).length * DAYS_A_PLACE;
+  const fortnight = localDate(now - 14 * DAY);
+  const steady = progress.days.filter((day) => day.date > fortnight && day.date < today).length >= BACK_IN_STEP;
+  const room = due <= TOO_MANY_DUE || (slow && steady);
+  if (unmet && (room || !met.length)) return { sceneId: unmet, why: 'new' };
   const back = rested[0] ?? met[0];
   return back ? again(back) : unmet ? { sceneId: unmet, why: 'new' } : null;
 }

@@ -53,3 +53,11 @@ test.each(scenarios.map((scene) => [scene.id, scene] as const))('%s has drills, 
     }
   }
 });
+
+test('old phrases come back from the same chapter or an earlier one', () => {
+  const level = new Map(catalog.map((s) => [s.id, s.level]));
+  const home = new Map(scenarios.flatMap((s) => s.introduces.map((c) => [c.id, s.id] as const)));
+  // ですね is how every scene checks a detail, and the first scenes model it long before it is taught.
+  const early = scenarios.flatMap((s) => s.reviews.filter((id) => id !== 'desu-ne' && (level.get(home.get(id) ?? s.id) ?? 0) > (level.get(s.id) ?? 0)).map((id) => `${s.id}: ${id}`));
+  expect(early).toEqual([]);
+});

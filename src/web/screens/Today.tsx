@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { scenarios } from '../../content/index.js';
 import { catalog } from '../../content/catalog.js';
 import { dueChunks, growth, recordPractice } from '../../core/progress.js';
-import { bringBack, nextTalk } from '../../core/today.js';
+import { bringBack, MAX_REVIEWS, nextTalk } from '../../core/today.js';
 import { Icon } from '../components/Icon.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
 import { Koto } from '../components/Koto.js';
@@ -103,7 +103,8 @@ function Finished({ result, onAgain }: { result: Result; onAgain: () => void }) 
   const tomorrow = now + 86_400_000;
   const talk = nextTalk(progress, scenarios, catalog, tomorrow);
   const twist = scenarios.find((s) => s.id === talk?.sceneId)?.twists.find((t) => t.id === talk?.twistId);
-  const due = dueChunks(progress, tomorrow).length;
+  // As many as a session has room for: the rest wait, and a pile is no way to say well done.
+  const due = Math.min(MAX_REVIEWS, dueChunks(progress, tomorrow).length);
   const waits = result.hesitations;
   const wait = waits.length ? waits.reduce((a, b) => a + b, 0) / waits.length / 1000 : null;
   const days = streak(progress);

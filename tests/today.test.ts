@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { catalog } from '../src/content/catalog.js';
 import { scenarios } from '../src/content/index.js';
 import { drillMode } from '../src/core/drills.js';
-import { localDate, newProgress, recordAttempt, recordPractice, recordScene } from '../src/core/progress.js';
+import { exportProgress, localDate, newProgress, parseProgress, recordAttempt, recordPractice, recordScene } from '../src/core/progress.js';
 import { bringBack, buildSession, enough, nextTalk, path, placeLevel, speaks, type Session, type Tried } from '../src/core/today.js';
 import type { SpeechOutcome, UserProgress } from '../src/core/types.js';
 import { seeded } from '../src/core/variation.js';
@@ -31,7 +31,7 @@ function live(progress: UserProgress, session: Session, at: number, random: () =
   return recordPractice(now, { at, sentencesSpoken: session.steps.length, practiceMs: 480_000, session: true });
 }
 
-test('ninety days: about eight minutes, speaking first, never empty, and all the scenes are met', () => {
+test('ninety days: about eight minutes, speaking first, never empty, and always somewhere new to go', () => {
   const random = seeded(7);
   let progress = newProgress(start);
   const talks: string[] = [];
@@ -56,9 +56,9 @@ test('ninety days: about eight minutes, speaking first, never empty, and all the
     talks.push(session.steps.flatMap((s) => (s.kind === 'talk' ? [`${s.sceneId}/${s.twistId ?? ''}`] : [])).at(-1)!);
     progress = live(progress, session, at, random);
   }
-  expect(Object.keys(progress.scenarios).length).toBe(scenarios.length);
+  // Months of places: well over half are met, and some are still to come. tests/months.test.ts goes on.
+  expect(Object.keys(progress.scenarios).length).toBeGreaterThanOrEqual(18);
   for (let i = 1; i < talks.length; i++) expect(talks[i]).not.toBe(talks[i - 1]);
-  for (const scene of scenarios) expect([scene.id, progress.scenarios[scene.id]!.finishedTwistIds.length]).toEqual([scene.id, scene.twists.length]);
 }, 30_000);
 
 test('a brand new learner is speaking from the first step, and ends in a conversation', () => {
@@ -85,6 +85,37 @@ test('after a month away it is still one short session, with nothing new on top'
   const back = planToday(progress, start + 60 * DAY);
   expect(back.minutes).toBeLessThanOrEqual(10);
   expect(back.steps.every((step) => step.why !== 'new')).toBe(true);
+});
+
+test('a big pile of reviews slows new places down but never shuts the road', () => {
+  const day = (n: number) => ({ date: localDate(start - n * DAY), sentencesSpoken: 12, practiceMs: 480_000, sessions: 1 });
+  const met = path(catalog).slice(0, 5);
+  const chunks = scenarios.flatMap((s) => (met.includes(s.id) ? s.introduces.map((c) => c.id) : []));
+  const stats = { attempts: 3, successes: 2, streak: 1, intervalDays: 1, ease: 2, lastPractisedAt: start - 3 * DAY, dueAt: start - 2 * DAY };
+  const behind = (days: number[]): UserProgress => ({
+    ...newProgress(start),
+    scenarios: Object.fromEntries(met.map((id) => [id, { plays: 2, stamps: 1 as const, finishedTwistIds: [], lastPlayedAt: start - 3 * DAY }])),
+    mastery: Object.fromEntries(chunks.map((id) => [id, { speak: stats }])),
+    days: days.map(day).sort((a, b) => a.date.localeCompare(b.date)),
+  });
+  const upTo = (n: number, from = 1) => Array.from({ length: n }, (_, i) => i + from);
+  expect(chunks.length).toBeGreaterThan(12);
+  expect(nextTalk(behind(upTo(10)), scenarios, catalog, start)?.why).toBe('again');
+  expect(nextTalk(behind(upTo(20)), scenarios, catalog, start)?.why).toBe('new');
+  // Just back from a month off, with the same twenty days behind her.
+  expect(nextTalk(behind(upTo(20, 30)), scenarios, catalog, start)?.why).toBe('again');
+});
+
+test('progress saved with twelve places opens the new ones and loses nothing', () => {
+  const old = ['konbini', 'cafe', 'train-station', 'directions', 'restaurant', 'izakaya', 'shopping', 'daily-chat', 'making-friends', 'travel', 'clinic', 'phone-call'] as const;
+  const saved: UserProgress = {
+    ...newProgress(start - 60 * DAY),
+    scenarios: Object.fromEntries(old.map((id) => [id, { plays: 4, stamps: 3 as const, finishedTwistIds: scenarios.find((s) => s.id === id)!.twists.map((t) => t.id), lastPlayedAt: start - DAY }])),
+    days: [{ date: localDate(start - DAY), sentencesSpoken: 20, practiceMs: 480_000, sessions: 1 }],
+  };
+  const progress = parseProgress(exportProgress(saved));
+  expect(progress).toEqual(saved);
+  expect(planToday(progress, start).steps.at(-1)).toMatchObject({ kind: 'talk', sceneId: 'taxi', why: 'new' });
 });
 
 test('typing every answer keeps the path going', () => {
