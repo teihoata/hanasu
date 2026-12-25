@@ -22,7 +22,16 @@ export type VoiceInputSupport =
 export interface VoiceInput {
   support(): Promise<VoiceInputSupport>;
   /** Listens for one answer in Japanese. No guesses means nothing was heard. */
-  listen(options: { signal: AbortSignal; onPartial?: (text: string) => void }): Promise<HeardSpeech>;
+  listen(options: {
+    /** Cancels: nothing is kept. */
+    signal: AbortSignal;
+    onPartial?: (text: string) => void;
+    /** Push-to-talk: abort this on release, and what was heard so far is returned. */
+    stop?: AbortSignal;
+    /** Keep listening through short pauses, and end the turn after `silenceMs` of quiet. */
+    continuous?: boolean;
+    silenceMs?: number;
+  }): Promise<HeardSpeech>;
 }
 
 export interface HeardSpeech {

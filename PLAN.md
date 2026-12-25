@@ -70,13 +70,13 @@ Twelve, in order of how unpredictable the other person is. Titles and goals live
 | 1 | Café (カフェ) | Order it your way | 〜を一つください, 店内で | They have run out of oat milk |
 | 1 | Train station (駅) | Find the train and platform | 〜に行きたいんですが, 何番線 | The line is delayed |
 | 2 | Asking the way (道案内) | Ask, then follow the answer | 〜はどこですか, まっすぐ行って | It's quicker by bus |
-| 2 | Restaurant (レストラン) | Get a table, ask about food, pay | 〜人です, おすすめは何ですか | An allergy to mention |
+| 2 | Ramen shop (ラーメン屋) | Get a seat, order your way, pay | 〜人です, おすすめは何ですか | An allergy to mention |
 | 2 | Izakaya (居酒屋) | Order in rounds, toast | とりあえず〜, もう一杯 | A colleague pours for you |
 | 2 | Clothes shopping (買い物) | Try on, ask for another size | 着てみてもいいですか, もう少し〜 | Only the wrong colour is left |
 | 3 | Everyday chat (世間話) | Say what you did, ask back | 〜に行ってきました, 〜はどうでしたか | They disagree with you |
 | 3 | Making friends (友達づくり) | Introduce yourself, make a plan | 〜が好きなんです, 今度〜ませんか | They switch to casual speech |
 | 3 | Checking in at an inn (旅館) | Check in, ask about dinner and bath | 予約した〜です, 〜は何時からですか | Your booking can't be found |
-| 4 | At the clinic (病院) | Say what hurts, since when | 〜が痛いんです, 〜から | They ask about medicine you take |
+| 4 | At the pharmacy (薬局) | Say what hurts, since when | 〜が痛いんです, 〜から | They ask about medicine you take |
 | 4 | Phone booking (電話予約) | Do it all with no gestures | 〜名で予約したいんですが | That time is full |
 
 Every scene is written by hand, checked by `scenarioProblems` in the tests, and should be read by a
