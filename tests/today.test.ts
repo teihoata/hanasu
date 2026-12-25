@@ -43,7 +43,7 @@ test('ninety days: about eight minutes, speaking first, never empty, and all the
     const session = planToday(progress, at);
     const what = `day ${day}`;
     expect([what, session.steps.length >= 4]).toEqual([what, true]);
-    expect([what, session.minutes >= 4 && session.minutes <= 10]).toEqual([what, true]);
+    expect([what, session.minutes >= 7 && session.minutes <= 9]).toEqual([what, true]);
     expect([what, speaks(session.steps[0]!)]).toEqual([what, true]);
     expect([what, session.steps.at(-1)!.kind]).toEqual([what, 'talk']);
     const drills = session.steps.flatMap((s) => (s.kind === 'drill' ? [`${s.sceneId}/${s.drill.id}`] : []));

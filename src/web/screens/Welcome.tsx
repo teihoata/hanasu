@@ -25,7 +25,10 @@ export function Welcome({ onLeave }: { onLeave: () => void }) {
   const answered = useRef<Tried['outcome']>('skipped');
   const over = index >= situations.length || enough(tried);
   const level = placeLevel(tried);
-  useEffect(() => window.scrollTo(0, 0), [index]);
+  // Braces: newer browsers return a promise from scrolling, which React would take for a cleanup.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [index]);
 
   const place = (to: 1 | 2 | 3 | 4) => update((p) => ({ ...p, placement: { at: Date.now(), level: to } }));
   const leave = (to: string) => {

@@ -270,7 +270,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
   };
 
   return (
-    <div className="talk" data-play={play} data-scene={id}>
+    <div className="talk" data-play={play} data-scene={id} data-twist={twist?.id}>
       <Doorway
         id={scene.id}
         title={twist ? `${title}, another day` : title}

@@ -18,7 +18,8 @@ export type Why =
   | 'extra';
 
 export type Step =
-  | { kind: 'drill'; sceneId: ScenarioId; drill: SentenceDrill; why: Why }
+  /** `blind`: the words stay hidden until the line has been said back. */
+  | { kind: 'drill'; sceneId: ScenarioId; drill: SentenceDrill; why: Why; blind?: boolean }
   | { kind: 'talk'; sceneId: ScenarioId; twistId?: string; why: 'new' | 'again' };
 
 export interface Session {
@@ -35,6 +36,7 @@ const TALK_SECONDS = 30;
 /** More than this many due, and there is nothing new until they are down. */
 const TOO_MANY_DUE = 12;
 const MAX_REVIEWS = 8;
+const MAX_BY_EAR = 5;
 
 /** Scenes in the order she meets them: from where the first run put her, then the easier ones. */
 export function path(catalog: ScenarioSummary[], level = 1): ScenarioId[] {
@@ -177,10 +179,37 @@ export function buildSession({ progress, scenarios, catalog, now, minutes = SESS
     left -= DRILL_SECONDS;
   }
 
+  // The first days have little to bring back, so the time goes on the place she is about to walk into.
+  const around: Step[] = [];
+  if (scene) {
+    const more = [...(scene.recalls ?? []), ...scene.drills.filter((d) => d.kind !== 'catch')].filter((d) => !used.has(`${scene.id}/${d.id}`));
+    const pool: Step[] = [
+      ...byEar(scene, random),
+      ...shuffled(more, random).map((drill) => ({ kind: 'drill' as const, sceneId: scene.id, drill, why: 'extra' as const })),
+    ];
+    around.push(...pool.slice(0, Math.max(0, Math.floor(left / DRILL_SECONDS))));
+    left -= around.length * DRILL_SECONDS;
+  }
+
   const talkStep = (next: NextTalk): Step => ({ kind: 'talk', ...next });
   // Something she can say comes first. A brand new learner starts by copying a line.
-  const steps = [...apart([...reviews, ...extra]), ...(second ? [talkStep(second)] : []), ...ready, ...(talk ? [talkStep(talk)] : [])];
+  const steps = [...apart([...reviews, ...extra]), ...(second ? [talkStep(second)] : []), ...ready, ...around, ...(talk ? [talkStep(talk)] : [])];
   return { steps, minutes: Math.max(1, Math.round((budget - left) / 60)), reviews: reviews.length };
+}
+
+/** What the partner might say, by ear, leaving out any line she will have to answer from. */
+function byEar(scene: Scenario, random: () => number): Extract<Step, { kind: 'drill' }>[] {
+  const listened = new Set(scene.turns.flatMap((t) => (t.speaker === 'learner' && t.keys ? [t.id] : [])));
+  const lines = scene.turns.flatMap((t) => (t.speaker === 'partner' && !listened.has(t.next ?? '') ? [t.line] : []));
+  return shuffled(lines, random)
+    .slice(0, MAX_BY_EAR)
+    .map((target, i) => ({
+      kind: 'drill',
+      sceneId: scene.id,
+      why: 'extra',
+      blind: true,
+      drill: { id: `ear-${i}`, kind: 'shadow', chunkIds: [], prompt: 'Say back what you hear.', target },
+    }));
 }
 
 const ORDER: SentenceDrill['kind'][] = ['shadow', 'swap', 'build', 'respond', 'recall', 'catch'];

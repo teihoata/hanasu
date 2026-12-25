@@ -63,12 +63,12 @@ function Session({ onAgain }: { onAgain: () => void }) {
 
   const scene = plan.scenes.find((s) => s.id === step.sceneId);
   if (!scene) return null;
-  const item = { scene, drill: step.drill };
+  const item = { scene, drill: step.drill, blind: step.blind };
   return (
     <div>
       {door && <Doorway id={step.sceneId} title="Today" onOpen={begin} />}
       <TopBar title="Today">
-        <span className="text-sm font-bold text-ink-soft">{step.why === 'new' ? `New: ${titleOf(step.sceneId)}` : 'Bringing it back'}</span>
+        <span className="text-sm font-bold text-ink-soft">{step.why === 'review' ? 'Bringing it back' : `${step.why === 'new' ? 'New: ' : ''}${titleOf(step.sceneId)}`}</span>
       </TopBar>
       <main className="page-column space-y-4" data-step={index}>
         <Bar value={index / steps.length} label={`Step ${index + 1} of ${steps.length}`} />

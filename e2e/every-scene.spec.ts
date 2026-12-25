@@ -1,7 +1,9 @@
 import { readdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { rubyPieces, rubyToPlain } from '../src/core/ruby.js';
+import { rubyToPlain } from '../src/core/ruby.js';
 import type { Scenario } from '../src/core/types.js';
+import { vary } from '../src/core/variation.js';
+import { pickTiles } from './player.js';
 
 /** Every place on the street, played to its end: the scene, its twists, its drills and its ear training. */
 const files = readdirSync(new URL('../src/content/scenarios/', import.meta.url));
@@ -33,16 +35,21 @@ for (const file of files) {
   test(`${file.replace('.ts', '')} plays to the end`, async ({ page }) => {
     const problems: string[] = [];
     page.on('pageerror', (error) => problems.push(error.message));
-    const { default: scene } = (await import(`../src/content/scenarios/${file}`)) as { default: Scenario };
+    const { default: template } = (await import(`../src/content/scenarios/${file}`)) as { default: Scenario };
     await hurried(page);
     await page.goto('/');
-    await page.locator(`a[href="#/scene/${scene.id}"]`).click();
+    await page.getByRole('button', { name: 'Skip, start from the beginning' }).click();
+    await page.locator(`a[href="#/scene/${template.id}"]`).click();
 
-    for (const from of [null, ...scene.twists]) {
+    // Each time through is a new version of the scene.
+    let plays = 0;
+    for (const twistId of [null, ...template.twists.map((t) => t.id)]) {
+      const scene = vary(template, plays);
+      const from = scene.twists.find((t) => t.id === twistId);
       if (from) await visit(page, `/scene/${scene.id}`);
-      await page.getByRole('button', { name: from ? /Twist: another day/ : /Your turn/ }).click();
+      await page.getByRole('button', { name: from ? from.briefing : /Your turn/ }).click();
       let id = from?.startTurnId ?? scene.startTurnId;
-      for (let turns = 0; id && turns < 40; turns++) {
+      for (let turns = 0; id && turns < 60; turns++) {
         const turn = scene.turns.find((t) => t.id === id);
         if (turn?.speaker === 'learner') {
           await expect(page.getByText(turn.intent, { exact: true })).toBeVisible();
@@ -53,21 +60,17 @@ for (const file of files) {
         } else id = turn?.next ?? '';
       }
       await expect(page.getByText('よくできました！')).toBeVisible();
+      plays++;
     }
+    const scene = vary(template, plays);
     await expect(page.getByRole('img', { name: '3 of 3 stamps' })).toBeVisible();
 
     await visit(page, `/drill/${scene.id}`);
     for (const drill of scene.drills) {
       await expect(page.getByRole('heading', { name: drill.prompt })).toBeVisible();
       if (drill.kind === 'catch') await page.getByRole('button', { name: drill.choices[drill.answerIndex] ?? '' }).click();
-      else if (drill.kind === 'build') {
-        for (const tile of drill.tiles) {
-// Furigana sits between the kanji, so tiles are found by all their text.
-          const text = rubyPieces(tile).map((piece) => piece.base + (piece.reading ?? '')).join('');
-          await page.locator('.tile:not([data-used="true"]):not(.pop)').getByText(text, { exact: true }).first().click();
-        }
-        await page.getByRole('button', { name: 'Check' }).click();
-      } else await type(page, rubyToPlain(drill.target.jp));
+      else if (drill.kind === 'build') await pickTiles(page, drill.tiles);
+      else await type(page, rubyToPlain(drill.target.jp));
       await expect(page.getByText(/You caught it!|That’s it!|a touch slow/)).toBeVisible();
       await page.getByRole('button', { name: /^(Next|Finish)$/ }).click();
     }

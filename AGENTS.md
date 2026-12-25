@@ -36,6 +36,12 @@ no heavy build beside it. The VM swaps and stalls otherwise. If the browser is m
 - A new scene is one file, `src/content/scenarios/<id>.ts`, with a default export. It is found by
   itself and checked by `tests/content.test.ts`. A chunk is introduced by one scene only; others list
   it in `reviews`, which works once the scene that introduces it is on your branch.
+- What changes between plays goes in the scene's `slots`, used as `<id>` or `<id.fact>` in any line. The
+  first value of each is the first play. A turn's `keys` are details she must have heard, so its
+  `intent` must not name them. Give each new chunk two `recalls` or more. `src/core/variation.ts` has
+  the rules, and `tests/variation.test.ts` checks every version.
+- Saved progress is version 2. Changing its shape needs a step from every earlier version in
+  `parseProgress`, with a test.
 - Colours come from `src/web/theme.css` (`bg-paper`, `text-ink`, `bg-ai`). Tailwind's own palette is
   off. Vermilion (`shu`) is only for the learner's turn to speak.
 - The service worker is only in the build. After a rebuild, close every tab of the app to see the new
