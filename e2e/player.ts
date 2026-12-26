@@ -78,6 +78,28 @@ export const phone = async (page: Page) => {
   });
 };
 
+/**
+ * Someone past the first visit who finds the words herself. `taught` are the phrases she has already
+ * copied; any other is still shown to her the first time.
+ */
+export const settled = (page: Page, taught: string[] = []) =>
+  page.addInitScript(
+    (help) => {
+      if (localStorage.getItem('hanasu.progress')) return;
+      const settings = { furigana: 'always', romaji: false, speechRate: 1, quietMode: false, dailyGoalSentences: 10, partner: 'scripted', support: 'none' };
+      const saved = { schemaVersion: 2, createdAt: 0, settings, scenarios: {}, mastery: {}, days: [], unprompted: {}, placement: { at: 0, level: 1 }, help };
+      localStorage.setItem('hanasu.progress', JSON.stringify(saved));
+    },
+    Object.fromEntries(taught.map((key) => [key, { stage: 3, good: 0 }])),
+  );
+
+/** Past the first visit and out on the street, by the shortest way. */
+export async function toTheStreet(page: Page, base = '') {
+  await page.getByRole('button', { name: /still learning the basics/ }).click();
+  await page.waitForURL(/#\/today/);
+  await page.goto(`${base}/#/`);
+}
+
 export async function speak(page: Page, jp: string) {
   await page.evaluate((text) => (window.say = text), rubyToPlain(jp));
   await page.getByRole('button', { name: 'Speak', exact: true }).click();
@@ -95,7 +117,7 @@ export async function pickTiles(page: Page, tiles: string[]) {
 /** Answers the drill on screen, `said` in place of the right answer. Returns its question. */
 export async function answerDrill(page: Page, said?: string): Promise<string> {
   const prompt = await page.getByRole('heading', { level: 2 }).first().innerText();
-  if (prompt === 'Say back what you hear.') {
+  if (prompt === 'Say back what you hear.' || prompt.startsWith('A new phrase')) {
     // Nothing on screen says what it was, so she repeats what the phone just said.
     await speak(page, await page.evaluate(() => window.heard ?? ''));
     return `by ear: ${await page.evaluate(() => window.heard ?? '')}`;
@@ -103,7 +125,8 @@ export async function answerDrill(page: Page, said?: string): Promise<string> {
   const drill = drillsFor(await nameOf(page)).get(prompt);
   if (!drill) throw new Error(`No drill asks "${prompt}"`);
   if (drill.kind === 'catch') await page.getByRole('button', { name: drill.choices[drill.answerIndex] ?? '' }).click();
-  else if (drill.kind === 'build') await pickTiles(page, drill.tiles);
+  // Someone being shown the way says it; otherwise it is built from its pieces.
+  else if (drill.kind === 'build' && (await page.locator('.tile').count())) await pickTiles(page, drill.tiles);
   else await speak(page, said ?? drill.target.jp);
   return prompt;
 }

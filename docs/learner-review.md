@@ -178,6 +178,32 @@ other. Some belong to cartoon-like characters and sound younger or brighter than
 words are right far more surely than the melody: every line was compared with its furigana, but nobody
 has checked the pitch accent. Terms, credits and how they are made: [voices.md](voices.md).
 
+## Thrown in at the deep end (26/12/2026)
+
+The learner tried the live app: *“It's still a bit hard to know what to say. It's like being thrown
+deep in when I'm still struggling with the basics.”* The review above missed it: it was written by
+someone who could already guess the answers. The first screen played a clerk's question and asked for
+an answer before anything had been taught; in a conversation the meaning was hidden, and the full
+answer only came after a miss.
+
+| | Before | Now, in the guided way |
+| --- | --- | --- |
+| First visit | A spoken test | A choice; the basics have no test |
+| Her turn | An English instruction | What they said and what it means, what she wants to say, and the answer to say |
+| A new phrase | Asked straight away | Heard, understood and copied first |
+| Help | Idea, chunk, first words | Whole answer, gap, meaning, nothing; fades by phrase, back after a miss |
+| Stuck | Hints, then the partner | **Show me what to say**, any time |
+| Pace | A 15 second nudge, timed replies | One thing at a time, no clock |
+
+People already playing are asked once whether to switch, and keep everything either way.
+
+**Known limits.** Speech checking says which words it heard, so reading the answer well and knowing it
+look the same: that is why help fades only over several goes, and why a shown answer never counts as
+said unaided. The gap is placed by rule (the frame's words, else the second half), not by hand. The
+English is meaning, not word for word, so at the meaning-only stage another correct sentence may be
+marked wrong: **Mine meant the same** is there for that. Whether two goes per stage is the right pace
+is a guess until she has used it for a week.
+
 ## Lines for a native speaker to check
 
 Readings were checked by a test against the romaji for every version of every line, which catches

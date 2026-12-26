@@ -6,6 +6,8 @@ import { Icon } from './components/Icon.js';
 import { SCENARIO_IDS, type Scenario } from '../core/types.js';
 import { useReminders } from './game/reminders.js';
 import { setCalm } from './game/update.js';
+import { supportOf } from '../core/support.js';
+import { Offer } from './screens/Offer.js';
 import { Unheard } from './components/Unheard.js';
 import { GameProvider, useGame, useRoute } from './game/state.js';
 import { Drills, type DrillItem } from './screens/Drill.js';
@@ -37,6 +39,8 @@ function Screen() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [path]);
+  // Someone from before there was a choice of help is asked about it, once.
+  const offer = !first && page === '' && !settings.support;
   // The street is where a new version can be switched to: nothing is under way there.
   const street = page === '' && !first;
   useEffect(() => setCalm(street), [street]);
@@ -44,7 +48,7 @@ function Screen() {
   // As it will go the next time she plays it. Each screen keeps the one it opened with.
   const scene = sceneId && playScene(sceneId, progress.scenarios[sceneId]?.plays ?? 0, settings.name);
   // Inside a scene there is only the way back, so a thumb can't leave a conversation by accident.
-  const inside = page === 'today' || (first && page === '') || (!!scene && ['scene', 'drill', 'ear', 'talk'].includes(page));
+  const inside = offer || page === 'today' || (first && page === '') || (!!scene && ['scene', 'drill', 'ear', 'talk'].includes(page));
   const title = catalog.find((c) => c.id === id)?.title ?? '';
 
   return (
@@ -67,6 +71,8 @@ function Screen() {
         <Talk key={path} id={scene.id} title={title} twistId={extra} />
       ) : first ? (
         <Welcome onLeave={() => setFirst(false)} />
+      ) : offer ? (
+        <Offer />
       ) : (
         <Home />
       )}
@@ -98,12 +104,15 @@ function Nav({ page }: { page: string }) {
 
 /** Things the partner may say, by ear alone: hear it, say it back, then read it. */
 function Ear({ scene, title }: { scene: Scenario; title: string }) {
+  const { progress } = useGame();
+  // Being shown the way, the words are there to read as well.
+  const [blind] = useState(supportOf(progress) !== 'full');
   const [items] = useState<DrillItem[]>(() =>
     listeningLines(scene)
       .map((target) => [Math.random(), target] as const)
       .sort(([a], [b]) => a - b)
       .slice(0, 6)
-      .map(([, target], i) => ({ scene, blind: true, drill: { id: `ear-${i}`, kind: 'shadow', chunkIds: [], prompt: 'Say back what you hear.', target } })),
+      .map(([, target], i) => ({ scene, blind, drill: { id: `ear-${i}`, kind: 'shadow', chunkIds: [], prompt: 'Say back what you hear.', target } })),
   );
   return <Drills items={items} title={`${title} by ear`} back={`/scene/${scene.id}`} onward={{ label: 'Now have the conversation', path: `/talk/${scene.id}` }} />;
 }

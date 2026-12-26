@@ -45,7 +45,9 @@ function Session({ onAgain }: { onAgain: () => void }) {
   // The voices of the places ahead, in the order they come.
   useEffect(() => void prepare(plan.steps.map(({ sceneId }) => sceneId)), [plan]);
 
-  if (done) return <Finished {...done} onAgain={onAgain} />;
+  // After one of the First steps, more of them is there for the asking.
+  const basics = catalog.some((entry) => entry.level === 0 && entry.id === plan.talkId);
+  if (done) return <Finished {...done} basics={basics} onAgain={onAgain} />;
   if (!step) return null;
 
   const next = () => {
@@ -103,7 +105,7 @@ function Session({ onAgain }: { onAgain: () => void }) {
   );
 }
 
-function Finished({ result, said, onAgain }: { result: Result; said: Utterance[]; onAgain: () => void }) {
+function Finished({ result, said, basics, onAgain }: { result: Result; said: Utterance[]; basics: boolean; onAgain: () => void }) {
   const { progress, settings } = useGame();
   const [diaryAnswered] = useState(settings.voiceDiary !== undefined || settings.quietMode || !canRecord());
   const [now] = useState(() => Date.now());
@@ -154,7 +156,7 @@ function Finished({ result, said, onAgain }: { result: Result; said: Utterance[]
             {talk.why === 'new' && ', for the first time'}
           </p>
           <p className="text-sm text-ink-soft">
-            {twist?.briefing ?? catalog.find((entry) => entry.id === talk.sceneId)?.goal}
+            {twist?.briefing ?? `${catalog.find((entry) => entry.id === talk.sceneId)?.goal.replace(/\.$/, '')}.`}
             {due > 0 && ` And ${due} ${due === 1 ? 'phrase' : 'phrases'} to bring back.`}
           </p>
         </section>
@@ -167,7 +169,7 @@ function Finished({ result, said, onAgain }: { result: Result; said: Utterance[]
       <div className="space-y-3">
         <Button onClick={() => go('/')}>Done for today</Button>
         <Button kind="quiet" onClick={onAgain}>
-          <Icon name="repeat" /> One more round, 4 min
+          <Icon name={basics ? 'next' : 'repeat'} /> {basics ? 'Keep going: next step' : 'One more round, 4 min'}
         </Button>
       </div>
 

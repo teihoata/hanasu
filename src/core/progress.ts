@@ -33,7 +33,8 @@ export const DEFAULT_SETTINGS: UserSettings = {
 };
 
 export function newProgress(now: Timestamp): UserProgress {
-  return { schemaVersion: 2, createdAt: now, settings: { ...DEFAULT_SETTINGS }, scenarios: {}, mastery: {}, days: [], unprompted: {} };
+  // Anyone new is shown what to say first. Not a default in DEFAULT_SETTINGS: older saves are asked.
+  return { schemaVersion: 2, createdAt: now, settings: { ...DEFAULT_SETTINGS, romaji: true, support: 'full' }, scenarios: {}, mastery: {}, days: [], unprompted: {} };
 }
 
 export interface Attempt {
@@ -42,6 +43,8 @@ export interface Attempt {
   outcome: SpeechEvaluation['outcome'];
   /** How many hints were open, or the partner had to help. */
   hintsUsed?: number;
+  /** Some or all of the answer was on screen: no failure, and no proof either. It comes back soon. */
+  assisted?: boolean;
   at: Timestamp;
 }
 
@@ -65,7 +68,7 @@ export function schedule(before: MasteryStats | undefined, attempt: Omit<Attempt
     dueAt: attempt.at,
   };
   const right = attempt.outcome === 'natural' || attempt.outcome === 'understood';
-  const unaided = right && !attempt.hintsUsed;
+  const unaided = right && !attempt.hintsUsed && !attempt.assisted;
   let { ease, intervalDays, streak } = stats;
 
   if (unaided) {
@@ -74,6 +77,8 @@ export function schedule(before: MasteryStats | undefined, attempt: Omit<Attempt
     // Practising again before it is due proves less, so it doesn't stretch the interval.
     const early = stats.attempts > 0 && !isUp(stats, attempt.at);
     if (!early) intervalDays = streak === 1 || intervalDays === 0 ? 1 : streak === 2 ? 3 : intervalDays * ease;
+  } else if (right && attempt.assisted) {
+    intervalDays = 1;
   } else if (right || attempt.outcome === 'close') {
     // Got there with help or a slip: see it again soon.
     streak = 0;
@@ -104,9 +109,12 @@ export function recordAttempt(progress: UserProgress, attempt: Attempt): UserPro
   if (attempt.outcome === 'unheard') return progress;
   const mastery = { ...progress.mastery };
   const unprompted = { ...progress.unprompted };
-  const alone = attempt.mode === 'speak' && !attempt.hintsUsed && (attempt.outcome === 'natural' || attempt.outcome === 'understood');
+  const alone = attempt.mode === 'speak' && !attempt.hintsUsed && !attempt.assisted && (attempt.outcome === 'natural' || attempt.outcome === 'understood');
   for (const id of new Set(attempt.chunkIds)) {
-    mastery[id] = { ...mastery[id], [attempt.mode]: schedule(mastery[id]?.[attempt.mode], attempt) };
+    // What is brought back goes by the furthest skill, so a helped answer has to move that one.
+    const further = attempt.assisted ? (['speak', 'form'] as const).find((mode) => mastery[id]?.[mode]) : undefined;
+    const mode = further && attempt.mode !== 'speak' ? further : attempt.mode;
+    mastery[id] = { ...mastery[id], [mode]: schedule(mastery[id]?.[mode], attempt) };
     if (alone) unprompted[id] ??= attempt.at;
   }
   return { ...progress, mastery, unprompted };
@@ -318,6 +326,8 @@ export function parseProgress(text: string): UserProgress {
     Object.values(data.mastery).every(
       (modes) => isObject(modes) && Object.values(modes).every((s) => isObject(s) && stats.every((k) => Number.isFinite(s[k]))),
     ) &&
+    (data.help === undefined ||
+      (isObject(data.help) && Object.values(data.help).every((h) => isObject(h) && Number.isFinite(h.stage) && Number.isFinite(h.good)))) &&
     Array.isArray(data.days) &&
     data.days.every((day) => isObject(day) && typeof day.date === 'string' && Number.isFinite(day.sentencesSpoken));
   if (!sound) throw new Error('That is not a Hanasu progress file');

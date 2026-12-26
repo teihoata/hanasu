@@ -674,6 +674,19 @@
   .turn-dock[data-tone='good'] .text-ai-ink:not(.chip) {
     color: inherit;
   }
+  /* One thing at a time: the page scrolls as a whole, and nothing is docked over it. */
+  .talk.talk-guided {
+    display: block;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .turn-card {
+    padding-top: 0;
+  }
+  .turn-card[data-tone='good'] {
+    color: var(--ink);
+  }
   .bubble {
     padding: 0.75rem 1rem;
     border: 1.5px solid var(--thread);

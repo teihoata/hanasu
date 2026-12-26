@@ -4,6 +4,7 @@ import type { HeardSpeech } from '../../core/ports.js';
 import { catalog } from '../../content/catalog.js';
 import { findChunk, openScene } from '../../content/index.js';
 import type { AcceptedResponse, InputMode, LearnerTurn, PartnerTurn, ScenarioId, SpeechEvaluation, TurnId, UserProgress, Utterance } from '../../core/types.js';
+import { AnswerHelp } from '../components/AnswerHelp.js';
 import { AnswerPad } from '../components/AnswerPad.js';
 import { Avatar, type Mood } from '../components/Avatar.js';
 import { Backdrop } from '../components/Backdrop.js';
@@ -13,6 +14,7 @@ import { Bar, Button, Doorway, MeantTheSame, Replay, TopBar, useSay, Wave } from
 import { rubyToPlain } from '../../core/ruby.js';
 import { withPicks } from '../../core/variation.js';
 import { answersLeft, partnerLine } from '../../core/session.js';
+import { helpStage, supportOf, type Helped } from '../../core/support.js';
 import { type Memory, type Play, type Reply, type ReplyKind, respond } from '../../core/surprises.js';
 import { amend, hesitation, practise, recordScene } from '../game/progress.js';
 import { hasBackground, setPlace } from '../game/ambience.js';
@@ -51,6 +53,9 @@ const notes: Partial<Record<ReplyKind, string>> = {
   unplaced: 'They didn’t catch that, so they asked in another way.',
   silence: 'I didn’t hear that. No harm done: try again.',
 };
+
+/** How long this answer took, for the day's tally, up to a minute. */
+const practisedSince = (at: number) => Math.min(60_000, Date.now() - at);
 
 /** How long she may think before they say something, if she hasn't touched anything. */
 const PATIENCE = 15_000;
@@ -100,6 +105,10 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
   const [attempt, setAttempt] = useState(0);
   const memory = useRef<Memory>({});
   const history = useRef<NonNullable<Memory['history']>>([]);
+  /** She asked to be shown what to say, on this turn. */
+  const [peeked, setPeeked] = useState(false);
+  /** One thing at a time, everything on view and no clock, for someone being shown the way. */
+  const guided = supportOf(progress) === 'full';
   /** The partner is saying the learner's line for them. */
   const [helping, setHelping] = useState(false);
   const [done, setDone] = useState<Result | null>(null);
@@ -112,7 +121,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
   const turnStarted = useRef(0);
   /** When it first became her turn, until she has answered once: a second try has had time to think. */
   const waiting = useRef(0);
-  const beforeAnswer = useRef<{ progress: UserProgress; chunkIds: string[]; spoken: boolean } | null>(null);
+  const beforeAnswer = useRef<{ progress: UserProgress; chunkIds: string[]; spoken: boolean; help?: Helped } | null>(null);
   const scroller = useRef<HTMLElement>(null);
   const alive = useRef(true);
   useEffect(() => {
@@ -191,9 +200,14 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
   }, [turnId, done, scene.id, twist?.id, update]);
 
   useEffect(() => {
+    // No `return` of what scrolling gives back: newer browsers give a promise, which React would take for a cleanup.
+    if (guided) {
+      window.scrollTo(0, 0);
+      return;
+    }
     const log = scroller.current;
     log?.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
-  }, [log.length, verdict, aside, hints, turnId]);
+  }, [log.length, verdict, aside, hints, turnId, guided]);
 
   if (done) {
     const played = progress.scenarios[scene.id]?.finishedTwistIds ?? [];
@@ -228,6 +242,13 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
     setAside({ kind: reply.kind, mode });
   };
 
+  /** The help on screen for her turn, going by the phrases in its model answer. */
+  const asked = turn?.speaker === 'learner' ? turn : null;
+  const ids = (asked && preferred(asked, settings.focus)?.chunkIds) ?? [];
+  const keys = ids.length || !asked ? ids : [`${id}/${asked.id}`];
+  const help: Helped = { keys, stage: helpStage(progress, keys), shown: peeked };
+  const stage = help.shown ? 0 : help.stage;
+
   const answer = (current: LearnerTurn, heard: HeardSpeech, mode: InputMode, startedAt?: number) => {
     const reply = respond(live, current, heard, about(), { inputMode: mode, hesitationMs: hesitation(waiting.current, startedAt, heard.firstSoundMs) });
     const { evaluation, kind } = reply;
@@ -241,7 +262,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
     push({ who: 'you', evaluation });
     const t = tally.current;
     if (spoken) t.spoken++;
-    const practiceMs = Math.min(60_000, Date.now() - turnStarted.current);
+    const practiceMs = practisedSince(turnStarted.current);
 
     // Asking, choosing half of it, changing her mind: she spoke, and nothing was right or wrong.
     if (reply.next === undefined && kind !== 'unplaced') {
@@ -268,7 +289,10 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
       t.lines.push({ line: model.utterance, said: evaluation.transcript, note: match?.note });
     }
     const chunkIds = elsewhere ? [] : ((match ?? model)?.chunkIds ?? []);
-    beforeAnswer.current = { progress, chunkIds, spoken };
+    // The stamps are for doing it without the answer in front of her.
+    if (help.shown || help.stage < 3) hintsUsed.current++;
+    const said = elsewhere ? undefined : help;
+    beforeAnswer.current = { progress, chunkIds, spoken, help: said };
     update((p) =>
       practise(p, {
         chunkIds,
@@ -279,6 +303,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
         spoken,
         hesitationMs: evaluation.hesitationMs,
         practiceMs,
+        help: said,
       }),
     );
 
@@ -297,7 +322,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
   /** A right answer that isn't on the list. The conversation goes on as if it were. */
   const meantTheSame = (current: LearnerTurn) => {
     const was = beforeAnswer.current;
-    if (was) update((p) => amend(p, was.progress, was.chunkIds, was.spoken ? 'speak' : 'form', hints));
+    if (was) update((p) => amend(p, was.progress, was.chunkIds, was.spoken ? 'speak' : 'form', hints, undefined, was.help));
     const t = tally.current;
     t.right++;
     t.lines = t.lines.filter((entry) => entry.line !== preferred(current, settings.focus)?.utterance);
@@ -314,6 +339,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
     setVerdict(null);
     setAside(null);
     setHints(0);
+    setPeeked(false);
     setMood('idle');
     if (line) {
       setHelping(true);
@@ -341,10 +367,22 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
     await moveOn(current.rescue.next, current.rescue.line);
   };
 
-  const quiet = begun && learner && !verdict && !helping && !aside && !talking;
+  const quiet = !guided && begun && learner && !verdict && !helping && !aside && !talking;
+  const frames = (model?.chunkIds ?? []).flatMap((chunk) => findChunk(chunk)?.frame ?? []);
+  /** What they have just said: the last run of their lines. */
+  const last = log.findLastIndex((entry) => entry.who === 'partner');
+  let first = last;
+  while (log[first - 1]?.who === 'partner') first--;
+  const theirs = log.slice(Math.max(0, first), last + 1).flatMap((entry) => (entry.who === 'partner' ? [entry] : []));
+
+  const sound = hasBackground(scene.id) && (
+    <button type="button" aria-label="Background sound" aria-pressed={background} className="grid size-11 shrink-0 place-items-center rounded-full text-ai-ink" onClick={() => set({ background: !background })}>
+              <Icon name={background ? 'sound' : 'mute'} size={24} />
+            </button>
+  );
 
   return (
-    <div className="talk" data-play={play} data-scene={id} data-twist={twist?.id}>
+    <div className={guided ? 'talk talk-guided' : 'talk'} data-play={play} data-scene={id} data-twist={twist?.id}>
       <Doorway
         id={scene.id}
         title={twist ? `${title}, another day` : title}
@@ -353,13 +391,32 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
         onOpen={begin}
       />
       {quiet && <Patience key={learner.id} onQuiet={() => stay(respond(live, learner, { guesses: [] }, about()))} />}
+      {guided ? (
+        <>
+          <TopBar title={twist ? `${title}: the twist` : title} back={back}>
+            {sound}
+            <span className="w-24">
+              <Bar value={turnId === null ? 1 : cleared / Math.max(1, cleared + ahead)} label="Scene progress" />
+            </span>
+          </TopBar>
+          <div className="page-column !pb-2">
+            <div className="flex items-end gap-1">
+              <Avatar id={scene.id} mood={talking ? 'talking' : learner && !verdict && !helping ? 'listening' : mood} size={72} />
+              <ol className="min-w-0 flex-1 space-y-2" aria-live="polite" aria-label="They said">
+                {theirs.map((entry, i) => (
+                  <li key={entry.key}>
+                    <Heard line={entry.line} live={talking && i === theirs.length - 1} open={stage < 3} />
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
       <div className="talk-stage">
         <TopBar title={twist ? `${title}: the twist` : title} back={back}>
-          {hasBackground(scene.id) && (
-            <button type="button" aria-label="Background sound" aria-pressed={background} className="grid size-11 shrink-0 place-items-center rounded-full text-ai-ink" onClick={() => set({ background: !background })}>
-              <Icon name={background ? 'sound' : 'mute'} size={24} />
-            </button>
-          )}
+          {sound}
           <span className="w-24">
             <Bar value={turnId === null ? 1 : cleared / Math.max(1, cleared + ahead)} label="Scene progress" />
           </span>
@@ -368,9 +425,9 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
           <Backdrop id={scene.id} />
           <Avatar id={scene.id} mood={talking ? 'talking' : learner && !verdict && !helping ? 'listening' : mood} size={138} />
         </div>
-      </div>
+          </div>
 
-      <main ref={scroller} className="talk-log">
+          <main ref={scroller} className="talk-log">
         <ol className="page-column space-y-3 !pb-0" aria-live="polite">
           {log.map((entry, i) =>
             entry.who === 'partner' ? (
@@ -384,16 +441,19 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
             ),
           )}
         </ol>
-      </main>
+          </main>
 
-      <section className="turn-dock" data-tone={landed ? 'good' : undefined} aria-label={learner ? 'Your turn' : 'Their turn'}>
+        </>
+      )}
+
+      <section className={guided ? 'turn-card page-column' : 'turn-dock'} data-tone={landed ? 'good' : undefined} aria-label={learner ? 'Your turn' : 'Their turn'}>
         {!learner || helping ? (
           <p key="theirs" className="flex min-h-20 items-center justify-center gap-3 font-bold text-ink-soft" role="status">
             {turnId === null ? (
               <Japanese text="お{疲|つか}れさま！" className="text-lg text-ai-ink" />
             ) : (
               <>
-                <Wave on={talking} bars={7} /> {voice === false ? 'Read what they say' : 'Listen to them'}
+                <Wave on={talking} bars={7} /> {voice === false ? 'Read what they say' : guided ? 'Now: just listen' : 'Listen to them'}
               </>
             )}
           </p>
@@ -443,6 +503,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
               <div className="text-center">
                 <p className="text-xs font-bold tracking-widest text-shu-ink uppercase">Your turn</p>
                 <p className="text-xl leading-snug font-bold text-balance">{learner.intent}</p>
+                {stage === 0 && <p className="text-sm font-bold text-ink-soft">Now: listen, then tap the microphone and say it.</p>}
               </div>
               {aside && (
                 <p role="status" className="text-center text-sm">
@@ -456,11 +517,23 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
                   {hint.kind === 'idea' ? hint.text : hint.kind === 'first-words' ? <Japanese text={hint.jp} className="font-bold" /> : <ChunkHint id={hint.chunkId} />}
                 </p>
               ))}
+              <AnswerHelp
+                key={`help-${learner.id}`}
+                stage={stage}
+                model={model.utterance}
+                frames={frames}
+                // Not over their reply to something she said.
+                autoplay={!talking && !aside}
+                onShow={() => {
+                  chime('hint');
+                  setPeeked(true);
+                }}
+              />
               <AnswerPad key={`${learner.id}-${attempt}`} model={model.utterance} decoys={learner.decoys} onAnswer={(heard, mode, startedAt) => answer(learner, heard, mode, startedAt)} />
               {/* Where the answer was in what they said, there is a right one. */}
               {aside?.kind === 'unplaced' && !learner.keys && aside.mode !== 'tiles' && <MeantTheSame onClick={() => meantTheSame(learner)} />}
               <div className="flex flex-wrap justify-center gap-2 border-t border-dashed border-thread pt-3">
-                <button
+                {stage > 0 && <button
                   type="button"
                   className="chip"
                   onClick={() => {
@@ -472,7 +545,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
                 >
                   <Icon name="bulb" />
                   {hints >= learner.hints.length ? 'Let them help' : 'Hint'}
-                </button>
+                </button>}
                 {simpler && (
                   <button type="button" className="chip" onClick={() => repeat(simpler)}>
                     <Icon name="repeat" /> <span lang="ja">もう一度</span> Again
@@ -524,13 +597,13 @@ function ChunkHint({ id }: { id: string }) {
   );
 }
 
-/** Listen first: a line is sound until it is tapped. Then the Japanese, then the English. */
-function Heard({ line, live }: { line: Utterance; live: boolean }) {
+/** Listen first: a line is sound until it is tapped. Then the Japanese, then the English. `open` shows both at once. */
+function Heard({ line, live, open }: { line: Utterance; live: boolean; open?: boolean }) {
   const voice = useCanHear(line);
   const [taps, setTaps] = useState(0);
   const [playing, setPlaying] = useState(false);
   // With no voice to listen to, the words are there from the start.
-  const shown = voice === false ? 1 + (taps % 2) : taps % 3;
+  const shown = open ? 2 : voice === false ? 1 + (taps % 2) : taps % 3;
   return (
     <div className="bubble">
       <button type="button" className="block min-h-11 w-full text-left" onClick={() => setTaps(taps + 1)}>

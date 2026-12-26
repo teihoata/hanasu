@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { settled } from './player.js';
 
 /** Notes every sound played and every line given to the phone's own voice. */
 const listenIn = (page: Page) =>
@@ -29,8 +30,8 @@ test('the partner speaks from the recordings, and again with no connection', asy
   const fetched: string[] = [];
   page.on('request', (request) => request.url().includes('/audio/') && fetched.push(new URL(request.url()).pathname));
   await listenIn(page);
+  await settled(page);
   await page.goto('/#/');
-  await page.getByRole('button', { name: 'Skip, start from the beginning' }).click();
   // Nothing big is fetched until a place is opened.
   expect(fetched.filter((path) => path.endsWith('.bin'))).toEqual([]);
 

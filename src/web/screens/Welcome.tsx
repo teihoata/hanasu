@@ -18,8 +18,10 @@ import { chapters } from './Home.js';
  * stop coming out is where she starts. No quiz, no form, and she is speaking within half a minute.
  */
 export function Welcome({ onLeave }: { onLeave: () => void }) {
-  const { set, update } = useGame();
+  const { set, update, settings } = useGame();
   const [index, setIndex] = useState(-1);
+  /** Whether a moment can be peeked at: not when she asked to be tested. */
+  const [test, setTest] = useState<'offer' | 'bare'>('offer');
   const [tried, setTried] = useState<Tried[]>([]);
   const { tally, mark, meant } = useTally('First words');
   const answered = useRef<Tried['outcome']>('skipped');
@@ -30,43 +32,44 @@ export function Welcome({ onLeave }: { onLeave: () => void }) {
     window.scrollTo(0, 0);
   }, [index]);
 
-  const place = (to: 1 | 2 | 3 | 4) => update((p) => ({ ...p, placement: { at: Date.now(), level: to } }));
+  const place = (to: 0 | 1 | 2 | 3 | 4) => update((p) => ({ ...p, placement: { at: Date.now(), level: to } }));
   const leave = (to: string) => {
     onLeave();
     go(to);
   };
 
   if (index === -1) {
+    const begin = (kind: 'offer' | 'bare') => {
+      setTest(kind);
+      setIndex(0);
+    };
     return (
       <main className="page-column enter flex min-h-dvh flex-col justify-center gap-6 text-center">
-        <Koto mood="happy" size={150} className="mx-auto" />
+        <Koto mood="happy" size={130} className="mx-auto" />
         <div>
           <Japanese text="{話|はな}しましょう！" className="block text-4xl leading-loose font-bold text-ai-ink" />
-          <h1 className="text-2xl leading-snug font-bold text-balance">You know more Japanese than you can say. Let’s fix that.</h1>
-          <p className="mt-3 text-ink-soft">I’m Koto. I’ll put you in a few everyday moments, and you say what you’d say. Two minutes, no score, and I’ll know where to start.</p>
+          <h1 className="text-2xl leading-snug font-bold text-balance">Hi, I’m Koto. Where are you with speaking?</h1>
+          <p className="mt-3 text-ink-soft">Pick whichever sounds like you. Nothing is scored, and you can change your mind later.</p>
         </div>
         <div className="space-y-3">
-          <Button kind="lamp" className="min-h-16 text-xl" onClick={() => setIndex(0)}>
-            <Icon name="mic" size={26} /> Start talking
-          </Button>
-          <Button
-            kind="quiet"
+          <Start
+            kind="lamp"
+            title="I’m still learning the basics"
+            note="No test. I show you what to say, then you say it."
             onClick={() => {
-              set({ quietMode: true });
-              setIndex(0);
+              place(0);
+              leave('/today');
             }}
-          >
-            <Icon name="keyboard" /> I can’t speak just now
-          </Button>
+          />
+          <Start title="I know phrases but freeze" note="A few everyday moments. Peek at the answer whenever you like." onClick={() => begin('offer')} />
+          <Start title="Test me" note="The same moments, with no peeking." onClick={() => begin('bare')} />
           <button
             type="button"
-            className="mx-auto flex min-h-11 items-center px-4 font-bold text-ink-soft"
-            onClick={() => {
-              place(1);
-              leave('/');
-            }}
+            aria-pressed={settings.quietMode}
+            className="chip mx-auto flex"
+            onClick={() => set({ quietMode: !settings.quietMode })}
           >
-            Skip, start from the beginning
+            <Icon name={settings.quietMode ? 'check' : 'keyboard'} /> I can’t speak just now
           </button>
         </div>
       </main>
@@ -86,11 +89,13 @@ export function Welcome({ onLeave }: { onLeave: () => void }) {
         key={index}
         ready
         calm
+        test={test}
         last={false}
         skip="I don’t know this one yet"
         item={item}
         onResult={(outcome) => {
-          answered.current = outcome.outcome;
+          // Peeked at: no harm, but it says nothing about where to start.
+          answered.current = outcome.help?.shown ? 'skipped' : outcome.outcome;
           mark(item, outcome);
         }}
         onMeant={() => {
@@ -104,6 +109,15 @@ export function Welcome({ onLeave }: { onLeave: () => void }) {
         }}
       />
     </main>
+  );
+}
+
+function Start({ title, note, onClick, kind = 'quiet' }: { title: string; note: string; onClick: () => void; kind?: 'quiet' | 'lamp' }) {
+  return (
+    <Button kind={kind} className="min-h-18 flex-col !gap-0.5 py-3" onClick={onClick}>
+      <span className="text-xl">{title}</span>
+      <span className="text-sm font-medium">{note}</span>
+    </Button>
   );
 }
 
@@ -129,8 +143,9 @@ function Placed({ level, spoken, right, onPlace, onLeave }: { level: 1 | 2 | 3 |
       </div>
       <section className="slip p-4">
         <p className="text-sm font-bold text-ink-soft">Your path starts at</p>
-        <p className="text-xl font-bold text-ai-ink">{chapter?.title}</p>
+        <p className="text-xl font-bold text-ai-ink">{chapter?.title ?? 'The basics'}</p>
         <p className="text-sm text-ink-soft">First stop: {first?.title}. Everything else is open too.</p>
+        <p className="mt-2 text-sm text-ink-soft">I’ll show you what to say first. Change that in Settings any time.</p>
       </section>
       <section className="slip p-4">
         <NameField />

@@ -10,6 +10,7 @@ import { NameField } from '../components/NameField.js';
 import { ReminderSettings } from '../components/Reminder.js';
 import { Replay } from '../components/ui.js';
 import { showSpace, spaceUsed } from '../../core/diary.js';
+import { pastBasics, toBasics } from '../../core/support.js';
 import { useTakes } from '../game/diary.js';
 import { canRecord } from '../game/record.js';
 import { localDate, showDate } from '../game/progress.js';
@@ -88,7 +89,7 @@ function Offline() {
 }
 
 export function Settings() {
-  const { progress, settings, set } = useGame();
+  const { progress, settings, set, update } = useGame();
   const online = useOnline();
   const takes = useTakes() ?? [];
   const voice = useCanHear(sample);
@@ -112,6 +113,31 @@ export function Settings() {
         </section>
         <section className="slip p-4">
           <NameField />
+        </section>
+        <section className="slip px-4 py-1">
+          <Choice
+            label="Help with what to say"
+            value={settings.support ?? 'none'}
+            // Turning the help up brings the romaji with it; it can be switched off again below.
+            onChange={(support) => set(support === 'full' && settings.support !== 'full' ? { support, romaji: true } : { support })}
+            options={[['full', 'Show me'], ['some', 'A little'], ['none', 'None']]}
+          />
+          <p className="pb-3 text-sm text-ink-soft">
+            {settings.support === 'full'
+              ? 'The answer first, fading as each phrase sticks.'
+              : settings.support === 'some'
+                ? 'You get what it means in English, and find the Japanese.'
+                : 'Just the moment. “Show me what to say” is still one tap away.'}{' '}
+            A new phrase is always shown first.
+          </p>
+          <div className="border-t border-thread">
+            <Toggle
+              label="I am still learning the basics"
+              help="First steps comes first, with everything shown. Nothing is lost"
+              on={progress.placement?.level === 0}
+              onChange={(on) => update((p) => (on ? toBasics(p, Date.now()) : pastBasics(p, Date.now())))}
+            />
+          </div>
         </section>
         <section className="slip divide-y divide-thread px-4 py-1">
           <Toggle label="Furigana" help="Small kana above kanji" on={settings.furigana !== 'never'} onChange={(on) => set({ furigana: on ? 'always' : 'never' })} />

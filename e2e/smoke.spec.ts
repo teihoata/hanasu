@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { toTheStreet } from './player.js';
 
 /** Stands in for the phone's recogniser: each press of the mic "hears" the next line. */
 async function fakeRecogniser(page: Page, lines: string[]) {
@@ -29,7 +30,7 @@ test('map to conversation to summary, by voice', async ({ page }) => {
   test.slow();
   await fakeRecogniser(page, ['はい、お願いします', '袋を大丈夫です', '袋は大丈夫です', 'はい、二膳お願いします', 'カードでお願いします']);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Skip, start from the beginning' }).click();
+  await toTheStreet(page);
   await expect(page.getByRole('heading', { name: 'Your neighbourhood' })).toBeVisible();
   await page.getByRole('link', { name: /Convenience store/ }).click();
   await page.getByRole('button', { name: /Your turn/ }).click();
@@ -52,7 +53,7 @@ test('map to conversation to summary, by voice', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Convenience store done' })).toBeVisible({ timeout: 15_000 });
 
   await page.getByRole('button', { name: 'Back to the street' }).click();
-  await expect(page.getByRole('img', { name: '2 of 3 stamps' })).toBeVisible();
+  await expect(page.getByRole('img', { name: '1 of 3 stamps' })).toBeVisible();
 });
 
 test('typing and tiles work where the phone cannot listen, and offline', async ({ page, context }) => {
@@ -67,6 +68,8 @@ test('typing and tiles work where the phone cannot listen, and offline', async (
   await expect(page.getByText('Sounds natural')).toBeVisible();
 
   await page.goto('/#/drill/konbini');
+  // Someone new copies a line before being quizzed on one.
+  await page.getByRole('button', { name: 'Skip' }).click();
   await page.getByRole('button', { name: 'A bag' }).click();
   await expect(page.getByText('You caught it!')).toBeVisible();
 
@@ -82,15 +85,16 @@ test('a warm up runs to its summary, and settings stick', async ({ page }) => {
   await noRecogniser(page);
   await page.goto('/#/drill/konbini');
   await page.getByRole('button', { name: 'Tap to go in' }).click();
+  await page.getByRole('button', { name: 'Skip' }).click();
   await page.getByRole('button', { name: 'A bag' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
-  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Skip' }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Skip' }).click();
   await expect(page.getByRole('button', { name: 'Back to the street' })).toBeVisible();
 
   await page.goto('/#/settings');
-  await page.getByRole('switch', { name: /Romaji/ }).check();
+  await page.getByRole('switch', { name: /Romaji/ }).uncheck();
   await page.reload();
-  await expect(page.getByRole('switch', { name: /Romaji/ })).toBeChecked();
+  await expect(page.getByRole('switch', { name: /Romaji/ })).not.toBeChecked();
   // Nothing may be wider than the phone.
   for (const path of ['/', '/#/progress', '/#/scene/making-friends', '/#/settings']) {
     await page.goto(path);
@@ -133,11 +137,11 @@ test('progress can be saved to a file and restored', async ({ page }) => {
   const file = await download.path();
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await expect(page.getByLabel('Build it')).toHaveAttribute('aria-valuenow', '0');
+  await expect(page.getByLabel('Hear it')).toHaveAttribute('aria-valuenow', '0');
   page.on('dialog', (dialog) => void dialog.accept());
   await page.getByLabel('Progress file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
   await expect(page.getByText(/isn’t a Hanasu progress file/)).toBeVisible();
   await page.getByLabel('Progress file').setInputFiles(file);
   await expect(page.getByText('Your progress is back.')).toBeVisible();
-  await expect(page.getByLabel('Build it')).not.toHaveAttribute('aria-valuenow', '0');
+  await expect(page.getByLabel('Hear it')).not.toHaveAttribute('aria-valuenow', '0');
 });
