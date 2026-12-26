@@ -522,7 +522,8 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
                 stage={stage}
                 model={model.utterance}
                 frames={frames}
-                autoplay
+                // Not over their reply to something she said.
+                autoplay={!talking && !aside}
                 onShow={() => {
                   chime('hint');
                   setPeeked(true);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { phone, speak } from './player.js';
+import { settled, templates, phone, speak } from './player.js';
 
 /** Off the expected path, by voice: the partner answers what she said, and the scene goes on from there. */
 
@@ -13,6 +13,8 @@ test('a café that listens: questions, another drink, a changed mind and a no', 
   page.on('pageerror', (error) => problems.push(error.message));
   await phone(page);
   await sameWords(page);
+  // What they say back is the point here, so she is someone who needs no answer read to her.
+  await settled(page, templates.flatMap((scene) => [...scene.introduces.map((chunk) => chunk.id), ...scene.turns.map((turn) => `${scene.id}/${turn.id}`)]));
   await page.goto('/#/talk/cafe');
   await page.getByRole('button', { name: 'Tap to go in' }).click();
   await expect(page.getByText('Your turn')).toBeVisible();

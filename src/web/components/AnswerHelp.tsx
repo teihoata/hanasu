@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { withGap } from '../../core/support.js';
 import type { HelpStage, RubyText, Utterance } from '../../core/types.js';
 import { useGame } from '../game/state.js';
@@ -23,22 +23,27 @@ export function AnswerHelp({
   /** The frames of the phrases in it, so the gap falls on the one being learnt. */
   frames: RubyText[];
   onShow: () => void;
-  /** Say the answer as it comes up, so it is heard before it is asked for. */
+  /** Say the answer once, as soon as this is true, so it is heard before it is asked for. */
   autoplay?: boolean;
 }) {
   const { settings, set } = useGame();
   const say = useSay();
+  const played = useRef(false);
   useEffect(() => {
-    if (!autoplay || stage !== 0) return;
+    if (!autoplay || stage !== 0 || played.current) return;
     let here = true;
     // A tick later, so a screen that is gone at once says nothing.
-    void Promise.resolve().then(() => here && void say(model));
+    void Promise.resolve().then(() => {
+      if (!here) return;
+      played.current = true;
+      void say(model);
+    });
     return () => {
       here = false;
     };
-    // Each answer once: not again when the speed or the name changes.
+    // Once a turn: a changed drink must not talk over their reply to it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [model.jp, stage === 0]);
+  }, [autoplay, stage]);
 
   return (
     <div className="space-y-2">
