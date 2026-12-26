@@ -71,7 +71,7 @@ function Screen() {
         <Home />
       )}
       {!inside && <Nav page={page} />}
-      <Unheard key={path} />
+      <Unheard key={`unheard-${path}`} />
     </div>
   );
 }
