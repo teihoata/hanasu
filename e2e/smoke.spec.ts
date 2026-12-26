@@ -137,11 +137,11 @@ test('progress can be saved to a file and restored', async ({ page }) => {
   const file = await download.path();
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await expect(page.getByLabel('Build it')).toHaveAttribute('aria-valuenow', '0');
+  await expect(page.getByLabel('Hear it')).toHaveAttribute('aria-valuenow', '0');
   page.on('dialog', (dialog) => void dialog.accept());
   await page.getByLabel('Progress file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
   await expect(page.getByText(/isn’t a Hanasu progress file/)).toBeVisible();
   await page.getByLabel('Progress file').setInputFiles(file);
   await expect(page.getByText('Your progress is back.')).toBeVisible();
-  await expect(page.getByLabel('Build it')).not.toHaveAttribute('aria-valuenow', '0');
+  await expect(page.getByLabel('Hear it')).not.toHaveAttribute('aria-valuenow', '0');
 });

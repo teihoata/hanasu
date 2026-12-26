@@ -4,13 +4,16 @@ import { catalog } from '../src/content/catalog.js';
 import { rubyToPlain } from '../src/core/ruby.js';
 import type { Scenario } from '../src/core/types.js';
 import { vary } from '../src/core/variation.js';
-import { pickTiles, withoutRecordings, toTheStreet } from './player.js';
+import { pickTiles, settled, templates, withoutRecordings } from './player.js';
 
 /** Every place on the street, played to its end: the scene, its twists, its drills and its ear training. */
 const files = readdirSync(new URL('../src/content/scenarios/', import.meta.url));
 
 // Reduced motion: a click waits for a moving button, and there are hundreds here.
 test.use({ contextOptions: { reducedMotion: 'reduce' }, trace: 'off' });
+
+/** Every phrase: each chunk, and each turn that has none. */
+const all = templates.flatMap((scene) => [...scene.introduces.map((chunk) => chunk.id), ...scene.turns.map((turn) => `${scene.id}/${turn.id}`)]);
 
 /** A phone with a Japanese voice and no recogniser, whose waits are over in a moment. */
 const hurried = (page: Page) =>
@@ -39,8 +42,8 @@ for (const file of files) {
     const { default: template } = (await import(`../src/content/scenarios/${file}`)) as { default: Scenario };
     await withoutRecordings(page);
     await hurried(page);
+    await settled(page, all);
     await page.goto('/');
-    await toTheStreet(page);
     await page.locator(`a[href="#/scene/${template.id}"]`).click();
 
     // Each time through is a new version of the scene.

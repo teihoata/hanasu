@@ -78,6 +78,21 @@ export const phone = async (page: Page) => {
   });
 };
 
+/**
+ * Someone past the first visit who finds the words herself. `taught` are the phrases she has already
+ * copied; any other is still shown to her the first time.
+ */
+export const settled = (page: Page, taught: string[] = []) =>
+  page.addInitScript(
+    (help) => {
+      if (localStorage.getItem('hanasu.progress')) return;
+      const settings = { furigana: 'always', romaji: false, speechRate: 1, quietMode: false, dailyGoalSentences: 10, partner: 'scripted', support: 'none' };
+      const saved = { schemaVersion: 2, createdAt: 0, settings, scenarios: {}, mastery: {}, days: [], unprompted: {}, placement: { at: 0, level: 1 }, help };
+      localStorage.setItem('hanasu.progress', JSON.stringify(saved));
+    },
+    Object.fromEntries(taught.map((key) => [key, { stage: 3, good: 0 }])),
+  );
+
 /** Past the first visit and out on the street, by the shortest way. */
 export async function toTheStreet(page: Page, base = '') {
   await page.getByRole('button', { name: /still learning the basics/ }).click();

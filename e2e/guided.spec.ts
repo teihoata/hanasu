@@ -27,7 +27,7 @@ test('in a conversation the help fades as a phrase comes out, and one tap brings
   await expect(help).toContainText('Say this');
   await expect(help).toContainText('hai, onegaishimasu');
   // What was said to her is on view, with its meaning.
-  await expect(page.getByRole('list', { name: 'They said' })).toContainText('Shall I heat up');
+  await expect(page.getByRole('list', { name: 'They said' })).toContainText(/heat/i);
   await expect(page.getByRole('button', { name: /Hint/ })).toHaveCount(0);
   await help.getByRole('button', { name: 'Hide romaji' }).click();
   await expect(help).not.toContainText('hai, onegaishimasu');

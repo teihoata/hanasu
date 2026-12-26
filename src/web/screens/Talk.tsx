@@ -200,7 +200,11 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
   }, [turnId, done, scene.id, twist?.id, update]);
 
   useEffect(() => {
-    if (guided) return window.scrollTo(0, 0);
+    // No `return` of what scrolling gives back: newer browsers give a promise, which React would take for a cleanup.
+    if (guided) {
+      window.scrollTo(0, 0);
+      return;
+    }
     const log = scroller.current;
     log?.scrollTo({ top: log.scrollHeight, behavior: 'smooth' });
   }, [log.length, verdict, aside, hints, turnId, guided]);
@@ -371,6 +375,12 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
   while (log[first - 1]?.who === 'partner') first--;
   const theirs = log.slice(Math.max(0, first), last + 1).flatMap((entry) => (entry.who === 'partner' ? [entry] : []));
 
+  const sound = hasBackground(scene.id) && (
+    <button type="button" aria-label="Background sound" aria-pressed={background} className="grid size-11 shrink-0 place-items-center rounded-full text-ai-ink" onClick={() => set({ background: !background })}>
+              <Icon name={background ? 'sound' : 'mute'} size={24} />
+            </button>
+  );
+
   return (
     <div className={guided ? 'talk talk-guided' : 'talk'} data-play={play} data-scene={id} data-twist={twist?.id}>
       <Doorway
@@ -384,6 +394,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
       {guided ? (
         <>
           <TopBar title={twist ? `${title}: the twist` : title} back={back}>
+            {sound}
             <span className="w-24">
               <Bar value={turnId === null ? 1 : cleared / Math.max(1, cleared + ahead)} label="Scene progress" />
             </span>
@@ -405,11 +416,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
         <>
       <div className="talk-stage">
         <TopBar title={twist ? `${title}: the twist` : title} back={back}>
-          {hasBackground(scene.id) && (
-            <button type="button" aria-label="Background sound" aria-pressed={background} className="grid size-11 shrink-0 place-items-center rounded-full text-ai-ink" onClick={() => set({ background: !background })}>
-              <Icon name={background ? 'sound' : 'mute'} size={24} />
-            </button>
-          )}
+          {sound}
           <span className="w-24">
             <Bar value={turnId === null ? 1 : cleared / Math.max(1, cleared + ahead)} label="Scene progress" />
           </span>

@@ -50,6 +50,11 @@ test('a café that listens: questions, another drink, a changed mind and a no', 
 
 test('she freezes, and they are kind about it', async ({ page }) => {
   await phone(page);
+  // The nudge is for someone finding the words herself: the guided way has no clock.
+  await page.addInitScript(() => {
+    const settings = { furigana: 'always', romaji: false, speechRate: 1, quietMode: false, dailyGoalSentences: 10, partner: 'scripted', support: 'none' };
+    localStorage.setItem('hanasu.progress', JSON.stringify({ schemaVersion: 2, createdAt: 0, settings, scenarios: {}, mastery: {}, days: [], unprompted: {} }));
+  });
   await page.clock.install();
   await page.goto('/#/talk/konbini');
   await page.getByRole('button', { name: 'Tap to go in' }).click();
