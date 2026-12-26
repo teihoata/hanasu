@@ -7,6 +7,7 @@
 import { rubyToPlain } from './ruby.js';
 import { drillMode } from './drills.js';
 import { dueChunks, localDate } from './progress.js';
+import { isTaught, supportOf } from './support.js';
 import { hash, seeded, shuffled } from './variation.js';
 import type { ChunkId, Scenario, ScenarioId, ScenarioSummary, SentenceDrill, SpeechOutcome, Timestamp, UserProgress } from './types.js';
 
@@ -180,7 +181,8 @@ export function buildSession({ progress, scenarios, catalog, now, minutes = SESS
       const led = scene.drills.filter((d) => d.chunkIds.includes(id));
       const [first] = [...led].sort((a, b) => order(a) - order(b));
       const [then] = (scene.recalls ?? []).filter((d) => d.chunkIds.includes(id));
-      for (const drill of [first, then]) {
+      // Copied already: it is only to be used.
+      for (const drill of isTaught(progress, id) && then ? [then] : [first, then]) {
         if (!drill || used.has(`${scene.id}/${drill.id}`)) continue;
         used.add(`${scene.id}/${drill.id}`);
         ready.push({ kind: 'drill', sceneId: scene.id, drill, why: 'new' });
@@ -221,7 +223,8 @@ export function buildSession({ progress, scenarios, catalog, now, minutes = SESS
   if (scene) {
     const more = [...(scene.recalls ?? []), ...scene.drills.filter((d) => d.kind !== 'catch')].filter((d) => !used.has(`${scene.id}/${d.id}`));
     const said = shuffled(more, random).map((drill) => ({ kind: 'drill' as const, sceneId: scene.id, drill, why: 'extra' as const }));
-    const heard = byEar(scene, random);
+    // Lines she was never taught, with no words to see: not for someone being shown the way.
+    const heard = supportOf(progress) === 'full' ? [] : byEar(scene, random);
     // Turn about, so that it is never five of the same in a row.
     const pool: Step[] = Array.from({ length: Math.max(said.length, heard.length) }, (_, i) => [heard[i], said[i]]).flatMap((pair) => pair.flatMap((step) => step ?? []));
     around.push(...pool.slice(0, Math.max(0, Math.floor(left / DRILL_SECONDS))));
@@ -230,8 +233,45 @@ export function buildSession({ progress, scenarios, catalog, now, minutes = SESS
 
   const talkStep = (next: NextTalk): Step => ({ kind: 'talk', ...next });
   // Something she can say comes first. A brand new learner starts by copying a line.
-  const steps = [...apart([...reviews, ...extra]), ...(second ? [talkStep(second)] : []), ...ready, ...around, ...(talk ? [talkStep(talk)] : [])];
-  return { steps, minutes: Math.max(1, Math.round((budget - left) / 60)), reviews: reviews.length };
+  const planned = [...apart([...reviews, ...extra]), ...(second ? [talkStep(second)] : []), ...ready, ...around, ...(talk ? [talkStep(talk)] : [])];
+  const steps = teachFirst(planned, progress, home);
+  left -= (steps.length - planned.length) * DRILL_SECONDS;
+  // The copying takes time of its own, which comes out of what was only there to fill the visit, and
+  // then out of what is being brought back. Two of those always stay.
+  let brought = reviews.length;
+  for (const why of ['extra', 'review'] as const) {
+    for (let i = steps.length - 1; i >= 0 && left < 0 && (why === 'extra' || brought > 2); i--) {
+      const step = steps[i];
+      if (step?.kind !== 'drill' || step.why !== why) continue;
+      steps.splice(i, 1);
+      left += DRILL_SECONDS;
+      if (why === 'review') brought--;
+    }
+  }
+  return { steps, minutes: Math.max(1, Math.round((budget - left) / 60)), reviews: brought };
+}
+
+/**
+ * No phrase is asked for before she has heard and copied it. Where a step would, a step that only
+ * copies it goes in front.
+ */
+function teachFirst(steps: Step[], progress: UserProgress, home: Map<ChunkId, Scenario>): Step[] {
+  const copied = new Set<ChunkId>();
+  return steps.flatMap((step) => {
+    if (step.kind !== 'drill' || step.drill.kind === 'catch') return [step];
+    const fresh = step.drill.chunkIds.filter((id) => !copied.has(id) && !isTaught(progress, id));
+    for (const id of step.drill.chunkIds) copied.add(id);
+    if (step.drill.kind === 'shadow') return [step];
+    const lessons = fresh.flatMap((id): Step[] => {
+      const scene = home.get(id);
+      const target = scene?.introduces.find((c) => c.id === id)?.examples[0];
+      const shadow = scene?.drills.find((d) => d.kind === 'shadow' && d.chunkIds.includes(id));
+      const drill: SentenceDrill | undefined =
+        shadow ?? (target && { id: `teach-${id}`, kind: 'shadow', chunkIds: [id], prompt: `A new phrase: “${target.en}” Listen, then say it.`, target });
+      return scene && drill ? [{ kind: 'drill', sceneId: scene.id, drill, why: 'new' }] : [];
+    });
+    return [...lessons, step];
+  });
 }
 
 /** What the partner might say, by ear, leaving out any line she will have to answer from. */

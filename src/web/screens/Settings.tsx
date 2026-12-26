@@ -113,6 +113,23 @@ export function Settings() {
         <section className="slip p-4">
           <NameField />
         </section>
+        <section className="slip px-4 py-1">
+          <Choice
+            label="Help with what to say"
+            value={settings.support ?? 'none'}
+            // Turning the help up brings the romaji with it; it can be switched off again below.
+            onChange={(support) => set(support === 'full' && settings.support !== 'full' ? { support, romaji: true } : { support })}
+            options={[['full', 'Show me'], ['some', 'A little'], ['none', 'None']]}
+          />
+          <p className="pb-3 text-sm text-ink-soft">
+            {settings.support === 'full'
+              ? 'The answer first, fading as each phrase sticks.'
+              : settings.support === 'some'
+                ? 'You get what it means in English, and find the Japanese.'
+                : 'Just the moment. “Show me what to say” is still one tap away.'}{' '}
+            A new phrase is always shown first.
+          </p>
+        </section>
         <section className="slip divide-y divide-thread px-4 py-1">
           <Toggle label="Furigana" help="Small kana above kanji" on={settings.furigana !== 'never'} onChange={(on) => set({ furigana: on ? 'always' : 'never' })} />
           <Toggle label="Romaji" help="Roman letters under lines" on={settings.romaji} onChange={(romaji) => set({ romaji })} />

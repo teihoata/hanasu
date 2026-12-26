@@ -392,8 +392,26 @@ export interface UserSettings {
   reminder?: { on: boolean; /** 24-hour, "19:00". */ time: string };
   /** Whether to keep a voice diary. Absent until she has been asked. */
   voiceDiary?: boolean;
+  /**
+   * How much she is shown before she has to say it: see support.ts. Absent means a learner from
+   * before there was a choice, who is offered it once.
+   */
+  support?: SupportLevel;
   /** The scripted partner always works. The AI one needs a connection and a server that offers it. */
   partner: 'scripted' | 'ai';
+}
+
+/** `full` shows everything and takes it away as she gets surer, `some` starts from the meaning, `none` shows nothing. */
+export type SupportLevel = 'full' | 'some' | 'none';
+
+/** 0 the whole answer, 1 the answer with a gap, 2 the English meaning, 3 nothing. */
+export type HelpStage = 0 | 1 | 2 | 3;
+
+/** How far one phrase has come: see support.ts. */
+export interface PhraseHelp {
+  stage: HelpStage;
+  /** Times it has come out right at this stage. */
+  good: number;
 }
 
 /** Everything kept about the learner. It lives on the device, as one document. */
@@ -410,4 +428,6 @@ export interface UserProgress {
   unprompted: Record<ChunkId, Timestamp>;
   /** Where the first run said to start. Absent until it has been done or skipped. */
   placement?: { at: Timestamp; level: 0 | 1 | 2 | 3 | 4 };
+  /** By chunk, or `scene/turn` for an answer that has none. There once a phrase has been copied. */
+  help?: Record<string, PhraseHelp>;
 }
