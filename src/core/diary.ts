@@ -81,9 +81,16 @@ export const showSpace = (bytes: number) => (bytes < 1_000_000 ? `${bytes ? Math
 // ---------------------------------------------------------------------------------------------
 // In a saved copy, only when she chooses
 
-export function exportWithDiary(progress: UserProgress, takes: Take[]): string {
-  return JSON.stringify({ ...progress, recordings: takes });
+/**
+ * A copy with her recordings, a piece at a time: joined, it is the file. The apps write one piece
+ * after another, so the whole of it never has to cross into the phone's own code at once.
+ */
+export function copyParts(progress: UserProgress, takes: Take[]): string[] {
+  const head = `${JSON.stringify(progress).slice(0, -1)},"recordings":[`;
+  return [head, ...takes.map((take, i) => `${i ? ',' : ''}${JSON.stringify(take)}`), ']}'];
 }
+
+export const exportWithDiary = (progress: UserProgress, takes: Take[]) => copyParts(progress, takes).join('');
 
 export function isTake(value: unknown): value is Take {
   if (typeof value !== 'object' || value === null) return false;
