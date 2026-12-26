@@ -6,6 +6,7 @@ import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.js';
+import { clearCopies } from './game/copy.js';
 import { forgetOld } from './game/recordings.js';
 import { chime, unlockSound } from './game/sound.js';
 import { stopTakes } from './game/diary.js';
@@ -21,6 +22,8 @@ else {
   // The strip behind the clock is always indigo cloth, so the clock is always light.
   void SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => {});
   openFromReminder();
+  // A saved copy is only in the cache long enough to be handed on.
+  void clearCopies();
 }
 
 // Any tap turns the voice and the sounds on, and again after a call or another app took them.

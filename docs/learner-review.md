@@ -132,8 +132,12 @@ at most five phrases, the first and the newest recording of each. It gives no sc
 - *Where recording isn't possible*, the diary isn't offered. If the microphone is refused, practice goes on.
 
 **Known limits.** A phone left off for days may show the reminders it slept through together when it starts.
-A diary moved between an iPhone and an older Android may not play; the page says so. The Android app still
-can't save a copy, so there the diary can't be moved to a new phone.
+A diary moved between an iPhone and an older Android may not play; the page says so.
+
+**Saving a copy in the apps** goes through the phone's share sheet, on Android too since version 1.3, so
+the progress and, if she switches it on, the diary can move to a new phone. Which places the sheet
+offers (Drive, mail, a files app) is up to the phone. Android doesn't say whether the chosen app kept
+the file, so the app asks her to check.
 
 ## The voices (25/12/2026)
 
@@ -245,4 +249,6 @@ Readings chosen where two are common: 七時 しちじ, 十分 じゅっぷん, 
 - That recording works inside both apps, how it sounds, and that speech checking and the Japanese voice
   are as good and as loud after a recording as before it.
 - That the recordings really are missing from an iCloud or Google backup.
+- That the share sheet offers somewhere safe to put a saved copy, that the file arrives whole with ten
+  recordings, and that it restores on the other phone, from Android to iPhone and back.
 - Whether hearing week one again is moving, or just embarrassing.

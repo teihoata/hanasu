@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { diaryMoment, exportWithDiary, MAX_PHRASES, phrases, showSpace, spaceUsed, surplus, takesIn, type Take } from '../src/core/diary.js';
+import { copyParts, diaryMoment, exportWithDiary, MAX_PHRASES, phrases, showSpace, spaceUsed, surplus, takesIn, type Take } from '../src/core/diary.js';
 import { exportProgress, newProgress, parseProgress } from '../src/core/progress.js';
 
 const DAY = 86_400_000;
@@ -53,6 +53,15 @@ test('recordings are in a copy only when asked for, and never get into her progr
   const copy = exportWithDiary(progress, [take('あ', 0)]);
   expect(takesIn(copy)).toEqual([take('あ', 0)]);
   expect(parseProgress(copy)).toEqual(progress);
+});
+
+test('a copy written piece by piece is the same file as ever', () => {
+  const progress = newProgress(start);
+  for (const takes of [[], [take('あ', 0)], Array.from({ length: 10 }, (_, day) => take('あ', day))]) {
+    const parts = copyParts(progress, takes);
+    expect(parts).toHaveLength(takes.length + 2);
+    expect(parts.join('')).toBe(JSON.stringify({ ...progress, recordings: takes }));
+  }
 });
 
 test('a copy with something odd in it brings back only real recordings', () => {

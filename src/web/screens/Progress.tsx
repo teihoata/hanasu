@@ -3,12 +3,13 @@ import { Capacitor } from '@capacitor/core';
 import { catalog } from '../../content/catalog.js';
 import { scenarios } from '../../content/index.js';
 import { dueChunks, exportProgress, growth, localDate, type Growth, parseProgress, sentencesSpoken, skillMastery, streak as runs } from '../../core/progress.js';
-import { exportWithDiary, showSpace, spaceUsed, takesIn } from '../../core/diary.js';
+import { copyParts, showSpace, spaceUsed, takesIn } from '../../core/diary.js';
 import type { PracticeMode } from '../../core/types.js';
 import { Avatar } from '../components/Avatar.js';
 import { Icon } from '../components/Icon.js';
 import { Koto } from '../components/Koto.js';
 import { Bar, Button, Seals } from '../components/ui.js';
+import { shareCopy } from '../game/copy.js';
 import { restoreTakes, useTakes } from '../game/diary.js';
 import { showDate } from '../game/progress.js';
 import { go, useGame } from '../game/state.js';
@@ -68,6 +69,7 @@ export function ProgressScreen() {
   const [note, setNote] = useState('');
   const takes = useTakes() ?? [];
   const [withVoice, setWithVoice] = useState(false);
+  const [saving, setSaving] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const run = runs(progress, now);
   const total = sentencesSpoken(progress);
@@ -83,30 +85,42 @@ export function ProgressScreen() {
   });
   const most = Math.max(settings.dailyGoalSentences, ...week.map((day) => day.said));
 
-  const file = () => new File([withVoice ? exportWithDiary(progress, takes) : exportProgress(progress)], `hanasu-${localDate(now)}.json`, { type: 'application/json' });
-  const canShare = () => !!navigator.canShare?.({ files: [file()] });
-  // Android's web view can neither download a made file nor share one.
-  const canSave = !Capacitor.isNativePlatform() || canShare();
+  const parts = () => (withVoice ? copyParts(progress, takes) : [exportProgress(progress)]);
+  const name = `hanasu-${localDate(now)}.json`;
+  const saveFromWeb = async () => {
+    const copy = new File(parts(), name, { type: 'application/json' });
+    if (navigator.canShare?.({ files: [copy] })) await navigator.share({ files: [copy] });
+    else {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(copy);
+      link.download = copy.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    }
+    setNote('Saved a copy.');
+  };
+  const saveFromApp = async () => {
+    if (!(await shareCopy(name, parts()))) return;
+    // Android doesn't say whether the app she picked really kept it.
+    setNote(Capacitor.getPlatform() === 'android' ? 'Your copy was handed on. Check that it arrived where you sent it.' : 'Saved a copy.');
+  };
   const save = async () => {
-    const copy = file();
+    setSaving(true);
+    setNote('');
     try {
-      if (canShare()) await navigator.share({ files: [copy] });
-      else {
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(copy);
-        link.download = copy.name;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
-      }
-      setNote('Saved a copy.');
+      await (Capacitor.isNativePlatform() ? saveFromApp() : saveFromWeb());
     } catch (error) {
       // Closing the share sheet is not a problem.
       if (!(error instanceof DOMException && error.name === 'AbortError')) setNote('That didn’t save. Try again.');
+    } finally {
+      setSaving(false);
     }
   };
   const restore = async (chosen: File | undefined) => {
     if (!chosen) return;
     try {
+      // Far more than a copy with every recording: not worth opening, and it could stall the phone.
+      if (chosen.size > 50_000_000) throw new Error('Too big');
       const text = await chosen.text();
       const saved = parseProgress(text);
       const voices = takesIn(text);
@@ -233,7 +247,7 @@ export function ProgressScreen() {
       <section className="slip space-y-3 p-4">
         <h2 className="font-bold">Keep a copy</h2>
         <p className="text-sm text-ink-soft">Everything stays on this phone. Save a copy before you change phones, or if you use Safari without adding Hanasu to your home screen.</p>
-        {takes.length > 0 && canSave && (
+        {takes.length > 0 && (
           <label className="flex min-h-11 items-center justify-between gap-4 text-sm">
             <span>
               <b className="block">Put my voice recordings in the copy</b>
@@ -243,11 +257,9 @@ export function ProgressScreen() {
           </label>
         )}
         <div className="grid grid-cols-2 gap-3">
-          {canSave && (
-            <Button kind="quiet" className="!px-2 !text-base" onClick={() => void save()}>
-              <Icon name="save" /> Save a copy
-            </Button>
-          )}
+          <Button kind="quiet" className="!px-2 !text-base" disabled={saving} onClick={() => void save()}>
+            <Icon name="save" /> Save a copy
+          </Button>
           <Button kind="quiet" className="!px-2 !text-base" onClick={() => picker.current?.click()}>
             <Icon name="open" /> Restore
           </Button>
@@ -255,7 +267,8 @@ export function ProgressScreen() {
         <input
           ref={picker}
           type="file"
-          accept="application/json,.json"
+          // Android greys out a copy that mail or a drive has labelled as some other kind of file.
+          accept={Capacitor.getPlatform() === 'android' ? undefined : 'application/json,.json'}
           className="hidden"
           aria-label="Progress file"
           onChange={(event) => {

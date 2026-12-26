@@ -165,9 +165,9 @@ interface Pending {
 /** Stands in for the phone's side of the app: what the plugins would be told, and what they'd answer. */
 const nativeApp = (page: Page, allowed: boolean) =>
   page.addInitScript(({ granted, take }) => {
-    const app = { pending: [] as { id: number }[], files: { 'voice-diary/1.json': take } as Record<string, string>, folders: [] as string[] };
+    const app = { pending: [] as { id: number }[], files: { 'voice-diary/1.json': take } as Record<string, string>, folders: [] as string[], shared: [] as string[] };
     const listeners: Record<string, (data: unknown) => void> = {};
-    type Options = { eventName: string; notifications: { id: number }[]; path: string; directory: string; data: string; text: string };
+    type Options = { eventName: string; notifications: { id: number }[]; path: string; directory: string; data: string; text: string; files: string[] };
     const answers: Record<string, (options: Options) => unknown> = {
       'LocalNotifications.checkPermissions': () => ({ display: granted ? 'granted' : 'denied' }),
       'LocalNotifications.requestPermissions': () => ({ display: granted ? 'granted' : 'denied' }),
@@ -185,6 +185,17 @@ const nativeApp = (page: Page, allowed: boolean) =>
         app.folders.push(directory);
         return { uri: path };
       },
+      'Filesystem.appendFile': ({ path, data }) => {
+        app.files[path] += data;
+      },
+      'Filesystem.rmdir': ({ path }) => {
+        for (const file of Object.keys(app.files)) if (file.startsWith(`${path}/`)) Reflect.deleteProperty(app.files, file);
+      },
+      // What the sheet was handed: the contents of the file, as the chosen app would read it.
+      'Share.share': ({ files }) => {
+        app.shared.push(app.files[files[0] ?? ''] ?? '');
+        return {};
+      },
       'Filesystem.deleteFile': ({ path }) => {
         Reflect.deleteProperty(app.files, path);
       },
@@ -200,7 +211,8 @@ const nativeApp = (page: Page, allowed: boolean) =>
     };
     const methods: Record<string, string[]> = {
       LocalNotifications: ['checkPermissions', 'requestPermissions', 'cancel', 'schedule', 'createChannel', 'removeAllDeliveredNotifications'],
-      Filesystem: ['readdir', 'readFile', 'writeFile', 'deleteFile'],
+      Filesystem: ['readdir', 'readFile', 'writeFile', 'appendFile', 'deleteFile', 'rmdir'],
+      Share: ['share'],
       SpeechRecognition: ['available', 'requestPermissions', 'start', 'stop', 'removeAllListeners'],
       TextToSpeech: ['isLanguageSupported', 'speak', 'stop'],
       App: ['exitApp'],
@@ -223,7 +235,8 @@ const nativeApp = (page: Page, allowed: boolean) =>
       },
     });
   }, { granted: allowed, take: JSON.stringify({ id: '1', line: { jp: 'お{願|ねが}いします', en: 'Please' }, at: start - 8 * DAY, mime: 'audio/webm', audio: 'AAAA' }) });
-const app = (page: Page) => page.evaluate(() => (window as unknown as { app: { pending: Pending[]; files: Record<string, string>; folders: string[] } }).app);
+const app = (page: Page) =>
+  page.evaluate(() => (window as unknown as { app: { pending: Pending[]; files: Record<string, string>; folders: string[]; shared: string[] } }).app);
 const pendingDays = async (page: Page) => (await app(page)).pending.map(({ schedule }) => new Date(schedule.at).getDate());
 
 test('in the app: a reminder at her time, gone for today once she practises, and gone when turned off', async ({ page }) => {
@@ -299,4 +312,47 @@ test('in the app: asked once after a visit, and the first one comes tomorrow', a
   await page.getByRole('button', { name: 'Remind me' }).click();
   await expect(page.getByText('You’ll get one at 19:00, from tomorrow.')).toBeVisible();
   await expect.poll(() => pendingDays(page)).toEqual([26, 27, 28, 29, 30, 31, 1]);
+});
+
+test('in the Android app: a copy with ten recordings goes to the share sheet, and restores there or on the website', async ({ page, context }) => {
+  await phone(page);
+  await begin(page);
+  await nativeApp(page, true);
+  // Ten recordings of about fifteen seconds each, the most the diary keeps.
+  await page.addInitScript((at) => {
+    const { files } = (window as unknown as { app: { files: Record<string, string> } }).app;
+    for (let i = 2; i <= 10; i++)
+      files[`voice-diary/${i}.json`] = JSON.stringify({ id: String(i), line: { jp: `${i}`, en: 'x' }, at: at + i, mime: 'audio/webm', audio: 'A'.repeat(400_000) });
+  }, start - 8 * DAY);
+  await page.goto('/#/progress');
+  await page.getByRole('switch', { name: /Put my voice recordings in the copy/ }).check();
+  await page.getByRole('button', { name: 'Save a copy' }).click();
+  await expect(page.getByText('Your copy was handed on.')).toBeVisible();
+  await page.getByRole('button', { name: 'Save a copy' }).scrollIntoViewIfNeeded();
+  await shot(page, 'android-copy');
+  const [copy = ''] = (await app(page)).shared;
+  expect(JSON.parse(copy)).toMatchObject({ days: saved.days });
+  expect((JSON.parse(copy) as { recordings: unknown[] }).recordings).toHaveLength(10);
+
+  const picker = page.getByLabel('Progress file');
+  await expect(picker).not.toHaveAttribute('accept');
+  const before = await page.evaluate(() => localStorage.getItem('hanasu.progress'));
+  await picker.setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+  await expect(page.getByText('Nothing was changed.')).toBeVisible();
+  page.once('dialog', (dialog) => void dialog.dismiss());
+  await picker.setInputFiles({ name: 'copy.json', mimeType: 'application/octet-stream', buffer: Buffer.from(copy.replace('"sentencesSpoken":12', '"sentencesSpoken":99')) });
+  expect(await page.evaluate(() => localStorage.getItem('hanasu.progress'))).toBe(before);
+  page.once('dialog', (dialog) => void dialog.accept());
+  await picker.setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(copy) });
+  await expect(page.getByText('Your progress and recordings are back.')).toBeVisible();
+
+  // The same file on the website, on a phone with nothing on it.
+  const web = await context.newPage();
+  await web.addInitScript(() => localStorage.clear());
+  await phone(web);
+  await web.goto('/#/progress');
+  web.once('dialog', (dialog) => void dialog.accept());
+  await web.getByLabel('Progress file').setInputFiles({ name: 'copy.json', mimeType: 'application/json', buffer: Buffer.from(copy) });
+  await expect(web.getByText('Your progress and recordings are back.')).toBeVisible();
+  await expect(web.getByText('12', { exact: true }).first()).toBeVisible();
 });
