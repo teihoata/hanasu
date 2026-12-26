@@ -164,7 +164,8 @@ over. Nothing in the first six stages depends on it.
 ### Phones
 
 - **Installable web app** first: manifest, icons and a service worker that keeps the app offline. A
-  new version waits for the next cold start, so it never reloads mid-scene.
+  new version takes over by itself; the page reloads to match only before the first tap or out on the
+  street, so it never reloads mid-scene.
 - **Capacitor 8** for the App Store and Play Store, from the same build (`capacitor.config.ts`).
   Version 9 needs Node 24. iOS builds need the MacBook.
 - **Progress** is one `UserProgress` document in IndexedDB (native: Capacitor Preferences or a file),

@@ -2,7 +2,7 @@ import { Icon } from './Icon.js';
 import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import type { RubyText, ScenarioId, Utterance } from '../../core/types.js';
 import { catalog } from '../../content/catalog.js';
-import { touched, useGame, useCanHear } from '../game/state.js';
+import { touched, useGame } from '../game/state.js';
 import { hush, sayLine } from '../game/voice.js';
 import { Japanese } from './Japanese.js';
 import { Koto } from './Koto.js';
@@ -101,11 +101,9 @@ export function useSay() {
   return (line: Utterance, slow = false) => sayLine(line, settings.speechRate * (slow ? 0.7 : 1));
 }
 
-/** Natural and slow replay, as two thumb-sized keys. Gone where nothing can say the line. */
+/** Natural and slow replay, as two thumb-sized keys. */
 export function Replay({ line, onPlay }: { line: Utterance; onPlay?: (on: boolean) => void }) {
   const { settings } = useGame();
-  const voice = useCanHear(line);
-  if (voice === false) return null;
   const play = (slow: boolean) => {
     onPlay?.(true);
     void sayLine(line, settings.speechRate * (slow ? 0.7 : 1)).then(() => onPlay?.(false));

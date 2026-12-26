@@ -54,7 +54,7 @@ export function SceneScreen({ scene: opened, title }: { scene: Scenario; title: 
     for (let i = 0; i < path.length; i++) {
       setAt(i);
       const line = path[i]?.line;
-      if (line && !(await say(line))) break;
+      if (line && (await say(line)) !== 'said') break;
       if (run.current !== mine) return;
     }
     setAt(null);
@@ -112,20 +112,18 @@ export function SceneScreen({ scene: opened, title }: { scene: Scenario; title: 
         <section className="slip p-4">
           <h2 className="font-bold">Listen in</h2>
           <p className="text-sm text-ink-soft">
-            {voice === false ? 'The voices couldn’t be fetched just now, so read it instead.' : 'Overhear the whole scene once. What did they want?'}
+            {voice === false ? 'The voices couldn’t be fetched just now. Try again, or read it below.' : 'Overhear the whole scene once. What did they want?'}
           </p>
-          {voice !== false && (
-            <div className="mt-3 flex items-center gap-3">
-              <button type="button" className="chip" data-on={listening} onClick={() => void listenIn()}>
-                <Icon name={listening ? 'stop' : 'play'} size={18} /> {listening ? 'Stop' : overheard ? 'Listen again' : 'Listen in'}
-              </button>
-              {listening && (
-                <span className="flex items-center gap-2 text-sm font-bold text-ink-soft" role="status">
-                  <Wave on you={path[at]?.who === 'you'} bars={7} /> {path[at]?.who === 'you' ? 'The customer’s side' : scene.partner.role} · {at + 1}/{path.length}
-                </span>
-              )}
-            </div>
-          )}
+          <div className="mt-3 flex items-center gap-3">
+            <button type="button" className="chip" data-on={listening} onClick={() => void listenIn()}>
+              <Icon name={listening ? 'stop' : 'play'} size={18} /> {listening ? 'Stop' : overheard ? 'Listen again' : 'Listen in'}
+            </button>
+            {listening && (
+              <span className="flex items-center gap-2 text-sm font-bold text-ink-soft" role="status">
+                <Wave on you={path[at]?.who === 'you'} bars={7} /> {path[at]?.who === 'you' ? 'The customer’s side' : scene.partner.role} · {at + 1}/{path.length}
+              </span>
+            )}
+          </div>
           {(overheard || voice === false) && (
             <details className="mt-3">
               <summary className="min-h-11 content-center font-bold text-ai-ink">Read what they said</summary>

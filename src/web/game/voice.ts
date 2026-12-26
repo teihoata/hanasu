@@ -12,6 +12,7 @@ import { rubyToSpoken } from '../../core/ruby.js';
 import type { Utterance } from '../../core/types.js';
 import { createWebVoiceInput, VoiceError } from '../../core/speech.js';
 import { find, sayRecorded } from './recordings.js';
+import { freshSound } from './sound.js';
 
 export { VoiceError };
 
@@ -42,22 +43,60 @@ const playback = (on: boolean) => {
   if (session) session.type = on ? 'playback' : 'auto';
 };
 
-/** Says one line, stopping any other first. True if it was said to the end. */
-export async function sayLine(line: Utterance, rate: number): Promise<boolean> {
+/** `silent`: there was nothing to hear it with, which the screen then says (components/Unheard.tsx). */
+export type Said = 'said' | 'stopped' | 'silent';
+
+let missed: { line: Utterance; rate: number } | null = null;
+const watchers = new Set<() => void>();
+const miss = (now: typeof missed) => {
+  if (now === missed) return;
+  missed = now;
+  watchers.forEach((changed) => changed());
+};
+/** The last line that made no sound, until one does or the screen changes. */
+export const unheard = () => missed?.line ?? null;
+export const watchUnheard = (changed: () => void) => {
+  watchers.add(changed);
+  return () => void watchers.delete(changed);
+};
+export const dismissUnheard = () => miss(null);
+/** From a tap, so the sound can be started over: a phone's can get stuck. */
+export function sayAgain(): void {
+  if (!missed) return;
+  const { line, rate } = missed;
+  miss(null);
+  freshSound();
+  void sayLine(line, rate);
+}
+
+/** Says one line, stopping any other first. */
+export async function sayLine(line: Utterance, rate: number): Promise<Said> {
   hush();
   const mine = new AbortController();
   speaking = mine;
   playback(true);
-  const recorded = await sayRecorded(line, rate, mine.signal).catch(() => false);
-  if (!recorded && !mine.signal.aborted && (await phoneSpeaks())) await phoneVoice.say(line, { rate, signal: mine.signal }).catch(() => {});
+  let heard = await sayRecorded(line, rate, mine.signal).catch(() => false);
+  if (!heard && !mine.signal.aborted && (await phoneSpeaks())) {
+    heard = true;
+    await phoneVoice.say(line, { rate, signal: mine.signal }).catch(() => {});
+  }
   // A newer line may be talking by now.
   if (speaking === mine) playback(false);
-  return !mine.signal.aborted;
+  if (mine.signal.aborted) return 'stopped';
+  miss(heard ? null : { line, rate });
+  return heard ? 'said' : 'silent';
 }
 
 let japanese: Promise<boolean> | undefined;
-/** Whether the phone has a Japanese voice of its own. Asked once: the answer takes a moment on some. */
-const phoneSpeaks = () => (japanese ??= phoneVoice.hasJapaneseVoice().catch(() => false));
+/** Whether the phone has a Japanese voice of its own. The answer takes a moment on some, and a no is asked again: voices can arrive late. */
+const phoneSpeaks = () =>
+  (japanese ??= phoneVoice
+    .hasJapaneseVoice()
+    .catch(() => false)
+    .then((has) => {
+      if (!has) japanese = undefined;
+      return has;
+    }));
 
 /** Whether this line can be heard here, from a recording or the phone's own voice. */
 export const canSay = async (line: Utterance): Promise<boolean> => !!(await find(line).catch(() => null)) || phoneSpeaks();

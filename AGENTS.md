@@ -47,8 +47,10 @@ no heavy build beside it. The VM swaps and stalls otherwise. If the browser is m
   `parseProgress`, with a test.
 - Colours come from `src/web/theme.css` (`bg-paper`, `text-ink`, `bg-ai`). Tailwind's own palette is
   off. Vermilion (`shu`) is only for the learner's turn to speak.
-- The service worker is only in the build. After a rebuild, close every tab of the app to see the new
-  version.
+- The service worker (`src/web/sw.js`) is only in the build. A new one takes over at once, and the page
+  reloads to match only before the first tap or on the street (`game/update.ts`), so after a rebuild
+  reload twice. Old pages get their `/assets` files from the worker: keep that working. Settings shows
+  which build is running. `npx tsx scripts/try-update.ts <old commit>` updates a real release.
 - Stay on Capacitor 8 while we are on Node 22 (9 needs Node 24), and TypeScript 6.0
   (typescript-eslint doesn't take 7 yet).
 

@@ -3,7 +3,7 @@ import { createProgressStore, newProgress, parseProgress, PROGRESS_KEY } from '.
 import type { UserProgress, UserSettings, Utterance } from '../../core/types.js';
 import { allowSounds } from './sound.js';
 import { setCalled } from './recordings.js';
-import { canSay } from './voice.js';
+import { canSay, unheard, watchUnheard } from './voice.js';
 
 const store = createProgressStore({
   getItem: (key) => localStorage.getItem(key),
@@ -92,6 +92,8 @@ export const touched = () => navigator.userActivation?.hasBeenActive ?? true;
 /** Whether this line can be heard, from its recording or the phone's own voice. Undefined while it is still finding out. */
 export function useCanHear(line: Utterance | undefined): boolean | undefined {
   const [can, setCan] = useState<boolean>();
+  // A line that made no sound, or one that did after all, is worth asking again.
+  const missed = useSyncExternalStore(watchUnheard, unheard);
   useEffect(() => {
     if (!line) return;
     let here = true;
@@ -101,7 +103,7 @@ export function useCanHear(line: Utterance | undefined): boolean | undefined {
     };
     // The same words by the same person are the same line, however often the scene is made again.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [line?.jp, line?.by]);
+  }, [line?.jp, line?.by, missed]);
   return can;
 }
 

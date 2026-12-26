@@ -16,12 +16,20 @@ export const allowSounds = (on: boolean) => {
 /** iPhones keep sound off until something plays from a tap, so this is called from the first one. */
 export function unlockSound(): void {
   try {
+    if (context?.state === 'closed') context = undefined;
     context ??= new AudioContext();
     // 'interrupted' is Safari's own state, after a call or a trip to another app.
     if (context.state !== 'running') void context.resume().catch(() => {});
   } catch {
     // No sound is fine.
   }
+}
+
+/** Throws away a context that has stopped working and starts another. Call it from a tap. */
+export function freshSound(): void {
+  void context?.close().catch(() => {});
+  context = undefined;
+  unlockSound();
 }
 
 /** What everything is played through, once a tap has allowed it. */

@@ -14,7 +14,6 @@ import { amend, hesitation, practise } from '../game/progress.js';
 import { chime } from '../game/sound.js';
 import { findChunk } from '../../content/index.js';
 import { touched, useCanHear, useGame } from '../game/state.js';
-import { canSay } from '../game/voice.js';
 import { Summary, type Result } from './Summary.js';
 
 export interface DrillItem {
@@ -220,10 +219,11 @@ export function Drill({
     turnAt.current = Date.now();
     if (!cue) return;
     let here = true;
-    void canSay(cue).then(async (can) => {
+    // A tick later, so a screen that is gone at once says nothing.
+    void Promise.resolve().then(async () => {
       if (!here) return;
-      setPlaying(can);
-      if (can) await say(cue);
+      setPlaying(true);
+      await say(cue);
       if (!here) return;
       setPlaying(false);
       turnAt.current = Date.now();
