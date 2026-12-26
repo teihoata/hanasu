@@ -328,9 +328,12 @@ export function Drill({
         <div className="slip p-4">
           <p className="text-sm font-bold text-ink-soft">You said</p>
           <Japanese text={drill.from.jp} className="text-xl leading-loose font-bold" />
-          <p className="text-sm text-ink-soft">
-            Keep the frame <Japanese text={drill.frame} className="font-bold text-ai-ink" />
-          </p>
+          {/* Where the whole line changes there is no frame to keep. */}
+          {drill.frame !== '〜' && (
+            <p className="text-sm text-ink-soft">
+              Keep the frame <Japanese text={drill.frame} className="font-bold text-ai-ink" />
+            </p>
+          )}
         </div>
       )}
 

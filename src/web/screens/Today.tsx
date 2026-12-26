@@ -156,7 +156,7 @@ function Finished({ result, said, basics, onAgain }: { result: Result; said: Utt
             {talk.why === 'new' && ', for the first time'}
           </p>
           <p className="text-sm text-ink-soft">
-            {twist?.briefing ?? catalog.find((entry) => entry.id === talk.sceneId)?.goal}
+            {twist?.briefing ?? `${catalog.find((entry) => entry.id === talk.sceneId)?.goal.replace(/\.$/, '')}.`}
             {due > 0 && ` And ${due} ${due === 1 ? 'phrase' : 'phrases'} to bring back.`}
           </p>
         </section>
