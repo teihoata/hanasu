@@ -161,6 +161,9 @@ export function Settings() {
           {!native && <Offline />}
           {!native && <p className="mt-3 text-sm text-ink-soft">On iPhone, use Share, then “Add to Home Screen”, so your progress isn’t cleared.</p>}
           <p className="mt-3 text-sm text-ink-soft">Learning since {showDate(localDate(progress.createdAt))}</p>
+          <p className="text-xs text-ink-soft">
+            Version of {showDate(localDate(Date.parse(__BUILD__)))}, {new Date(__BUILD__).toLocaleTimeString('en-NZ', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
+          </p>
         </section>
         <section className="slip p-4">
           <h2 className="text-lg font-bold">Voices</h2>
@@ -180,9 +183,6 @@ export function Settings() {
             </ul>
           </details>
         </section>
-        <p className="text-center text-xs text-ink-soft">
-          Version of {showDate(localDate(Date.parse(__BUILD__)))}, {new Date(__BUILD__).toLocaleTimeString('en-NZ', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
-        </p>
       </main>
     </div>
   );
