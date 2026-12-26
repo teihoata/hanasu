@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { catalog } from '../src/content/catalog.js';
 import { scenarios, templates } from '../src/content/index.js';
 import { rubyToPlain } from '../src/core/ruby.js';
 import { type Play, type Reply, respond } from '../src/core/surprises.js';
@@ -29,7 +30,9 @@ test.each(cases.map((c) => [name(c), c] as const))('%s', (_name, c) => {
 test('the cases cover every kind of surprise in every scene', () => {
   for (const { id } of scenarios) {
     const kinds = new Set(cases.filter((c) => c.scene === id).map((c) => c.kind));
-    expect([id, kinds.has('again') || kinds.has('slower'), ['word', 'choice', 'changed', 'silence', 'unplaced', 'question'].filter((kind) => !kinds.has(kind as Reply['kind']))]).toEqual([id, true, []]);
+    // Beginners' scenes have little to choose between or change one's mind about: a hello is a hello.
+    const wanted = catalog.find((s) => s.id === id)?.level ? ['word', 'choice', 'changed', 'silence', 'unplaced', 'question'] : ['word', 'silence', 'unplaced', 'question'];
+    expect([id, kinds.has('again') || kinds.has('slower'), wanted.filter((kind) => !kinds.has(kind as Reply['kind']))]).toEqual([id, true, []]);
   }
 });
 
@@ -100,7 +103,7 @@ test.each(scenes)('%s never pretends to follow, and can always be asked again', 
       const reply = respond(play, turn, hear(said), memory);
       const own = play.scene.surprises?.turns?.[turnId]?.others?.some((other) => other.said.some((jp) => plain(jp) === plain(said)));
       // The scene may expect it: “just a moment” is a good answer to the doorbell.
-      const expected = said !== '' && reply.kind === 'answer' && turn.accepts.some((answer) => plain(answer.utterance.jp).includes(plain(said)));
+      const expected = said !== '' && reply.kind === 'answer' && turn.accepts.some((answer) => plain(answer.utterance.jp).includes(plain(said)) || answer.utterance.romaji?.replace(/[^a-z]/g, '') === said.replace(/[^a-z]/g, ''));
       if (!own && !expected && (reply.kind !== kind || reply.next !== undefined || !reply.line)) wrong.push(`${turnId}: ${said} got ${reply.kind}`);
     }
   }

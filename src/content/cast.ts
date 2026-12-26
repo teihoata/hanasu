@@ -22,6 +22,14 @@ export const others: Partial<Record<ScenarioId, Voice>> = {
 };
 
 export const partners: Record<ScenarioId, Voice> = {
+  'first-hello': { name: '玄野武宏', style: 11, speed: 0.9 },
+  'first-thanks': { name: '雨晴はう', style: 10, speed: 0.88 },
+  'first-yes': { name: '九州そら', style: 16, speed: 0.88 },
+  'first-again': { name: '雀松朱司', style: 52, speed: 0.95 },
+  'first-this': { name: '冥鳴ひまり', style: 14, speed: 0.88 },
+  'first-where': { name: '黒沢冴白', style: 100, speed: 0.9 },
+  'first-about': { name: 'WhiteCUL', style: 23, speed: 0.88 },
+  'first-chat': { name: '東北ずん子', style: 107, speed: 0.88 },
   konbini: { name: '白上虎太郎', style: 12 },
   cafe: { name: '冥鳴ひまり', style: 14 },
   taxi: { name: '玄野武宏', style: 11, pitch: -0.04, speed: 0.97 },

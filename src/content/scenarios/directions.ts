@@ -28,11 +28,10 @@ const directions: Scenario = {
     way('afterYes', 'thank', 'ask-walk'),
   ],
   introduces: [
-    chunk('wa-doko-desu-ka', '〜はどこですか', 'Where is 〜?', 'は, not を: the place is what you are talking about.', [u('{郵便局|ゆうびんきょく}はどこですか？', 'yuubinkyoku wa doko desu ka', 'Where is the post office?')]),
     chunk('massugu-itte', 'まっすぐ{行|い}って', 'Go straight and…', 'て-form strings the steps together.', [u('まっすぐ{行|い}って、{右|みぎ}です。', 'massugu itte, migi desu', 'Go straight, then it is on the right.')]),
     chunk('desu-ne', '〜ですね', '〜, right?', 'Repeating the key words back is how people check they heard.', [u('{二|ふた}つ{目|め}を{左|ひだり}ですね。', 'futatsume wo hidari desu ne', 'Left at the second one, right?')]),
   ],
-  reviews: ['daijoubu-desu'],
+  reviews: ['daijoubu-desu', 'wa-doko-desu-ka'],
   drills: [
     listenFor('catch-turn', ['massugu-itte'], 'Which way?', u('{次|つぎ}の{角|かど}を{左|ひだり}に{曲|ま}がってください。', 'tsugi no kado wo hidari ni magatte kudasai', 'Turn left at the next corner.'), ['Left at the next corner', 'Right at the next corner', 'Straight past it'], 0),
     shadow('shadow-where', ['wa-doko-desu-ka'], 'Ask where the station is.', u('すみません、{駅|えき}はどこですか？', 'sumimasen, eki wa doko desu ka', 'Excuse me, where is the station?')),

@@ -28,10 +28,9 @@ const sightseeing: Scenario = {
   ],
   introduces: [
     chunk('totte-moraemasu-ka', '{写真|しゃしん}を{撮|と}ってもらえますか', 'Could you take a photo for me?', 'て-form plus もらえますか asks anyone for a favour. Start with すみません.', [u('すみません、{写真|しゃしん}を{撮|と}ってもらえますか？', 'sumimasen, shashin wo totte moraemasu ka', 'Excuse me, could you take a photo for me?')]),
-    chunk('kara-kimashita', '〜から{来|き}ました', "I'm from 〜", 'Literally “I came from”. Good for a country, a town or the next street.', [u('カナダから{来|き}ました。', 'kanada kara kimashita', "I'm from Canada.")]),
     chunk('hajimete-desu', '{初|はじ}めてです', "It's my first time", 'は marks what is new to you: 日本は初めてです. The second time is 二回目.', [u('{日本|にほん}は{初|はじ}めてです。', 'nihon wa hajimete desu', "It's my first time in Japan.")]),
   ],
-  reviews: ['temo-ii-desu-ka', 'onegaishimasu', 'desu-ne', 'daijoubu-desu'],
+  reviews: ['kara-kimashita', 'temo-ii-desu-ka', 'onegaishimasu', 'desu-ne', 'daijoubu-desu'],
   drills: [
     listenFor('catch-from', ['kara-kimashita'], 'What do they want to know?', u('どちらからいらっしゃったんですか？', 'dochira kara irasshatta ndesu ka', 'Where have you come from?'), ['Where you’re from', 'Where you’re going', 'How long you’re staying'], 0),
     shadow('shadow-photo', ['totte-moraemasu-ka'], 'Ask a stranger to take your photo.', u('すみません、{写真|しゃしん}を{撮|と}ってもらえますか？', 'sumimasen, shashin wo totte moraemasu ka', 'Excuse me, could you take a photo for me?')),

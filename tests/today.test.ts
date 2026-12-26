@@ -11,6 +11,8 @@ import { planToday } from '../src/web/game/today.js';
 
 const DAY = 86_400_000;
 const start = new Date(2027, 0, 4, 18).getTime();
+/** Someone who starts past the beginners' chapter. */
+const past = { ...newProgress(start), placement: { at: start, level: 1 as const } };
 
 /** Goes through a session as a learner who gets most things right, and answers for the talk's chunks. */
 function live(progress: UserProgress, session: Session, at: number, random: () => number, spoken = true): UserProgress {
@@ -61,17 +63,50 @@ test('ninety days: about eight minutes, speaking first, never empty, and always 
   for (let i = 1; i < talks.length; i++) expect(talks[i]).not.toBe(talks[i - 1]);
 }, 30_000);
 
-test('a brand new learner is speaking from the first step, and ends in a conversation', () => {
+test('a brand new learner starts with hello, speaking from the first step', () => {
   const session = buildSession({ progress: newProgress(start), scenarios, catalog, now: start });
+  expect(session.steps[0]).toMatchObject({ kind: 'drill', why: 'new', sceneId: 'first-hello' });
+  expect(session.steps.at(-1)).toMatchObject({ kind: 'talk', sceneId: 'first-hello', why: 'new' });
+});
+
+test('the beginners’ chapter is met one scene a day, in order, and leads into the convenience store', () => {
+  let progress = newProgress(start);
+  const places: string[] = [];
+  for (let day = 0; day < 9; day++) {
+    const at = start + day * DAY;
+    const session = planToday(progress, at);
+    const talk = session.steps.at(-1)!;
+    places.push(talk.sceneId);
+    expect([day, speaks(session.steps[0]!), session.minutes <= 9]).toEqual([day, true, true]);
+    progress = live(progress, session, at, () => 0);
+  }
+  expect(places).toEqual([...catalog.filter((s) => s.level === 0).map((s) => s.id), 'konbini']);
+});
+
+test('someone past the basics is never sent back to them, until they open one', () => {
+  const basics = catalog.filter((s) => s.level === 0).map((s) => s.id);
+  const seen = { ...past, scenarios: { konbini: { plays: 2, stamps: 1 as const, finishedTwistIds: [], lastPlayedAt: start - 2 * DAY } } };
+  // With no first run to go by, having been to the till is enough to be past them.
+  for (const progress of [seen, { ...seen, placement: undefined }]) {
+    expect(basics).not.toContain(nextTalk(progress, scenarios, catalog, start)?.sceneId);
+  }
+  const opened = { ...seen, scenarios: { ...seen.scenarios, 'first-hello': { plays: 1, stamps: 1 as const, finishedTwistIds: [], lastPlayedAt: start - 3 * DAY } } };
+  expect(nextTalk({ ...opened, scenarios: { 'first-hello': opened.scenarios['first-hello'] }, placement: past.placement }, scenarios, catalog, start)?.sceneId).toBe('konbini');
+});
+
+test('a brand new learner past the basics is speaking from the first step, and ends in a conversation', () => {
+  const session = buildSession({ progress: past, scenarios, catalog, now: start });
   expect(session.reviews).toBe(0);
   expect(session.steps[0]).toMatchObject({ kind: 'drill', why: 'new', sceneId: 'konbini' });
   expect(speaks(session.steps[0]!)).toBe(true);
   expect(session.steps.at(-1)).toMatchObject({ kind: 'talk', sceneId: 'konbini', why: 'new' });
+  const ready = session.steps.flatMap((s) => (s.kind === 'drill' && s.why === 'new' ? s.drill.chunkIds : []));
+  expect(ready).toEqual(expect.arrayContaining(['de-onegaishimasu', 'onegaishimasu', 'daijoubu-desu']));
 });
 
 test('the next day brings back what was said, and the same place with a twist', () => {
-  const first = planToday(newProgress(start), start);
-  const progress = live(newProgress(start), first, start, () => 0);
+  const first = planToday(past, start);
+  const progress = live(past, first, start, () => 0);
   const second = planToday(progress, start + DAY);
   expect(second.reviews).toBeGreaterThan(0);
   expect(second.steps[0]).toMatchObject({ kind: 'drill', why: 'review' });
@@ -141,7 +176,9 @@ test('a second round the same day is short and different', () => {
 });
 
 test('the path starts where the first run put her, and the easier places come after', () => {
-  expect(path(catalog)[0]).toBe('konbini');
+  expect(path(catalog)[0]).toBe('first-hello');
+  expect(path(catalog, 1)[0]).toBe('konbini');
+  expect(path(catalog, 3).at(-1)).toBe('first-chat');
   const placed = { ...newProgress(start), placement: { at: start, level: 3 as const } };
   expect(catalog.find((s) => s.id === nextTalk(placed, scenarios, catalog, start)?.sceneId)?.level).toBe(3);
   expect([...path(catalog, 3)].sort()).toEqual([...path(catalog)].sort());

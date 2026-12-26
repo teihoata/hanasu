@@ -9,6 +9,11 @@ type Bed = 'crowd' | 'cafe' | 'station' | 'shop' | 'car' | 'street';
 
 /** Places left out are quiet: a phone line, an inn, somebody's home. */
 const beds: Partial<Record<ScenarioId, Bed>> = {
+  'first-hello': 'street',
+  'first-thanks': 'street',
+  'first-again': 'street',
+  'first-this': 'shop',
+  'first-where': 'station',
   konbini: 'shop',
   cafe: 'cafe',
   taxi: 'car',

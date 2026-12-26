@@ -37,14 +37,12 @@ const konbini: Scenario = {
     way('wrapUp', 'goodbye', 'ask-receipt', 'goodbye', 'ask-receipt', 'ask-receipt'),
   ],
   introduces: [
-    chunk('onegaishimasu', 'お{願|ねが}いします', 'Yes please', 'After はい, this is how you accept an offer. はい alone sounds unfinished.', [u('はい、お{願|ねが}いします。', 'hai, onegaishimasu', 'Yes, please.')]),
-    chunk('daijoubu-desu', '〜は{大丈夫|だいじょうぶ}です', "I'm fine without 〜", 'The soft way to turn something down. いいえ on its own sounds abrupt.', [u('{袋|ふくろ}は{大丈夫|だいじょうぶ}です。', 'fukuro wa daijoubu desu', "I don't need a bag, thanks.")]),
     chunk('de-onegaishimasu', '〜でお{願|ねが}いします', 'With 〜, please', 'Names the way you want something done: by card, iced, to take away.', [
       u('カードでお{願|ねが}いします。', 'kaado de onegaishimasu', 'By card, please.'),
       u('{現金|げんきん}でお{願|ねが}いします。', 'genkin de onegaishimasu', 'In cash, please.'),
     ]),
   ],
-  reviews: ['wo-hitotsu-kudasai'],
+  reviews: ['wo-hitotsu-kudasai', 'onegaishimasu', 'daijoubu-desu'],
   drills: [
     listenFor('catch-bag', ['daijoubu-desu'], 'What is the assistant asking about?', u('{袋|ふくろ}はご{利用|りよう}ですか？', 'fukuro wa go riyou desu ka', 'Would you like a bag?'), ['A bag', 'Chopsticks', 'A point card'], 0),
     shadow('shadow-bag', ['daijoubu-desu'], 'Turn down a bag, politely.', u('{袋|ふくろ}は{大丈夫|だいじょうぶ}です。', 'fukuro wa daijoubu desu', "I don't need a bag, thanks.")),

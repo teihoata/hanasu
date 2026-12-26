@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { findChunk } from '../../content/index.js';
 import type { Scenario, Utterance } from '../../core/types.js';
 import { Avatar } from '../components/Avatar.js';
 import { Backdrop } from '../components/Backdrop.js';
@@ -43,6 +44,8 @@ export function SceneScreen({ scene: opened, title }: { scene: Scenario; title: 
   const stamps = progress.scenarios[scene.id]?.stamps ?? 0;
   const done = progress.scenarios[scene.id]?.finishedTwistIds ?? [];
   const listening = at !== null;
+  // A scene with nothing new shows the phrases it uses.
+  const chunks = scene.introduces.length ? scene.introduces : scene.reviews.flatMap((id) => findChunk(id) ?? []);
 
   // Overhear the scene with no text: ears first, and only then the words.
   const listenIn = async () => {
@@ -143,7 +146,7 @@ export function SceneScreen({ scene: opened, title }: { scene: Scenario; title: 
         <section>
           <h2 className="text-lg font-bold">What you’ll be able to say</h2>
           <ul className="mt-2 space-y-3">
-            {scene.introduces.map((chunk) => (
+            {chunks.map((chunk) => (
               <li key={chunk.id} className="slip p-4">
                 <Japanese text={chunk.frame} className="text-2xl leading-loose font-bold" />
                 <Romaji text={chunk.frame} />
