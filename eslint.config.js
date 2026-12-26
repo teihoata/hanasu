@@ -9,4 +9,5 @@ export default defineConfig(
   js.configs.recommended,
   ...tseslint.configs.strict,
   { files: ['src/web/**/*.{ts,tsx}'], ...reactHooks.configs.flat.recommended },
+  { files: ['src/web/sw.js'], languageOptions: { globals: { self: 'readonly', caches: 'readonly', fetch: 'readonly', URL: 'readonly' } } },
 );

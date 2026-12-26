@@ -23,15 +23,31 @@ const opened = new Map<string, Promise<Pack | null>>();
 /** In the apps the packs are on the phone already. Over plain http there is no store, only the browser's own cache. */
 const store = async () => (Capacitor.isNativePlatform() || !('caches' in window) ? null : caches.open(STORE).catch(() => null));
 
+const whole = (file: ArrayBuffer) => {
+  try {
+    readPack(file);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 async function fetchPack(name: string): Promise<ArrayBuffer> {
   const kept = await store();
   const known = await kept?.match(url(name));
-  if (known) return known.arrayBuffer();
+  if (known) {
+    const saved = await known.arrayBuffer();
+    if (whole(saved)) return saved;
+    // Something else was kept under its name, such as a Wi-Fi sign-in page: that would be silence for good.
+    await kept?.delete(url(name));
+  }
   const res = await fetch(url(name));
   if (!res.ok) throw new Error(`${url(name)}: ${res.status}`);
+  const copy = res.clone();
+  const file = await res.arrayBuffer();
   // No room to keep it: it still plays now.
-  await kept?.put(url(name), res.clone()).catch(() => {});
-  return res.arrayBuffer();
+  if (whole(file)) await kept?.put(url(name), copy).catch(() => {});
+  return file;
 }
 
 /** A pack, or null when it can't be had just now. A failure is forgotten, so the next line tries again. */
@@ -171,13 +187,15 @@ export async function sayRecorded(line: Utterance, rate: number, signal?: AbortS
   }
   if (signal?.aborted) return true;
   if (audio.state !== 'running') {
-    // Asleep until a tap, after a call or in a page just opened. Give it a moment, then let the phone try.
-    await Promise.race([audio.resume().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 400))]);
+    // Asleep until a tap, after a call or in a page just opened. Give it a moment (headphones can be
+    // slow to wake), then let the phone try.
+    await Promise.race([audio.resume().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 1500))]);
     if ((audio.state as AudioContextState) !== 'running') return false;
   }
   if (signal?.aborted) return true;
+  const began = audio.currentTime;
   await new Promise<void>((resolve) => {
-    let at = audio.currentTime + 0.03;
+    let at = began + 0.03;
     const sources = sounds.map((sound, i) => {
       const buffer = audio.createBuffer(1, Math.max(1, sound.length), RATE);
       buffer.copyToChannel(sound, 0);
@@ -203,5 +221,7 @@ export async function sayRecorded(line: Utterance, rate: number, signal?: AbortS
     const last = sources.at(-1);
     if (last) last.onended = over;
   });
+  // Running by its own account, yet its clock never moved: nothing came out.
+  if (!signal?.aborted && audio.currentTime === began) return false;
   return true;
 }

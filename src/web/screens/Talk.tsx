@@ -18,7 +18,7 @@ import { amend, hesitation, practise, recordScene } from '../game/progress.js';
 import { hasBackground, setPlace } from '../game/ambience.js';
 import { chime } from '../game/sound.js';
 import { useCanHear, useGame } from '../game/state.js';
-import { canSay, hush } from '../game/voice.js';
+import { hush } from '../game/voice.js';
 import { Summary, type Result } from './Summary.js';
 
 type Entry = { key: number } & (
@@ -141,9 +141,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
     async (line: Utterance, slow = false) => {
       const mine = ++voices.current;
       setTalking(true);
-      if (await canSay(line)) {
-        if (alive.current) await say(line, slow);
-      } else {
+      if (alive.current && (await say(line, slow)) === 'silent') {
         // Nothing to hear: time to read it instead.
         await new Promise((resolve) => setTimeout(resolve, 700 + rubyToPlain(line.jp).length * 70));
       }

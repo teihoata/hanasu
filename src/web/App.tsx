@@ -5,6 +5,8 @@ import { listeningLines } from '../core/drills.js';
 import { Icon } from './components/Icon.js';
 import { SCENARIO_IDS, type Scenario } from '../core/types.js';
 import { useReminders } from './game/reminders.js';
+import { setCalm } from './game/update.js';
+import { Unheard } from './components/Unheard.js';
 import { GameProvider, useGame, useRoute } from './game/state.js';
 import { Drills, type DrillItem } from './screens/Drill.js';
 import { DiaryScreen } from './screens/Diary.js';
@@ -35,6 +37,9 @@ function Screen() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [path]);
+  // The street is where a new version can be switched to: nothing is under way there.
+  const street = page === '' && !first;
+  useEffect(() => setCalm(street), [street]);
   const sceneId = SCENARIO_IDS.find((known) => known === id);
   // As it will go the next time she plays it. Each screen keeps the one it opened with.
   const scene = sceneId && playScene(sceneId, progress.scenarios[sceneId]?.plays ?? 0, settings.name);
@@ -66,6 +71,7 @@ function Screen() {
         <Home />
       )}
       {!inside && <Nav page={page} />}
+      <Unheard key={path} />
     </div>
   );
 }

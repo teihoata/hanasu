@@ -5,16 +5,16 @@ import { App as NativeApp } from '@capacitor/app';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
 import { App } from './App.js';
 import { forgetOld } from './game/recordings.js';
 import { chime, unlockSound } from './game/sound.js';
 import { stopTakes } from './game/diary.js';
 import { openFromReminder } from './game/reminders.js';
+import { keepUpToDate } from './game/update.js';
 import { hush, unlockVoice } from './game/voice.js';
 
 // The native apps carry their files with them; a service worker there would only serve stale ones.
-if (!Capacitor.isNativePlatform()) registerSW();
+if (!Capacitor.isNativePlatform()) keepUpToDate();
 // Android's back button walks back through the screens, and leaves the app from the first.
 else {
   void NativeApp.addListener('backButton', ({ canGoBack }) => (canGoBack ? window.history.back() : void NativeApp.exitApp()));

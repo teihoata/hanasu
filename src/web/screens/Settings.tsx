@@ -180,6 +180,9 @@ export function Settings() {
             </ul>
           </details>
         </section>
+        <p className="text-center text-xs text-ink-soft">
+          Version of {showDate(localDate(Date.parse(__BUILD__)))}, {new Date(__BUILD__).toLocaleTimeString('en-NZ', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}
+        </p>
       </main>
     </div>
   );

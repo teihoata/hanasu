@@ -31,16 +31,22 @@ const ourFontSlices: Plugin = {
   },
 };
 
+/** Which build this is, shown in Settings. */
+const BUILT = new Date().toISOString();
+
 export default defineConfig({
   root: 'src/web',
+  define: { __BUILD__: JSON.stringify(BUILT) },
   plugins: [
     ourFontSlices,
     react(),
     tailwindcss(),
     VitePWA({
-      // A new version waits for the next cold start, so it never reloads mid-conversation.
-      registerType: 'prompt',
-      // main.tsx registers it: on the web only, never inside the native apps.
+      // Our own worker: a new version takes over at once, and keeps an old page's files for it.
+      strategies: 'injectManifest',
+      srcDir: '.',
+      filename: 'sw.js',
+      // game/update.ts registers it: on the web only, never inside the native apps.
       injectRegister: null,
       manifest: {
         id: '/',
@@ -61,10 +67,13 @@ export default defineConfig({
           { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: {
+      injectManifest: {
+        // Registered as a classic script, as the one before it was.
+        rollupFormat: 'iife',
         // The voices (.bin) are far too big to fetch at once: recordings.ts keeps each place's as it is opened.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}', 'audio/ambience/*.mp3'],
-        navigateFallbackDenylist: [/^\/api\//, /^\/health$/],
+        // `define` above doesn't reach the worker's own build.
+        buildPlugins: { vite: [{ name: 'build-stamp', config: () => ({ define: { __BUILD__: JSON.stringify(BUILT) } }) }] },
       },
     }),
   ],

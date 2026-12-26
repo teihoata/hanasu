@@ -98,3 +98,63 @@ test('a slow connection is waited for once, then the phone’s own voice carries
   await expect.poll(async () => (await heard(page)).phone.length, { timeout: 15_000 }).toBeGreaterThan(2);
   expect(Date.now() - began).toBeLessThan(5500);
 });
+
+/** No Japanese voice of its own, as on many computers. */
+const noPhoneVoice = (page: Page) =>
+  page.addInitScript(() => {
+    Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [{ name: 'Alex', lang: 'en-US' }], cancel: () => {}, addEventListener: () => {}, speak: () => {} } });
+  });
+
+test('a line that can’t be heard says so, and plays when tried again', async ({ page }) => {
+  await listenIn(page);
+  await noPhoneVoice(page);
+  await page.route('**/audio/*.bin', (route) => route.abort());
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const notice = page.getByRole('alert');
+  await expect(notice).toContainText('that line didn’t play');
+  await page.unroute('**/audio/*.bin');
+  await notice.getByRole('button', { name: 'Try again' }).click();
+  await expect.poll(async () => (await heard(page)).sounds.filter((sound) => sound.loud > 0.1).length).toBe(1);
+  await expect(notice).toBeHidden();
+});
+
+test('sound that is stuck is said, not left silent, and Try again starts it over', async ({ page }) => {
+  await listenIn(page);
+  await noPhoneVoice(page);
+  // The first sound context never wakes, as happens on some phones after a call.
+  await page.addInitScript(() => {
+    const Real = window.AudioContext;
+    let made = 0;
+    window.AudioContext = class extends Real {
+      private stuck = made++ === 0;
+      override get state() {
+        return this.stuck ? 'suspended' : super.state;
+      }
+    };
+  });
+  await page.goto('/#/settings');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const notice = page.getByRole('alert');
+  await expect(notice).toBeVisible();
+  await notice.getByRole('button', { name: 'Try again' }).click();
+  await expect.poll(async () => (await heard(page)).sounds.filter((sound) => sound.loud > 0.1).length).toBe(1);
+  await expect(notice).toBeHidden();
+});
+
+test('a spoilt saved voice pack is fetched afresh', async ({ page }) => {
+  await listenIn(page);
+  await page.goto('/#/settings');
+  const last = async () => (await heard(page)).sounds.filter((sound) => sound.loud > 0.1).length;
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect.poll(last).toBe(1);
+  // What a Wi-Fi sign-in page would have left behind.
+  await page.evaluate(async () => {
+    const kept = await caches.open('hanasu-voices');
+    for (const request of await kept.keys()) await kept.put(request, new Response('<!doctype html><p>Sign in to the Wi-Fi</p>'));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect.poll(last).toBe(1);
+  expect((await heard(page)).phone).toEqual([]);
+});
