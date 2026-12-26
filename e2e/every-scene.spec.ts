@@ -4,7 +4,7 @@ import { catalog } from '../src/content/catalog.js';
 import { rubyToPlain } from '../src/core/ruby.js';
 import type { Scenario } from '../src/core/types.js';
 import { vary } from '../src/core/variation.js';
-import { pickTiles, withoutRecordings } from './player.js';
+import { pickTiles, withoutRecordings, toTheStreet } from './player.js';
 
 /** Every place on the street, played to its end: the scene, its twists, its drills and its ear training. */
 const files = readdirSync(new URL('../src/content/scenarios/', import.meta.url));
@@ -40,10 +40,7 @@ for (const file of files) {
     await withoutRecordings(page);
     await hurried(page);
     await page.goto('/');
-    await page.getByRole('button', { name: 'Skip, start from the beginning' }).click();
-    // The beginners' chapter is folded away for someone who skipped it.
-    const basics = page.getByText('Open the basics');
-    if (catalog.find((entry) => entry.id === template.id)?.level === 0) await basics.click();
+    await toTheStreet(page);
     await page.locator(`a[href="#/scene/${template.id}"]`).click();
 
     // Each time through is a new version of the scene.

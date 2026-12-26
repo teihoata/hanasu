@@ -4,6 +4,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/server/app.js';
+import { toTheStreet } from './player.js';
 
 // A release while the app is open. It has its own server, over a copy of the build that can be swapped.
 const built = fileURLToPath(new URL('../dist/web', import.meta.url));
@@ -58,7 +59,7 @@ async function comeBack(page: Page) {
 
 async function open(page: Page) {
   await page.goto(`${base}/#/`);
-  await page.getByRole('button', { name: 'Skip, start from the beginning' }).click();
+  await toTheStreet(page, base);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);

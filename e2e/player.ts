@@ -78,6 +78,13 @@ export const phone = async (page: Page) => {
   });
 };
 
+/** Past the first visit and out on the street, by the shortest way. */
+export async function toTheStreet(page: Page, base = '') {
+  await page.getByRole('button', { name: /still learning the basics/ }).click();
+  await page.waitForURL(/#\/today/);
+  await page.goto(`${base}/#/`);
+}
+
 export async function speak(page: Page, jp: string) {
   await page.evaluate((text) => (window.say = text), rubyToPlain(jp));
   await page.getByRole('button', { name: 'Speak', exact: true }).click();
@@ -95,7 +102,7 @@ export async function pickTiles(page: Page, tiles: string[]) {
 /** Answers the drill on screen, `said` in place of the right answer. Returns its question. */
 export async function answerDrill(page: Page, said?: string): Promise<string> {
   const prompt = await page.getByRole('heading', { level: 2 }).first().innerText();
-  if (prompt === 'Say back what you hear.') {
+  if (prompt === 'Say back what you hear.' || prompt.startsWith('A new phrase')) {
     // Nothing on screen says what it was, so she repeats what the phone just said.
     await speak(page, await page.evaluate(() => window.heard ?? ''));
     return `by ear: ${await page.evaluate(() => window.heard ?? '')}`;
@@ -103,7 +110,8 @@ export async function answerDrill(page: Page, said?: string): Promise<string> {
   const drill = drillsFor(await nameOf(page)).get(prompt);
   if (!drill) throw new Error(`No drill asks "${prompt}"`);
   if (drill.kind === 'catch') await page.getByRole('button', { name: drill.choices[drill.answerIndex] ?? '' }).click();
-  else if (drill.kind === 'build') await pickTiles(page, drill.tiles);
+  // Someone being shown the way says it; otherwise it is built from its pieces.
+  else if (drill.kind === 'build' && (await page.locator('.tile').count())) await pickTiles(page, drill.tiles);
   else await speak(page, said ?? drill.target.jp);
   return prompt;
 }

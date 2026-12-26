@@ -13,11 +13,14 @@ yet freezes when a shop assistant asks a simple question. Duolingo taught them t
 Japanese. Hanasu teaches them to *use* it.
 
 **What we got wrong.** This plan first took it that they knew the phrases and froze. They tried the live
-app and said it was "like being thrown deep in when I'm still struggling with the basics". So there is
-now a beginners' chapter, **First steps**, that teaches the basics from nothing before the first shop.
+app and said: *“It's still a bit hard to know what to say. It's like being thrown deep in when I'm
+still struggling with the basics.”* So there is now a beginners' chapter, **First steps**, that teaches
+the basics from nothing before the first shop, and Hanasu shows what to say before it asks for it,
+taking the help away as each phrase sticks.
 
-A good first fortnight: a new scene from First steps each day, saying hello on day one; then the
-convenience store with hints, and a week later with none, on a version they haven't seen.
+A good first fortnight: a new scene from First steps each day, saying hello on day one by saying what
+they're shown; then the convenience store, and a week later from the English or from nothing, on a
+version they haven't seen.
 
 ## What a year of Duolingo leaves out
 
@@ -33,7 +36,16 @@ convenience store with hints, and a week later with none, on a version they have
 
 - **Chunks, not words.** The unit is a ready-made frame such as 〜でお願いします, which goes on to work
   in a café, a taxi and a clinic. Each scene teaches three to five and brings back older ones.
-- **Ear first.** Every scene is heard before it is read. Partner lines have variants, so the learner
+- **Taught before asked.** No phrase is asked for before she has heard it, seen what it means and
+  copied it. That holds in every step of Today, every drill and every conversation.
+- **Help fades by phrase, not by day** (`core/support.ts`): the whole answer (Japanese, romaji,
+  English, Play and Slow), then the answer with a gap, then the English meaning, then nothing. Two
+  good goes move a phrase on; a miss moves it back at once. **Show me what to say** brings the whole
+  answer back at any stage. Using it is never a failure: the phrase just comes back sooner.
+- **How much help is hers to choose**: *Show me* (the guided way, for anyone new), *A little* (from
+  the English meaning) or *None*. Guided, a conversation shows one thing at a time, what was said and
+  what it means, with what to do now, no clock and nothing speaking up if she is quiet.
+- **Ear first.** Every scene is heard before it is read; in the guided way the words come with it. Partner lines have variants, so the learner
   learns the meaning and not the recording.
 - **Speak every time.** Nearly every step ends with the learner's voice. Tapping is the fallback.
 - **Hints fade.** An idea, then the chunk, then the first words. After that the partner helps and the
@@ -57,8 +69,9 @@ The **Today** button is one visit, about eight minutes, planned by `src/core/tod
 4. **Look back**. What was said today beside the first week, and what comes tomorrow. If she keeps a
    voice diary, one phrase is recorded here, to play beside the same phrase weeks later.
 
-A miss comes back once, before the conversation. The first visit is a few spoken moments that find
-where to start. From the street, any place can also be opened on its own: listen in, warm up, train
+A miss comes back once, before the conversation. The first visit asks which sounds like her: still
+on the basics (no test, straight there with full help), knows phrases but freezes (a few spoken
+moments to find the level, with the answer one tap away), or test me (the same, without). From the street, any place can also be opened on its own: listen in, warm up, train
 your ear, talk, or try a twist.
 
 **What keeps it fun:** the scenes are places on a street, each behind its own noren curtain. A scene
@@ -124,8 +137,8 @@ native speaker before the family relies on it.
 
 ## Principles
 
-- **Fun first.** Speaking within thirty seconds of opening the app, and never a question before the
-  words to answer it with have been heard and copied.
+- **Fun first.** Speaking within a minute of opening the app, and never a question before the words to
+  answer it with have been heard and copied.
 - **No keys needed.** No account, no AI, no paid service. Scenes, judging and progress all run on the
   device.
 - **Honest.** Say "I didn't hear that" when the microphone caught nothing. Never score pronunciation
