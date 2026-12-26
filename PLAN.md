@@ -71,7 +71,10 @@ The **Today** button is one visit, about eight minutes, planned by `src/core/tod
 
 A miss comes back once, before the conversation. The first visit asks which sounds like her: still
 on the basics (no test, straight there with full help), knows phrases but freezes (a few spoken
-moments to find the level, with the answer one tap away), or test me (the same, without). From the street, any place can also be opened on its own: listen in, warm up, train
+moments to find the level, with the answer one tap away), or test me (the same, without).
+Someone already playing can say at any time that they are still learning the basics (in the one-time
+offer or in Settings): First steps goes to the top, help starts full again, and nothing is lost. After
+a session on one of the First steps, **Keep going: next step** is there if wanted. From the street, any place can also be opened on its own: listen in, warm up, train
 your ear, talk, or try a twist.
 
 **What keeps it fun:** the scenes are places on a street, each behind its own noren curtain. A scene
