@@ -34,6 +34,14 @@ export type Register = 'casual' | 'polite' | 'keigo';
 // Scenes
 
 export const SCENARIO_IDS = [
+  'first-hello',
+  'first-thanks',
+  'first-yes',
+  'first-again',
+  'first-this',
+  'first-where',
+  'first-about',
+  'first-chat',
   'konbini',
   'cafe',
   'train-station',
@@ -65,8 +73,8 @@ export type ScenarioId = (typeof SCENARIO_IDS)[number];
 /** What the scene list shows. Kept in content/catalog.ts, so it exists before the scene is written. */
 export interface ScenarioSummary {
   id: ScenarioId;
-  /** Easy to hard, 1 to 4: roughly how unpredictable the other person is. */
-  level: 1 | 2 | 3 | 4;
+  /** Easy to hard: roughly how unpredictable the other person is. 0 is the beginners' chapter. */
+  level: 0 | 1 | 2 | 3 | 4;
   title: string;
   titleJp: RubyText;
   /** What you will be able to do afterwards. */
@@ -401,5 +409,5 @@ export interface UserProgress {
   /** When each chunk was first said aloud with no help. */
   unprompted: Record<ChunkId, Timestamp>;
   /** Where the first run said to start. Absent until it has been done or skipped. */
-  placement?: { at: Timestamp; level: 1 | 2 | 3 | 4 };
+  placement?: { at: Timestamp; level: 0 | 1 | 2 | 3 | 4 };
 }

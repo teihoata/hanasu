@@ -12,8 +12,12 @@ It is built first for one person: someone a year into Duolingo who can match wor
 yet freezes when a shop assistant asks a simple question. Duolingo taught them to *recognise*
 Japanese. Hanasu teaches them to *use* it.
 
-A good first week: on day one they get through the convenience store with hints. On day seven they
-do it with none, on a version they haven't seen, and answer without a long pause.
+**What we got wrong.** This plan first took it that they knew the phrases and froze. They tried the live
+app and said it was "like being thrown deep in when I'm still struggling with the basics". So there is
+now a beginners' chapter, **First steps**, that teaches the basics from nothing before the first shop.
+
+A good first fortnight: a new scene from First steps each day, saying hello on day one; then the
+convenience store with hints, and a week later with none, on a version they haven't seen.
 
 ## What a year of Duolingo leaves out
 
@@ -62,9 +66,30 @@ earns up to three stamps (finished, finished without hints, twist without hints)
 grows is *sentences said out loud*, and the one that falls is *time to start speaking*. No hearts, no
 leagues, no guilt messages. A missed day costs nothing. The apps can remind her once a day, if she asks.
 
+## First steps
+
+The beginners' chapter, level 0: eight very short scenes, each one new idea, two to four turns, answers
+of one to three words at first. Partners are slow, clear and polite (です and ます, no keigo). Each
+phrase says in plain words what it does and how it is built. Each scene leans on the ones before.
+
+| | Scene | You learn |
+| --- | --- | --- |
+| 1 | Hello | おはようございます, こんにちは, こんばんは, では、また |
+| 2 | Thanks and sorry | ありがとうございます, すみません |
+| 3 | Yes please, no thank you | はい、お願いします, 〜は大丈夫です |
+| 4 | Once more, please | もう一度お願いします, ゆっくりお願いします, わかりません |
+| 5 | This one, please | これ／それをください, いくらですか, prices |
+| 6 | Where is it? | 〜はどこですか, ここ, そこ, あそこ, 右, 左 |
+| 7 | About you | your name, 〜から来ました, 〜が好きです, 〜がいいです |
+| 8 | Your first chat | nothing new: a small real conversation from what you have |
+
+One is met each day, without waiting for a second visit with a twist. Someone who starts at level 1 or
+higher, or had already practised before the chapter arrived, finds it folded away on the street,
+marked optional. The daily session doesn't send them back to it unless they open a scene themselves.
+
 ## The scenes
 
-Twenty-four, in order of how unpredictable the other person is. Titles and goals live in
+Then twenty-four, in order of how unpredictable the other person is. Titles and goals live in
 `src/content/catalog.ts`.
 
 | | Scene | You learn to | New chunks, for example | A twist |
@@ -99,12 +124,13 @@ native speaker before the family relies on it.
 
 ## Principles
 
-- **Fun first.** Speaking within thirty seconds of opening the app.
+- **Fun first.** Speaking within thirty seconds of opening the app, and never a question before the
+  words to answer it with have been heard and copied.
 - **No keys needed.** No account, no AI, no paid service. Scenes, judging and progress all run on the
   device.
 - **Honest.** Say "I didn't hear that" when the microphone caught nothing. Never score pronunciation
   or pitch accent: a speech recogniser reports which words it heard, not how good they sounded.
-- **Kind.** The learner is an adult who has put in a year. No baby talk, no shame.
+- **Kind.** The learner is an adult, who may know plenty of words and no phrases. No baby talk, no shame.
 - **Private.** Progress stays on the phone. If a phone's speech service sends audio to its maker, say
   so before the first use. Her voice is recorded only for the diary, only if she says yes, and stays on
   the device: never uploaded, and in a saved copy only if she puts it there.
@@ -201,5 +227,5 @@ next trip than they did on the last.
 
 ## Not in scope
 
-Teaching kana or kanji from zero, JLPT lists, pronunciation or pitch scores, accounts and sync,
+Teaching kana or kanji from zero (the basics are spoken, with furigana and romaji), JLPT lists, pronunciation or pitch scores, accounts and sync,
 leaderboards, payments, other languages.

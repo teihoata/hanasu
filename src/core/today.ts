@@ -49,9 +49,24 @@ const MAX_BY_EAR = 5;
 /** Shorter lines, such as はい？, are nothing to train an ear on. */
 const MIN_BY_EAR = 6;
 
-/** Scenes in the order she meets them: from where the first run put her, then the easier ones. */
-export function path(catalog: ScenarioSummary[], level = 1): ScenarioId[] {
-  return [...catalog.filter((s) => s.level >= level), ...catalog.filter((s) => s.level < level)].map((s) => s.id);
+/**
+ * Scenes in the order she meets them: from where the first run put her, then the easier ones. The
+ * beginners' chapter is level 0: first for someone who starts there, and last for anyone past it.
+ */
+export function path(catalog: ScenarioSummary[], level = 0): ScenarioId[] {
+  const easier = catalog.filter((s) => s.level < level);
+  return [...catalog.filter((s) => s.level >= level), ...easier.filter((s) => s.level > 0), ...easier.filter((s) => s.level === 0)].map((s) => s.id);
+}
+
+/**
+ * The level her path starts at. Without a first run to go by, someone who has already practised beyond
+ * the basics is past them, and a new learner starts there.
+ */
+export function startLevel(progress: UserProgress, catalog: ScenarioSummary[]): 0 | 1 | 2 | 3 | 4 {
+  if (progress.placement) return progress.placement.level;
+  const played = catalog.filter((s) => progress.scenarios[s.id]);
+  if (played.length) return played.some((s) => s.level > 0) ? 1 : 0;
+  return progress.days.length ? 1 : 0;
 }
 
 export interface NextTalk {
@@ -66,8 +81,11 @@ export interface NextTalk {
  */
 export function nextTalk(progress: UserProgress, scenarios: Scenario[], catalog: ScenarioSummary[], now: Timestamp, not: ScenarioId[] = []): NextTalk | null {
   const today = localDate(now);
-  const order = path(catalog, progress.placement?.level).filter((id) => !not.includes(id) && scenarios.some((s) => s.id === id));
   const played = (id: ScenarioId) => progress.scenarios[id];
+  const level = startLevel(progress, catalog);
+  const basics = new Set(catalog.filter((s) => s.level === 0).map((s) => s.id));
+  // Past the basics, they are hers to open: the day's session never sends her back to begin them.
+  const order = path(catalog, level).filter((id) => !not.includes(id) && scenarios.some((s) => s.id === id) && (level === 0 || !basics.has(id) || played(id)));
   const again = (id: ScenarioId): NextTalk => {
     const done = played(id)?.finishedTwistIds ?? [];
     const plays = played(id)?.plays ?? 0;
@@ -80,7 +98,8 @@ export function nextTalk(progress: UserProgress, scenarios: Scenario[], catalog:
   };
   const met = order.filter((id) => played(id)).sort((a, b) => (played(a)?.lastPlayedAt ?? 0) - (played(b)?.lastPlayedAt ?? 0));
   const rested = met.filter((id) => localDate(played(id)?.lastPlayedAt ?? 0) !== today);
-  const once = rested.find((id) => (played(id)?.plays ?? 0) < 2);
+  // A beginners' scene is a few words: it doesn't hold the next one back for a second day.
+  const once = rested.find((id) => !basics.has(id) && (played(id)?.plays ?? 0) < 2);
   if (once) return again(once);
   const unmet = order.find((id) => !played(id));
   const due = dueChunks(progress, now).length;
@@ -154,7 +173,9 @@ export function buildSession({ progress, scenarios, catalog, now, minutes = SESS
   // Getting ready for the conversation: each chunk she hasn't said yet, heard and copied, then used.
   const ready: Step[] = [];
   if (scene) {
-    const unsaid = scene.introduces.filter((c) => !progress.mastery[c.id]?.speak).map((c) => c.id);
+    const basics = new Set(catalog.filter((s) => s.level === 0).map((s) => s.id));
+    const borrowed = scene.reviews.filter((id) => basics.has(home.get(id)?.id ?? scene.id));
+    const unsaid = [...scene.introduces.map((c) => c.id), ...borrowed].filter((id) => !progress.mastery[id]?.speak);
     for (const id of unsaid) {
       const led = scene.drills.filter((d) => d.chunkIds.includes(id));
       const [first] = [...led].sort((a, b) => order(a) - order(b));

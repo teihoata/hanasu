@@ -74,6 +74,26 @@ The one reminder it has is off until you ask for it, and never mentions a streak
 2. **Your own name in letters isn't practised.** "Giving your details" spells a friend's name, because
    Hanasu only knows yours in kana. Asking for the spelling in Settings would make it your own.
 
+## Thrown in at the deep end (26/12/2026)
+
+The learner tried the live app: "It's still a bit hard to know what to say. It's like being thrown deep
+in when I'm still struggling with the basics." This review had assumed someone who knew the phrases and
+froze. That was wrong. The first screen played a clerk's question before anything had been taught.
+
+**Now** there is a beginners' chapter, First steps: eight very short scenes before the convenience store
+(see PLAN.md). Hello; thank you and sorry; yes please and no thank you; once more, slowly, I don't
+understand; this one and how much; where is it; your name, home and likes; and a first chat with nothing
+new in it. Partners speak slowly in plain polite Japanese. Four phrases that the till, the way-finding
+and the sightseeing scenes used to introduce are taught here first and brought back there.
+
+- **A day each.** A new learner meets one a day and reaches the convenience store on the ninth day. The
+  rest of the path is as before.
+- **Nothing is taken away.** Anyone who has practised, or started further on, sees the chapter folded and
+  marked optional, at the end of the stamp book. Saved progress is unchanged.
+- **Not checked.** No native speaker and no real beginner has tried it. Eight days before the first shop
+  may feel slow to someone who only needed a few of these; they can open any place from the street.
+- **Drawings** are borrowed from other places; the people are new.
+
 ## Twelve more places (26/12/2026)
 
 There are now 24. In order: taxi, parcel at the door, post office; taking something back, hair salon,
@@ -220,6 +240,25 @@ typing mistakes and not wrong choices. These are the ones I'm least sure of.
 | Hair salon | 〜くらい切ってもよろしいですか？ | Would a stylist ask permission this way? |
 | Visiting someone's home | まあ、すごい！, to someone who likes 納豆 | Friendly, or patronising? |
 | Work | 早いですね, to someone who has finished | Fine from a senior colleague? |
+
+From First steps, the ones I doubt most:
+
+| Scene | Line | What to check |
+| --- | --- | --- |
+| Hello | お久しぶりです straight after a greeting | Natural from a neighbour after a few weeks? |
+| Hello | きょうは涼しいですね with こんばんは | Ordinary small talk? |
+| Thank you | いいえ。あ、わたしのコーヒーが！ | What someone would cry out when their drink is knocked |
+| Thank you | 「落ちました」の意味: 今、道にある、ということです | Is this a fair plain explanation? |
+| Yes please | お茶、飲みますか？ to a guest | Too plain from a friend's mother, beside お茶いかがですか？ |
+| Yes please | お茶などを口にすることです, for 飲みます | Easy enough, or odd? |
+| Once more | ゆっくりお願いします, on its own | Enough, or is ゆっくり話してください what people say? |
+| Once more | そうですか。ありがとうございました, after わかりません | Kind from a stranger? |
+| This one | お値段ですね | A natural thing for a stall keeper to say |
+| This one | パンは一つ百円です | 一つ for bread, rice balls, apples and cake alike |
+| Where | すみません、ちょっと急いでいます from station staff | Would staff ever say this? |
+| About you | 私も犬が好きです。コーヒーとお茶、どちらがいいですか？ in one breath | Too abrupt a change of subject |
+| About you | ニュージーランドです, for where you are from | Natural, beside ニュージーランドからです |
+| First chat | お名前は？ to open | Too direct without はじめまして? |
 
 The replies to surprises (`src/content/surprises/`) are several hundred new lines. All of them need a
 native read; these are only the ones I doubt most.

@@ -1,20 +1,23 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- scenes are looked up by ids that came from them */
 import { expect, test } from 'vitest';
+import { catalog } from '../src/content/catalog.js';
 import { scenarios } from '../src/content/index.js';
 import { drillMode } from '../src/core/drills.js';
 import { newProgress, recordAttempt, recordPractice, recordScene } from '../src/core/progress.js';
-import type { ChunkId, SpeechOutcome } from '../src/core/types.js';
+import type { ChunkId, SpeechOutcome, UserProgress } from '../src/core/types.js';
 import { seeded } from '../src/core/variation.js';
 import { planToday } from '../src/web/game/today.js';
 
 const DAY = 86_400_000;
 const start = new Date(2027, 0, 4, 18).getTime();
 const DAYS = 170;
+const places = scenarios.filter((s) => catalog.find((c) => c.id === s.id)?.level);
 
 /** One session a day but for every ninth, by someone who walks each conversation along its first answers. */
 function practise(seed: number, improves: boolean) {
   const random = seeded(seed);
-  let progress = newProgress(start);
+  // Past the beginners' chapter: today.test.ts goes through that.
+  let progress: UserProgress = { ...newProgress(start), placement: { at: start, level: 1 } };
   const met = new Map<string, number>();
   let lastTwist = 0;
   let minutes = 0;
@@ -50,7 +53,7 @@ function practise(seed: number, improves: boolean) {
     }
     progress = recordPractice(progress, { at, sentencesSpoken: plan.steps.length, practiceMs: 480_000, session: true });
   }
-  const twistsLeft = scenarios.reduce((n, s) => n + s.twists.length - (progress.scenarios[s.id]?.finishedTwistIds.length ?? 0), 0);
+  const twistsLeft = places.reduce((n, s) => n + s.twists.length - (progress.scenarios[s.id]?.finishedTwistIds.length ?? 0), 0);
   return { met: met.size, lastPlace: Math.max(...met.values()), lastTwist, twistsLeft, minutes };
 }
 
@@ -59,7 +62,7 @@ test.each([
   ['who gets surer with practice', 5, true],
 ])('someone %s meets a new place for over three months, and a new twist for five', (_who, seed, improves) => {
   const { met, lastPlace, lastTwist, twistsLeft, minutes } = practise(seed, improves);
-  expect({ met, twistsLeft, minutes }).toEqual({ met: scenarios.length, twistsLeft: 0, minutes: 8 });
+  expect({ met, twistsLeft, minutes }).toEqual({ met: places.length, twistsLeft: 0, minutes: 8 });
   expect(lastPlace).toBeGreaterThan(90);
   expect(lastPlace).toBeLessThan(115);
   expect(lastTwist).toBeGreaterThan(140);

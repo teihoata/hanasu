@@ -2,6 +2,14 @@ import type { ScenarioSummary } from '../core/types.js';
 
 /** Every scene, in the order they are met. The conversations are in scenarios/. */
 export const catalog: ScenarioSummary[] = [
+  { id: 'first-hello', level: 0, title: 'Hello', titleJp: 'こんにちは', goal: 'Say hello at any time of day, and goodbye' },
+  { id: 'first-thanks', level: 0, title: 'Thanks and sorry', titleJp: 'ありがとう', goal: 'Thank someone, and say sorry' },
+  { id: 'first-yes', level: 0, title: 'Yes please, no thank you', titleJp: 'お{願|ねが}いします', goal: 'Take what you want and turn down the rest' },
+  { id: 'first-again', level: 0, title: 'Once more, please', titleJp: 'もう{一度|いちど}', goal: 'Say you didn’t catch it, and ask for it again or slower' },
+  { id: 'first-this', level: 0, title: 'This one, please', titleJp: 'これ', goal: 'Point, ask how much, and buy' },
+  { id: 'first-where', level: 0, title: 'Where is it?', titleJp: 'どこ', goal: 'Ask where something is, and check the answer' },
+  { id: 'first-about', level: 0, title: 'About you', titleJp: 'わたし', goal: 'Give your name, where you’re from and what you like' },
+  { id: 'first-chat', level: 0, title: 'Your first chat', titleJp: 'おしゃべり', goal: 'A real little chat, made only of what you know' },
   { id: 'konbini', level: 1, title: 'Convenience store', titleJp: 'コンビニ', goal: 'Get through the till without freezing' },
   { id: 'cafe', level: 1, title: 'Café', titleJp: 'カフェ', goal: 'Order it the way you like it' },
   { id: 'taxi', level: 1, title: 'Taxi', titleJp: 'タクシー', goal: 'Say where to go, and where to stop' },

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { catalog } from '../../content/catalog.js';
+import { startLevel } from '../../core/today.js';
 import { scenarios } from '../../content/index.js';
 import { dueChunks, exportProgress, growth, localDate, type Growth, parseProgress, sentencesSpoken, skillMastery, streak as runs } from '../../core/progress.js';
 import { copyParts, showSpace, spaceUsed, takesIn } from '../../core/diary.js';
@@ -76,6 +77,8 @@ export function ProgressScreen() {
   const minutes = Math.round(progress.days.reduce((sum, day) => sum + day.practiceMs, 0) / 60_000);
   const chunks = scenarios.flatMap((scene) => scene.introduces.map((chunk) => chunk.id));
   const due = dueChunks(progress, now).length;
+  // Past the beginners' chapter, its stamps go at the end of the book.
+  const pastBasics = startLevel(progress, catalog) > 0;
 
   const week = Array.from({ length: 7 }, (_, i) => {
     const day = new Date(now);
@@ -224,7 +227,7 @@ export function ProgressScreen() {
       <section>
         <h2 className="text-lg font-bold">Stamp book</h2>
         <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {catalog.map((entry) => {
+          {[...catalog].sort((a, b) => Number(!a.level && pastBasics) - Number(!b.level && pastBasics)).map((entry) => {
             const stamps = progress.scenarios[entry.id]?.stamps ?? 0;
             return (
               <li key={entry.id}>

@@ -98,6 +98,10 @@
   }
 }
 
+[data-chapter='0'] {
+  --cloth: #8a4f27;
+  --cloth-deep: #64381b;
+}
 [data-chapter='2'] {
   --cloth: #35604b;
   --cloth-deep: #234435;

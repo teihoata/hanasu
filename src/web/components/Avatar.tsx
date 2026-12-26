@@ -10,6 +10,14 @@ type Outfit =
 
 /** Original characters, one for each place, dressed for what they do there. */
 const cast: Record<ScenarioId, { hair: Hair; tone: string; outfit: Outfit; cloth: string; glasses?: boolean }> = {
+  'first-hello': { hair: 'side', tone: 'var(--hair-3)', outfit: 'cardigan', cloth: 'var(--art-sky)' },
+  'first-thanks': { hair: 'waves', tone: 'var(--hair-2)', outfit: 'jacket', cloth: 'var(--art-moss)' },
+  'first-yes': { hair: 'bun', tone: 'var(--hair-3)', outfit: 'homely', cloth: 'var(--art-rose)' },
+  'first-again': { hair: 'crop', tone: 'var(--hair-2)', outfit: 'coat', cloth: 'var(--art-steel)' },
+  'first-this': { hair: 'bob', tone: 'var(--hair-2)', outfit: 'apron', cloth: 'var(--art-kaki)' },
+  'first-where': { hair: 'side', tone: 'var(--hair-1)', outfit: 'station', cloth: 'var(--art-night)', glasses: true },
+  'first-about': { hair: 'curls', tone: 'var(--hair-2)', outfit: 'shirt', cloth: 'var(--art-leaf)' },
+  'first-chat': { hair: 'tied', tone: 'var(--hair-1)', outfit: 'hoodie', cloth: 'var(--art-plum)' },
   konbini: { hair: 'crop', tone: 'var(--hair-1)', outfit: 'uniform', cloth: 'var(--art-leaf)' },
   cafe: { hair: 'bob', tone: 'var(--hair-2)', outfit: 'apron', cloth: 'var(--art-moss)' },
   'train-station': { hair: 'crop', tone: 'var(--hair-1)', outfit: 'station', cloth: 'var(--art-night)' },

@@ -58,7 +58,8 @@ what); 剣崎雌雄, ちび式じい, 栗田まろん and 琴詠ニア (their fu
 ## Who speaks
 
 `src/content/cast.ts` gives each partner a voice, and the learner's model answers one of their own that no
-partner has. There are 26 speaking parts and 18 voices, so eight parts share one. Those are set at
+partner has. There are 34 speaking parts and 18 voices, so many share one. The beginners' chapter uses eight
+different ones, slowed a little. Those are set at
 another pitch or speed, and are never next to each other on the path.
 
 ## How a line is played
@@ -81,7 +82,7 @@ once and muffled, so the credits above cover it. The rest is noise and tones mad
 
 ## Size
 
-Recordings are 24 kbit/s MP3. All 87 packs are 52.6 MB and the six background sounds 0.4 MB. A place is 1.1
+Recordings are 24 kbit/s MP3. All 95 packs are 57.1 MB and the six background sounds 0.4 MB. A place is 1.1
 to 5.0 MB, fetched when it is first opened ("On the phone" is the largest). A name is about 0.1 MB, and
 only hers is fetched. The website's first load gets the background sounds but no voices. The phone apps
 carry all of it: a debug build for Android is 56.2 MB. The iPhone app hasn't been built, and gains the same 53 MB.
@@ -110,6 +111,13 @@ What this can't show: where the recogniser writes the same kanji for two reading
 only the first check covers it. Neither check hears pitch accent. A native speaker should listen first to
 the names, ペイペイ (heard as ケイティ), つけめん, 担々麺 and the model answers' いいえ (often heard as いえ),
 which were misheard more than once.
+
+**First steps (26/12/2026).** The 974 recordings made for the beginners' chapter went through both
+checks. 785 came back as written and 55 as the same sounds; 134 did not, and all 134 were read. They are
+the same kinds as above (names on their own, あ heard as あっ, short words and phrases cut at an end), and
+a few single-word lines heard as another word (千円 as 青年, 駅はあそこです as nonsense). The engine's
+own reading of those matched the furigana. They are not added to voices-mismatches.tsv. Nobody has
+listened to them.
 
 ## Making the recordings again
 

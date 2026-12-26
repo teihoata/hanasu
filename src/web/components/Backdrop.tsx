@@ -1131,6 +1131,16 @@ const places: Record<ScenarioId, (id: string) => ReactNode> = {
       <path d="M298 200l5-14" stroke={c.kaki} strokeWidth="3" strokeLinecap="round" />
     </>
   ),
+
+  // The beginners' places are on the same streets.
+  'first-hello': (id) => places.neighbour(id),
+  'first-thanks': (id) => places.sightseeing(id),
+  'first-yes': (id) => places['home-visit'](id),
+  'first-again': (id) => places.directions(id),
+  'first-this': (id) => places.cafe(id),
+  'first-where': (id) => places['train-station'](id),
+  'first-about': (id) => places['daily-chat'](id),
+  'first-chat': (id) => places['making-friends'](id),
 };
 
 /** The place itself. `full` shows the middle of it, for cards. */

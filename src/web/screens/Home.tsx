@@ -13,8 +13,10 @@ import { Button, Ring, Seals } from '../components/ui.js';
 import { isDue, mastery, spokenToday, streak } from '../game/progress.js';
 import { go, useGame, useOnline } from '../game/state.js';
 import { planToday } from '../game/today.js';
+import { startLevel } from '../../core/today.js';
 
 export const chapters: { level: ScenarioSummary['level']; title: string; jp: string; blurb: string }[] = [
+  { level: 0, title: 'First steps', jp: '{一歩|いっぽ}', blurb: 'From nothing: one new thing at a time.' },
   { level: 1, title: 'Your neighbourhood', jp: '{近所|きんじょ}', blurb: 'Quick questions, short answers.' },
   { level: 2, title: 'Out in town', jp: '{町|まち}', blurb: 'Ask for things and follow the reply.' },
   { level: 3, title: 'People and places', jp: '{旅|たび}', blurb: 'Chat, make friends, travel.' },
@@ -39,6 +41,8 @@ export function Home() {
   const written = catalog.filter((entry) => scenarios.some((s) => s.id === entry.id));
   const [plan] = useState(() => planToday(progress, Date.now()));
   const next = written.find((entry) => entry.id === plan.talkId);
+  // Someone who started further on finds the basics folded away, until she opens one.
+  const past = startLevel(progress, catalog) > 0 && !catalog.some((entry) => entry.level === 0 && progress.scenarios[entry.id]);
   const agenda = [
     plan.reviews ? `${plan.reviews} ${plan.reviews === 1 ? 'phrase' : 'phrases'} to bring back` : '',
     next ? `${progress.scenarios[next.id] ? '' : 'new: '}${next.title}` : '',
@@ -99,18 +103,8 @@ export function Home() {
       </header>
 
       <main className="page-column pt-8">
-        {chapters.map((chapter, c) => (
-          <section key={chapter.level} data-chapter={chapter.level} aria-labelledby={`chapter-${chapter.level}`} className="mb-10">
-            <div className="chapter">
-              <div>
-                <p className="text-xs font-bold tracking-widest uppercase opacity-85">Chapter {c + 1}</p>
-                <h2 id={`chapter-${chapter.level}`} className="text-xl font-bold">
-                  {chapter.title}
-                </h2>
-                <p className="text-sm opacity-95">{chapter.blurb}</p>
-              </div>
-              <Japanese text={chapter.jp} className="shrink-0 text-3xl leading-loose font-bold" />
-            </div>
+        {chapters.map((chapter) => {
+          const shops = (
             <ol className="street">
               {catalog
                 .filter((entry) => entry.level === chapter.level)
@@ -120,8 +114,30 @@ export function Home() {
                   </li>
                 ))}
             </ol>
-          </section>
-        ))}
+          );
+          return (
+            <section key={chapter.level} data-chapter={chapter.level} aria-labelledby={`chapter-${chapter.level}`} className="mb-10">
+              <div className="chapter">
+                <div>
+                  <p className="text-xs font-bold tracking-widest uppercase opacity-85">{chapter.level ? `Chapter ${chapter.level}` : past ? 'Optional' : 'Start here'}</p>
+                  <h2 id={`chapter-${chapter.level}`} className="text-xl font-bold">
+                    {chapter.title}
+                  </h2>
+                  <p className="text-sm opacity-95">{chapter.blurb}</p>
+                </div>
+                <Japanese text={chapter.jp} className="shrink-0 text-3xl leading-loose font-bold" />
+              </div>
+              {chapter.level === 0 && past ? (
+                <details>
+                  <summary className="slip mt-3 min-h-11 content-center p-4 font-bold text-ai-ink">Open the basics: eight very short scenes, whenever you like</summary>
+                  {shops}
+                </details>
+              ) : (
+                shops
+              )}
+            </section>
+          );
+        })}
       </main>
     </div>
   );
