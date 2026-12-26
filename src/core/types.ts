@@ -427,7 +427,12 @@ export interface UserProgress {
   /** When each chunk was first said aloud with no help. */
   unprompted: Record<ChunkId, Timestamp>;
   /** Where the first run said to start. Absent until it has been done or skipped. */
-  placement?: { at: Timestamp; level: 0 | 1 | 2 | 3 | 4 };
+  placement?: {
+    at: Timestamp;
+    level: 0 | 1 | 2 | 3 | 4;
+    /** Where she was before she went back to the basics, to return to. */
+    before?: 1 | 2 | 3 | 4;
+  };
   /** By chunk, or `scene/turn` for an answer that has none. There once a phrase has been copied. */
   help?: Record<string, PhraseHelp>;
 }

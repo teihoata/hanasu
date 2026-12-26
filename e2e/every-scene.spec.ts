@@ -44,6 +44,8 @@ for (const file of files) {
     await hurried(page);
     await settled(page, all);
     await page.goto('/');
+    // The beginners' chapter is folded away for someone past it.
+    if (catalog.find((entry) => entry.id === template.id)?.level === 0) await page.getByText('Open the basics').click();
     await page.locator(`a[href="#/scene/${template.id}"]`).click();
 
     // Each time through is a new version of the scene.

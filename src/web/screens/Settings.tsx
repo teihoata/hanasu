@@ -10,6 +10,7 @@ import { NameField } from '../components/NameField.js';
 import { ReminderSettings } from '../components/Reminder.js';
 import { Replay } from '../components/ui.js';
 import { showSpace, spaceUsed } from '../../core/diary.js';
+import { pastBasics, toBasics } from '../../core/support.js';
 import { useTakes } from '../game/diary.js';
 import { canRecord } from '../game/record.js';
 import { localDate, showDate } from '../game/progress.js';
@@ -88,7 +89,7 @@ function Offline() {
 }
 
 export function Settings() {
-  const { progress, settings, set } = useGame();
+  const { progress, settings, set, update } = useGame();
   const online = useOnline();
   const takes = useTakes() ?? [];
   const voice = useCanHear(sample);
@@ -129,6 +130,14 @@ export function Settings() {
                 : 'Just the moment. “Show me what to say” is still one tap away.'}{' '}
             A new phrase is always shown first.
           </p>
+          <div className="border-t border-thread">
+            <Toggle
+              label="I am still learning the basics"
+              help="First steps comes first, with everything shown. Nothing is lost"
+              on={progress.placement?.level === 0}
+              onChange={(on) => update((p) => (on ? toBasics(p, Date.now()) : pastBasics(p, Date.now())))}
+            />
+          </div>
         </section>
         <section className="slip divide-y divide-thread px-4 py-1">
           <Toggle label="Furigana" help="Small kana above kanji" on={settings.furigana !== 'never'} onChange={(on) => set({ furigana: on ? 'always' : 'never' })} />

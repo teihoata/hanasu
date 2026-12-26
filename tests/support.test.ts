@@ -2,10 +2,11 @@ import { expect, test } from 'vitest';
 import { catalog } from '../src/content/catalog.js';
 import { scenarios } from '../src/content/index.js';
 import { exportProgress, newProgress, parseProgress } from '../src/core/progress.js';
-import { helpStage, isTaught, stepHelp, supportOf, withGap } from '../src/core/support.js';
-import { buildSession } from '../src/core/today.js';
+import { helpStage, isTaught, pastBasics, stepHelp, supportOf, toBasics, withGap } from '../src/core/support.js';
+import { buildSession, nextTalk } from '../src/core/today.js';
 import type { HelpStage, SpeechOutcome, UserProgress } from '../src/core/types.js';
 import { amend, practise } from '../src/web/game/progress.js';
+import { planToday } from '../src/web/game/today.js';
 
 const start = new Date(2027, 0, 4, 18).getTime();
 const keys = ['onegaishimasu'];
@@ -31,10 +32,11 @@ test('help fades a step for every two times it comes out, and comes back at once
 test('asking to be shown is no failure: it only brings the help and the review forward', () => {
   let progress = newProgress(start);
   for (let i = 0; i < 6; i++) progress = say(progress);
-  const before = say(progress).mastery.onegaishimasu!.speak!;
+  const before = say(progress).mastery.onegaishimasu?.speak;
+  if (!before) throw new Error('Never said');
   const peeked = say(say(progress), 'natural', true);
   expect(helpStage(peeked, keys)).toBe(2);
-  const after = peeked.mastery.onegaishimasu!.speak!;
+  const after = peeked.mastery.onegaishimasu?.speak;
   expect(after).toMatchObject({ successes: before.successes + 1, streak: before.streak, ease: before.ease, intervalDays: 1 });
 });
 
@@ -102,4 +104,40 @@ test('no step of a session asks for a phrase before a step that copies it', () =
       else expect(step.drill.chunkIds.filter((id) => !copied.has(id))).toEqual([]);
     }
   }
+});
+
+/** Someone who started at level 1 and has practised for a few days, saved before there was a choice. */
+function practised(): UserProgress {
+  const stats = { attempts: 4, successes: 4, streak: 3, intervalDays: 3, ease: 2.6, lastPractisedAt: start - 3 * 86_400_000, dueAt: start - 1 };
+  const old: UserProgress = {
+    ...newProgress(start - 5 * 86_400_000),
+    placement: { at: start - 5 * 86_400_000, level: 1 },
+    scenarios: { konbini: { plays: 2, stamps: 2, finishedTwistIds: ['no-bento'], lastPlayedAt: start - 3 * 86_400_000 }, cafe: { plays: 1, stamps: 1, finishedTwistIds: [], lastPlayedAt: start - 2 * 86_400_000 } },
+    mastery: { onegaishimasu: { speak: stats }, 'daijoubu-desu': { speak: stats } },
+    days: [2, 3, 4].map((n) => ({ date: `2027-01-0${5 - n + 1}`, sentencesSpoken: 10, practiceMs: 400_000, sessions: 1 })).reverse(),
+  };
+  delete old.settings.support;
+  return old;
+}
+
+test('“still learning the basics” puts First steps first, with everything shown and nothing lost', () => {
+  const before = practised();
+  const after = toBasics(before, start);
+  expect(after.placement).toMatchObject({ level: 0, before: 1 });
+  expect(after.settings).toMatchObject({ support: 'full', romaji: true });
+  expect([after.scenarios, after.mastery, after.days]).toEqual([before.scenarios, before.mastery, before.days]);
+  expect(helpStage(after, keys)).toBe(0);
+  expect(nextTalk(after, scenarios, catalog, start)).toEqual({ sceneId: 'first-hello', why: 'new' });
+  const session = planToday(after, start);
+  expect(session.steps[0]).toMatchObject({ kind: 'drill', sceneId: 'first-hello', why: 'new' });
+  expect(session.steps.at(-1)).toMatchObject({ kind: 'talk', sceneId: 'first-hello' });
+  expect(parseProgress(exportProgress(after))).toEqual(after);
+  expect(pastBasics(after, start).placement?.level).toBe(1);
+});
+
+test('the next step of the basics is there the same day', () => {
+  const met = { plays: 1, stamps: 1 as const, finishedTwistIds: [], lastPlayedAt: start };
+  const after = toBasics(practised(), start);
+  const progress: UserProgress = { ...after, scenarios: { ...after.scenarios, 'first-hello': met }, days: [...after.days, { date: '2027-01-05', sentencesSpoken: 8, practiceMs: 400_000, sessions: 1 }] };
+  expect(planToday(progress, start).steps.at(-1)).toMatchObject({ kind: 'talk', sceneId: 'first-thanks' });
 });

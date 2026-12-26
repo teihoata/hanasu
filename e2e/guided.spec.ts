@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { answerDrill, phone, speak } from './player.js';
+import { answerDrill, holdSession, phone, speak } from './player.js';
 
 test.use({ contextOptions: { reducedMotion: 'reduce' }, actionTimeout: 15_000 });
 
@@ -72,3 +72,43 @@ test('someone who was already playing is offered the gentler way once, and loses
   await expect(page.getByRole('button', { name: 'Show me', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('switch', { name: /Romaji/ })).toBeChecked();
 });
+
+/** Placed at level 1 and a few days in, from before there was a choice of help. */
+const practised = JSON.stringify({
+  schemaVersion: 2,
+  createdAt: start - 4 * 86_400_000,
+  settings: { furigana: 'always', romaji: false, speechRate: 1, quietMode: false, dailyGoalSentences: 10, partner: 'scripted' },
+  placement: { at: start - 4 * 86_400_000, level: 1 },
+  scenarios: { konbini: { plays: 2, stamps: 2, finishedTwistIds: [], lastPlayedAt: start - 2 * 86_400_000 } },
+  mastery: {},
+  days: [1, 2, 3].map((n) => ({ date: `2026-12-${21 + n}`, sentencesSpoken: 9, practiceMs: 400_000, sessions: 1 })),
+  unprompted: {},
+});
+
+for (const from of ['the offer', 'Settings'] as const) {
+  test(`someone who has practised goes back to the basics from ${from}, then keeps going the same day`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await phone(page);
+    await page.clock.install({ time: start });
+    await page.addInitScript((text) => {
+      if (!localStorage.getItem('hanasu.progress')) localStorage.setItem('hanasu.progress', text);
+    }, practised);
+    await page.goto('/');
+    if (from === 'the offer') await page.getByRole('button', { name: /still learning the basics/ }).click();
+    else {
+      await page.getByRole('button', { name: 'No, keep it as it is' }).click();
+      await page.goto('/#/settings');
+      await page.getByRole('switch', { name: /still learning the basics/ }).check();
+      await page.goto('/#/');
+    }
+    await expect(page.getByText('Start here')).toBeVisible();
+    await expect(page.locator('a[href="#/scene/first-hello"]')).toBeVisible();
+    await expect(page.locator('a[href="#/scene/konbini"]').getByRole('img', { name: '2 of 3 stamps' })).toBeVisible();
+
+    await page.getByRole('button', { name: /Today · \d+ min/ }).click();
+    await holdSession(page);
+    await page.getByRole('button', { name: 'Keep going: next step' }).click();
+    const next = await holdSession(page);
+    expect(next.at(-1)).toMatch(/^first-thanks:/);
+  });
+}

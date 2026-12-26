@@ -4,7 +4,7 @@
  * Nothing is asked for before it has been heard and copied: until then the full answer is on screen.
  */
 import { rubyPieces, rubyToPlain } from './ruby.js';
-import type { HelpStage, RubyText, SpeechOutcome, SupportLevel, UserProgress } from './types.js';
+import type { HelpStage, RubyText, SpeechOutcome, SupportLevel, Timestamp, UserProgress } from './types.js';
 
 /** Said this many times at one stage, a phrase moves on to the next. */
 export const TO_MOVE_ON = 2;
@@ -62,6 +62,27 @@ export function stepHelp(progress: UserProgress, { keys, stage: used, shown }: H
     } else help[key] = before;
   }
   return { ...progress, help };
+}
+
+/**
+ * “I am still learning the basics”: First steps opens at the top of her path, and every phrase is
+ * shown in full again before it fades. Nothing she has done is lost.
+ */
+export function toBasics(progress: UserProgress, at: Timestamp): UserProgress {
+  const known = [...Object.keys(progress.help ?? {}), ...Object.keys(progress.mastery).filter((key) => isTaught(progress, key))];
+  const level = progress.placement?.level;
+  const before = level || progress.placement?.before;
+  return {
+    ...progress,
+    settings: { ...progress.settings, support: 'full', romaji: true },
+    placement: { at, level: 0, ...(before ? { before } : {}) },
+    help: Object.fromEntries(known.map((key) => [key, { stage: 0, good: 0 }])),
+  };
+}
+
+/** Off the basics again, back to where she was. */
+export function pastBasics(progress: UserProgress, at: Timestamp): UserProgress {
+  return { ...progress, placement: { at, level: progress.placement?.before ?? 1 } };
 }
 
 interface Word {

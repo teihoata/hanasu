@@ -99,6 +99,10 @@ export function nextTalk(progress: UserProgress, scenarios: Scenario[], catalog:
   };
   const met = order.filter((id) => played(id)).sort((a, b) => (played(a)?.lastPlayedAt ?? 0) - (played(b)?.lastPlayedAt ?? 0));
   const rested = met.filter((id) => localDate(played(id)?.lastPlayedAt ?? 0) !== today);
+  // Still on the basics: the next of them comes before anything else, however much she has done elsewhere.
+  // Only for someone who said so: a level guessed from what she has played leaves the usual order.
+  const step = progress.placement?.level === 0 ? order.find((id) => basics.has(id) && !played(id)) : undefined;
+  if (step) return { sceneId: step, why: 'new' };
   // A beginners' scene is a few words: it doesn't hold the next one back for a second day.
   const once = rested.find((id) => !basics.has(id) && (played(id)?.plays ?? 0) < 2);
   if (once) return again(once);
@@ -233,7 +237,10 @@ export function buildSession({ progress, scenarios, catalog, now, minutes = SESS
 
   const talkStep = (next: NextTalk): Step => ({ kind: 'talk', ...next });
   // Something she can say comes first. A brand new learner starts by copying a line.
-  const planned = [...apart([...reviews, ...extra]), ...(second ? [talkStep(second)] : []), ...ready, ...around, ...(talk ? [talkStep(talk)] : [])];
+  const back = [...apart([...reviews, ...extra]), ...(second ? [talkStep(second)] : [])];
+  // Still on the basics, today starts with the new thing and what is already hers comes after.
+  const first = startLevel(progress, catalog) === 0 && catalog.some((s) => s.level === 0 && s.id === scene?.id);
+  const planned = [...(first ? [...ready, ...back] : [...back, ...ready]), ...around, ...(talk ? [talkStep(talk)] : [])];
   const steps = teachFirst(planned, progress, home);
   left -= (steps.length - planned.length) * DRILL_SECONDS;
   // The copying takes time of its own, which comes out of what was only there to fill the visit, and
