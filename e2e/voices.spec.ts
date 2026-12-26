@@ -68,7 +68,7 @@ test('settings credit the voices and save them all for offline', async ({ page }
   await page.goto('/#/settings');
   await page.getByText('Credits').click();
   await expect(page.getByText('VOICEVOX:四国めたん')).toBeVisible();
-  await expect(page.getByText(/Voices saved for \d+ of 25 places/)).toBeVisible();
+  await expect(page.getByText(/Voices saved for \d+ of 33 places/)).toBeVisible();
   await page.getByRole('button', { name: /Save them all/ }).click();
   await expect(page.getByText('All the voices are on this phone')).toBeVisible({ timeout: 60_000 });
 });
