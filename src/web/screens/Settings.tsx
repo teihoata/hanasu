@@ -192,6 +192,13 @@ export function Settings() {
           </p>
         </section>
         <section className="slip p-4">
+          <h2 className="text-lg font-bold">Privacy</h2>
+          <p className="mt-1 text-sm">No accounts and no ads. What stays on your phone, and what can leave it, is set out in plain English.</p>
+          <a className="flex min-h-11 items-center font-bold text-ai-ink underline" href="/privacy.html">
+            Privacy policy
+          </a>
+        </section>
+        <section className="slip p-4">
           <h2 className="text-lg font-bold">Voices</h2>
           <p className="mt-1 text-sm">
             The people here are computer voices, made with{' '}

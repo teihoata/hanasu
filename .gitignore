@@ -5,3 +5,9 @@ coverage/
 test-results/
 *.log
 .env
+# Signing keys never go in the repository (docs/play-store.md).
+*.keystore
+*.jks
+*.p12
+*.password
+keystore.properties
