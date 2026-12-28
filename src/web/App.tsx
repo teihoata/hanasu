@@ -13,6 +13,7 @@ import { GameProvider, useGame, useRoute } from './game/state.js';
 import { Drills, type DrillItem } from './screens/Drill.js';
 import { DiaryScreen } from './screens/Diary.js';
 import { Home } from './screens/Home.js';
+import { PhrasePractice, Phrases } from './screens/Phrases.js';
 import { ProgressScreen } from './screens/Progress.js';
 import { SceneScreen } from './screens/Scene.js';
 import { Settings } from './screens/Settings.js';
@@ -48,7 +49,7 @@ function Screen() {
   // As it will go the next time she plays it. Each screen keeps the one it opened with.
   const scene = sceneId && playScene(sceneId, progress.scenarios[sceneId]?.plays ?? 0, settings.name);
   // Inside a scene there is only the way back, so a thumb can't leave a conversation by accident.
-  const inside = offer || page === 'today' || (first && page === '') || (!!scene && ['scene', 'drill', 'ear', 'talk'].includes(page));
+  const inside = offer || page === 'today' || (first && page === '') || (!!scene && ['scene', 'drill', 'ear', 'talk', 'phrases'].includes(page));
   const title = catalog.find((c) => c.id === id)?.title ?? '';
 
   return (
@@ -59,6 +60,10 @@ function Screen() {
         <ProgressScreen />
       ) : page === 'diary' ? (
         <DiaryScreen />
+      ) : page === 'phrases' && scene ? (
+        <PhrasePractice key={path} scene={scene} title={title} />
+      ) : page === 'phrases' ? (
+        <Phrases />
       ) : page === 'today' ? (
         <Today />
       ) : page === 'scene' && scene ? (
@@ -83,12 +88,13 @@ function Screen() {
 }
 
 function Nav({ page }: { page: string }) {
-  const here = page === 'settings' || page === 'progress' ? page : page === 'diary' ? 'progress' : '';
+  const here = page === 'settings' || page === 'progress' || page === 'phrases' ? page : page === 'diary' ? 'progress' : '';
   return (
     <nav className="dock-nav" aria-label="Main">
       {(
         [
           ['', 'street', 'Street'],
+          ['phrases', 'book', 'Phrases'],
           ['progress', 'chart', 'Progress'],
           ['settings', 'gear', 'Settings'],
         ] as const

@@ -328,3 +328,18 @@ in Settings. About right at the end of today keeps whatever she had; in Settings
 whether “too hard” means the help at all rather than the speed or the newness of a place (how fast new
 places open is unchanged). It does nothing with help set to None, and the line under it says so.
 Nothing is worked out from how she does. Not tried on a real phone or with a screen reader.
+
+## The Phrases tab (28/12/2026)
+
+For "what do I say?" outside a scene: every phrase met, by place, with search and each place's
+"say it cold" drills. A phrase counts as met once it has been copied or practised, or once the
+conversation of the place that teaches it is finished, even if that play didn't use it.
+
+Unproven:
+
+- Whether the learner thinks to look here, and finds what they want in their own words. Search matches
+  what is written for each phrase, not synonyms: "price" doesn't find いくらですか.
+- Whether Hear / Build / Say with Not yet / Started / Growing / Strong means anything to them.
+- How long the page gets to scroll once many places are met.
+- Nothing here was tried on a real phone or with a real screen reader, and larger text was only
+  imitated in a desktop browser.
