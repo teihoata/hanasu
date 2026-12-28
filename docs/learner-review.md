@@ -358,3 +358,14 @@ Unproven:
   on one sound (そこ or あそこ).
 - Short lines such as お{水|みず}は？ are more a word to recognise than a detail to pick out.
 - How the recorded voices carry a detail on a real phone's speaker, outdoors or on a train.
+
+## Listen and repeat (28/12/2026)
+
+On a place's page, its phrases now play one after another: what it means on screen, the Japanese, a gap to
+say it aloud, the Japanese again. Hands stay free, with Pause and Skip. Nothing is listened to, judged or
+saved. It pauses when the app is hidden and goes on only by a tap.
+
+**Unproven.** Nobody has tried it on a real phone. Whether the gap (at least 4.5 seconds, longer for longer
+phrases) is long enough for someone who freezes, and not so long that it drags, is a guess. So is whether the
+screen stays on, which depends on the phone. With a screen reader only "Your turn", "Paused" and the finish
+are read out, so the English meaning isn't heard unless it is read by hand.
