@@ -78,6 +78,8 @@ export function Settings() {
   const [saved, setSaved] = useState(native);
   useEffect(() => {
     void voiceInput.support().then(setInput);
+  }, [online]);
+  useEffect(() => {
     // In the apps the files are on the phone; on the web the service worker holds them.
     if (!native) void navigator.serviceWorker?.getRegistration().then((r) => setSaved(!!r?.active));
   }, [native]);
@@ -150,7 +152,7 @@ export function Settings() {
         <section className="slip p-4">
           <h2 className="text-lg font-bold">On this phone</h2>
           <ul className="mt-2 space-y-2 text-sm">
-            <Status ok={online}>{online ? 'Online' : 'Offline. Everything but speech checking still works'}</Status>
+            <Status ok={online}>{online ? 'Online' : input === 'on-device' ? 'Offline. Everything still works' : 'Offline. Everything but speech checking still works'}</Status>
             <Status ok={saved}>{saved ? 'Saved for offline use' : 'Not saved for offline use yet. Open it once more while online'}</Status>
             <Status ok={voice}>
               {voice === undefined ? 'Checking the voice…' : voice ? 'Japanese voices ready' : 'The voices couldn’t be fetched, so lines are shown to read. Try again with a connection'}
@@ -161,7 +163,9 @@ export function Settings() {
                 : input === 'none'
                   ? 'Can’t check speech here. Record yourself, type or use tiles'
                   : input === 'online'
-                    ? 'Speech checking, with a connection'
+                    ? native
+                      ? 'Speech checking through your phone’s speech service'
+                      : 'Speech checking, with a connection'
                     : 'Speech checking on this phone'}
             </Status>
           </ul>

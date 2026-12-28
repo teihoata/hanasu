@@ -38,7 +38,7 @@ cp android/app/build/outputs/bundle/release/app-release.aab ~/.config/hanasu/Han
 
 `versionCode` in `android/app/build.gradle` **must rise for every upload**: Play refuses a number it
 has seen, even from a release that was never published. `versionName` is what people see. The current
-version is 1.5 (6); 1.4 (5) was the first upload.
+version is 1.6 (7); 1.4 (5) was the first upload.
 
 ## Permissions in the release build
 

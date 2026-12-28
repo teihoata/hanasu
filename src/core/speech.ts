@@ -32,7 +32,7 @@ export interface SpeechGlobals {
   webkitSpeechRecognition?: new () => Recognition;
 }
 
-export type VoiceErrorReason = 'unsupported' | 'denied' | 'network' | 'no-microphone' | 'failed';
+export type VoiceErrorReason = 'unsupported' | 'denied' | 'network' | 'no-microphone' | 'memory' | 'failed';
 
 export class VoiceError extends Error {
   constructor(readonly reason: VoiceErrorReason) {

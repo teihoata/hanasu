@@ -19,6 +19,8 @@ export type VoiceInputSupport =
   /** Fall back to typing, tiles, or recording and comparing by ear. */
   | 'none';
 
+export type ListenState = 'wait' | 'ready' | 'again' | 'thinking';
+
 export interface VoiceInput {
   support(): Promise<VoiceInputSupport>;
   /** Listens for one answer in Japanese. No guesses means nothing was heard. */
@@ -26,6 +28,12 @@ export interface VoiceInput {
     /** Cancels: nothing is kept. */
     signal: AbortSignal;
     onPartial?: (text: string) => void;
+    /**
+     * For a listener that takes a while to open the microphone, as the Android app's may. `wait`: not
+     * listening yet. `again`: listening, after something failed, so say it once more. `thinking`: done
+     * listening. One that never says any of these is listening from the start.
+     */
+    onState?: (state: ListenState) => void;
     /** Push-to-talk: abort this on release, and what was heard so far is returned. */
     stop?: AbortSignal;
     /** Keep listening through short pauses, and end the turn after `silenceMs` of quiet. */

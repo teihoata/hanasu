@@ -17,8 +17,8 @@ android {
         applicationId "nz.marcusball.hanasu"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 6
-        versionName "1.5"
+        versionCode 7
+        versionName "1.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -74,6 +74,7 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+apply from: 'speech-model.gradle'
 
 try {
     def servicesJSON = file('google-services.json')
