@@ -689,6 +689,37 @@
   .turn-card[data-tone='good'] {
     color: var(--ink);
   }
+  /* A word that can be tapped: a dotted line under it, and no more. */
+  .word {
+    margin-inline: 1px;
+    padding: 0;
+    border-radius: 0.3rem;
+    /* Dots just under the letters, not down at the foot of the tall line. */
+    background: radial-gradient(circle closest-side, var(--usuzumi) 70%, transparent) repeat-x left bottom 0.3em / 0.25em 2px;
+  }
+  .word[aria-expanded='true'] {
+    background-color: var(--matcha);
+    color: var(--matcha-ink);
+  }
+  .word[aria-expanded='true'] rt {
+    color: inherit;
+  }
+  .word-slip {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block: 0.25rem;
+    padding: 0.4rem 0.25rem 0.4rem 0.75rem;
+    border: 1.5px solid var(--thread);
+    border-radius: 0.9rem;
+    background: var(--slip);
+    box-shadow: var(--lift);
+    color: var(--sumi);
+    font-size: 0.95rem;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: left;
+  }
   .bubble {
     padding: 0.75rem 1rem;
     border: 1.5px solid var(--thread);
