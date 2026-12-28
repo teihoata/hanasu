@@ -37,6 +37,7 @@ import java.util.concurrent.Executors;
 public class SpeechPlugin extends Plugin implements ComponentCallbacks2 {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService loader = Executors.newSingleThreadExecutor();
     private final Memory memory = new Memory();
     private InsideRecogniser inside;
     private Turn turn;
@@ -60,6 +61,8 @@ public class SpeechPlugin extends Plugin implements ComponentCallbacks2 {
                 if (phone && !(offline && own)) engine = "phone";
                 else if (own) engine = "inside";
             }
+            // A screen with a microphone is up, and this is who will hear it.
+            if (engine.equals("inside")) warm();
             call.resolve(new JSObject().put("engine", engine));
         });
     }
@@ -92,6 +95,19 @@ public class SpeechPlugin extends Plugin implements ComponentCallbacks2 {
         });
     }
 
+    /** Loads the model on its own thread, so the microphone needn't wait for it. */
+    private void warm() {
+        if (loader.isShutdown()) return;
+        loader.execute(() -> {
+            try {
+                inside.load();
+            } catch (InsideRecogniser.LowMemory | RuntimeException | UnsatisfiedLinkError e) {
+                // Listening tries again, and says what is wrong.
+                android.util.Log.w("HanasuSpeech", "Couldn't load the recogniser yet", e);
+            }
+        });
+    }
+
     private void drop() {
         if (turn != null) turn.cancel();
         if (current != null) current.resolve(new JSObject().put("matches", new JSArray()));
@@ -109,6 +125,8 @@ public class SpeechPlugin extends Plugin implements ComponentCallbacks2 {
             // With no connection a phone service would likely fail after she has spoken.
             if (!(offline && own)) engines.addAll(phones());
             if (own) engines.add(new InsideEngine(inside, worker, main));
+            // Nothing else to try first: load while she talks.
+            if (own && engines.size() == 1) warm();
             turn = new Turn(engines, memory, clock, out(call));
             turn.start();
         });
@@ -202,14 +220,15 @@ public class SpeechPlugin extends Plugin implements ComponentCallbacks2 {
     @Override
     protected void handleOnDestroy() {
         getContext().unregisterComponentCallbacks(this);
-        worker.execute(inside::release);
+        loader.execute(inside::release);
+        loader.shutdown();
         worker.shutdown();
     }
 
     /** The model is large: it goes when the phone wants memory back and the app isn't on screen. */
     @Override
     public void onTrimMemory(int level) {
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND && !worker.isShutdown()) worker.execute(inside::release);
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND && !loader.isShutdown()) loader.execute(inside::release);
     }
 
     @Override

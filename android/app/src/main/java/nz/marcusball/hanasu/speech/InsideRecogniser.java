@@ -59,11 +59,19 @@ final class InsideRecogniser {
         }
     }
 
-    synchronized void load() throws LowMemory {
-        if (recognizer != null) return;
+    private volatile boolean loaded;
+
+    /** Whether the model is in memory, or there is room to put it there. Quick, unlike loading it. */
+    boolean hasRoom() {
+        if (loaded) return true;
         ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
         context.getSystemService(ActivityManager.class).getMemoryInfo(memory);
-        if (memory.lowMemory || memory.availMem < NEEDED_BYTES) throw new LowMemory();
+        return !memory.lowMemory && memory.availMem >= NEEDED_BYTES;
+    }
+
+    synchronized void load() throws LowMemory {
+        if (recognizer != null) return;
+        if (!hasRoom()) throw new LowMemory();
 
         OfflineTransducerModelConfig transducer = new OfflineTransducerModelConfig();
         transducer.setEncoder(FOLDER + "encoder.onnx");
@@ -80,6 +88,7 @@ final class InsideRecogniser {
         config.setModelConfig(model);
         try {
             recognizer = new OfflineRecognizer(context.getAssets(), config);
+            loaded = true;
         } catch (OutOfMemoryError e) {
             throw new LowMemory();
         }
@@ -88,6 +97,7 @@ final class InsideRecogniser {
     synchronized void release() {
         if (recognizer != null) recognizer.release();
         recognizer = null;
+        loaded = false;
     }
 
     private Vad vad() {

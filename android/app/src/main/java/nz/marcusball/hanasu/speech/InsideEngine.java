@@ -55,8 +55,9 @@ final class InsideEngine implements Engine {
         if (control.cancelled) return;
         AudioRecord microphone = null;
         try {
-            // Loaded first, so the learner isn't listened to and then told there was no room.
-            recogniser.load();
+            // Asked now, so the learner isn't listened to and then told there was no room. The model
+            // itself loads while she talks, or has already (SpeechPlugin.warm).
+            if (!recogniser.hasRoom()) throw new InsideRecogniser.LowMemory();
             int size = AudioRecord.getMinBufferSize(InsideRecogniser.RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT);
             microphone = new AudioRecord(
                 MediaRecorder.AudioSource.VOICE_RECOGNITION,

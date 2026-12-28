@@ -20,8 +20,8 @@ final class Turn {
     static final long LONGEST_MS = 12000;
     /** Time spent on phone services before going straight to the one in the app. */
     static final long PATIENCE_MS = 5000;
-    /** The app's own has to load its model first, and may be slow on an old phone. */
-    static final long INSIDE_MS = 60000;
+    /** The app's own has to load its model the first time, and may be slow on an old phone. */
+    static final long INSIDE_MS = 180000;
 
     interface Clock {
         /** Returns what cancels it. */
