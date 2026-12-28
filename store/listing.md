@@ -33,7 +33,7 @@ The convenience store, a café, a taxi, the train station, a ramen shop, an izak
 • An optional voice diary: hear your first try beside your newest
 • An optional daily reminder
 
-The voices are computer voices and come with the app, so scenes work offline. Speech checking uses your phone's own speech service and may need a connection. No native speaker has checked the recordings yet, and speech checking can mishear you.
+The voices are computer voices and come with the app, so scenes work offline. Speech checking uses your phone's own speech service where it works, and otherwise a recogniser inside the app that needs no connection (the iPhone app uses the phone's). No native speaker has checked the recordings yet, and speech checking can mishear you.
 
 No accounts. No ads. No purchases. Your progress stays on your phone.
 

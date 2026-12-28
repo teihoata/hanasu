@@ -17,7 +17,8 @@ On the NAS: `docker compose up -d --build`, then `http://<nas address>:3220/heal
 ## Phones
 
 On the web, open the site and add it to the home screen: it then works offline (checking speech may
-still need a connection).
+still need a connection). The Android app can check speech with no connection, with a recogniser of
+its own.
 
 Native apps, from the same build (Capacitor 8):
 

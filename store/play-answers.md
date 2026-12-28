@@ -25,7 +25,7 @@ login screen or account code in `src/`, and the server has only `/health` and st
 | --- | --- | --- |
 | Progress, settings, name | On the device (`localStorage`) | `src/web/game/state.tsx`, `core/types.ts` |
 | Voice diary | On the device, kept out of backup | `src/web/game/diary.ts`, `res/xml/backup_rules.xml`, `data_extraction_rules.xml` |
-| Speech for checking | Android's `SpeechRecognizer`: the phone's speech service, which may use the network. The app gets text and keeps none | `src/web/game/voice.ts` (`listenNative`); notice in `components/AnswerPad.tsx` |
+| Speech for checking | Android's `SpeechRecognizer`: the phone's speech service, which may use the network. Where none works, the recogniser inside the app, on the device. The app gets text and keeps none | `android/.../speech/` (`Turn`, `PhoneEngine`, `InsideEngine`); notice in `components/AnswerPad.tsx` |
 | Unrecorded lines, maybe with the name | The phone's text-to-speech engine | `voice.ts` (`nativeOutput`) |
 | Saved copy | Only where the person sends it from the share sheet | `src/web/game/copy.ts`, `screens/Progress.tsx` |
 | Progress and name in Android backup | The person's own backup | `allowBackup="true"` in the manifest |

@@ -1,0 +1,77 @@
+// The recogniser inside the app: sherpa-onnx, the ReazonSpeech Japanese model and the Silero voice
+// detector. Far too big for git, so they are fetched once, from pinned addresses, and checked.
+
+import java.security.MessageDigest
+
+def reazon = 'https://huggingface.co/reazon-research/reazonspeech-k2-v2/resolve/291488c8151be24d7da4bf7af26e533fad96e407'
+def sherpa = 'https://github.com/k2-fsa/sherpa-onnx/releases/download'
+def assets = file('src/speech/assets/speech')
+def library = file('libs/sherpa-onnx-2.0.4.aar')
+
+def wanted = [
+    [library, "${sherpa}/v2.0.4/sherpa-onnx-2.0.4.aar", '1a0408dd0b315e20c2f7a340476c56e5581e923f44e0dc38e9f7750640905efc'],
+    [new File(assets, 'encoder.onnx'), "${reazon}/encoder-epoch-99-avg-1.int8.onnx", '2c7bd08a8a99f9ddd0d9e458456577b1f6279214e51426f114f9eced44c54e1d'],
+    [new File(assets, 'decoder.onnx'), "${reazon}/decoder-epoch-99-avg-1.int8.onnx", '8f0bff94d38797b03b762634ed03211a8e303d06cc4603cdd0cf4199d6eb1485'],
+    [new File(assets, 'joiner.onnx'), "${reazon}/joiner-epoch-99-avg-1.int8.onnx", '49cc7ea1d3d35a40a27442db5e89996da64bf0e683a903dce76e99e57a12e4de'],
+    [new File(assets, 'tokens.txt'), "${reazon}/tokens.txt", '2c3ac659818a48a0c04010e0593bbc4d7c8a24a054340b01131499c05fd52def'],
+    [new File(assets, 'silero_vad.onnx'), "${sherpa}/asr-models/silero_vad.onnx", '9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6'],
+]
+
+def sha256 = { File file ->
+    def digest = MessageDigest.getInstance('SHA-256')
+    file.eachByte(1 << 20) { bytes, count -> digest.update(bytes, 0, count) }
+    digest.digest().encodeHex().toString()
+}
+
+def fetchSpeechModel = tasks.register('fetchSpeechModel') {
+    description = 'Fetches the speech recogniser that goes inside the app'
+    outputs.files(wanted.collect { it[0] })
+    outputs.upToDateWhen { false }
+    doLast {
+        wanted.each { target, url, sum ->
+            if (target.isFile() && sha256(target) == sum) return
+            target.parentFile.mkdirs()
+            def part = new File("${target}.part")
+            logger.lifecycle("Fetching ${target.name}")
+            // The hosts now and then answer with an error for a moment.
+            for (int attempt = 1; ; attempt++) {
+                try {
+                    new URL(url).withInputStream { from -> part.withOutputStream { to -> to << from } }
+                    break
+                } catch (IOException e) {
+                    part.delete()
+                    if (attempt == 4) throw new GradleException("The app needs its speech model, and ${target.name} couldn't be fetched from ${url}: ${e.class.simpleName}")
+                    sleep(attempt * 5000)
+                }
+            }
+            def got = sha256(part)
+            if (got != sum) {
+                part.delete()
+                throw new GradleException("${target.name} from ${url} isn't the expected file (SHA-256 ${got}, wanted ${sum})")
+            }
+            target.delete()
+            if (!part.renameTo(target)) throw new GradleException("Couldn't save ${target}")
+        }
+    }
+}
+
+tasks.named('preBuild') { dependsOn fetchSpeechModel }
+
+android {
+    sourceSets.main.assets.srcDirs += 'src/speech/assets'
+    // Loaded straight from the app. Play compresses the download all the same.
+    androidResources { noCompress += ['onnx'] }
+    defaultConfig {
+        // Phones are ARM. Without this the library would add three more copies of itself to the APK.
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+    // Parts of the library that only C programs use.
+    packaging { jniLibs { excludes += ['**/libsherpa-onnx-c-api.so', '**/libsherpa-onnx-cxx-api.so'] } }
+}
+
+dependencies {
+    implementation files(library).builtBy(fetchSpeechModel)
+    // sherpa-onnx's classes are Kotlin.
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:2.2.20')
+    implementation 'org.jetbrains.kotlin:kotlin-stdlib'
+}

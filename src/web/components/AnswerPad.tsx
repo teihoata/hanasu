@@ -1,6 +1,6 @@
 import { Icon } from './Icon.js';
 import { useEffect, useRef, useState } from 'react';
-import type { HeardSpeech, VoiceInputSupport } from '../../core/ports.js';
+import type { HeardSpeech, ListenState, VoiceInputSupport } from '../../core/ports.js';
 import { rubyPieces, rubyToPlain } from '../../core/ruby.js';
 import type { InputMode, RubyText, Utterance } from '../../core/types.js';
 import { useGame, useOnline } from '../game/state.js';
@@ -24,6 +24,7 @@ const problems: Record<VoiceError['reason'], string> = {
   network: 'Checking speech needs a connection, and it dropped.',
   'no-microphone': 'No microphone was found.',
   unsupported: 'This phone can’t check speech.',
+  memory: 'There isn’t enough free memory to check speech. Closing other apps may help.',
   failed: 'Listening isn’t working just now.',
 };
 
@@ -111,7 +112,8 @@ export function AnswerPad({
   const [problem, setProblem] = useState('');
   const [text, setText] = useState('');
 
-  useEffect(() => void voiceInput.support().then(setSupport), []);
+  // What can listen may change with the connection: the Android app has its own recogniser for without.
+  useEffect(() => void voiceInput.support().then(setSupport), [online]);
   const canListen = support === 'on-device' || (support === 'online' && online);
 
   return (
@@ -119,6 +121,7 @@ export function AnswerPad({
       {way === 'speak' && support !== undefined && (
         canListen && !problem ? (
           <Mic
+            sends={support === 'online'}
             onHeard={(heard, startedAt) => onAnswer(heard, 'speech', startedAt)}
             onProblem={(reason) => setProblem(problems[reason])}
           />
@@ -184,8 +187,18 @@ export function AnswerPad({
   );
 }
 
-function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech, startedAt: number) => void; onProblem: (reason: VoiceError['reason']) => void }) {
+function Mic({
+  sends,
+  onHeard,
+  onProblem,
+}: {
+  /** What is said may leave the phone, so the learner is told first. */
+  sends: boolean;
+  onHeard: (heard: HeardSpeech, startedAt: number) => void;
+  onProblem: (reason: VoiceError['reason']) => void;
+}) {
   const [listening, setListening] = useState(false);
+  const [state, setState] = useState<ListenState>('ready');
   const [partial, setPartial] = useState('');
   const [told, setTold] = useState(wasTold);
   const current = useRef<{ cancel: AbortController; release: AbortController } | null>(null);
@@ -202,7 +215,7 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech, startedAt: 
     const run = { cancel: new AbortController(), release: new AbortController() };
     current.current = run;
     const startedAt = Date.now();
-    const timer = setTimeout(() => run.release.abort(), 12_000);
+    let timer = setTimeout(() => run.release.abort(), 12_000);
     // The partner stops talking when you start, and the microphone never hears the phone.
     hush();
     // Some phones can't record and check speech at once, so checking always has the microphone to itself.
@@ -210,6 +223,7 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech, startedAt: 
     hushPlace(true);
     chime('listen');
     setPartial('');
+    setState('ready');
     setListening(true);
     try {
       const heard = await voiceInput.listen({
@@ -218,6 +232,17 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech, startedAt: 
         continuous: true,
         silenceMs: 1500,
         onPartial: setPartial,
+        onState: (now) => {
+          if (!alive.current) return;
+          setState(now);
+          // The time to answer starts when the microphone does.
+          clearTimeout(timer);
+          if (now === 'ready' || now === 'again') timer = setTimeout(() => run.release.abort(), 12_000);
+          if (now === 'again') {
+            setPartial('');
+            chime('listen');
+          }
+        },
       });
       if (alive.current) onHeard(heard, startedAt);
     } catch (error) {
@@ -229,7 +254,7 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech, startedAt: 
     }
   };
 
-  if (!told) {
+  if (sends && !told) {
     return (
       <div className="text-center">
         <Koto mood="listening" size={76} className="mx-auto" />
@@ -280,7 +305,14 @@ function Mic({ onHeard, onProblem }: { onHeard: (heard: HeardSpeech, startedAt: 
       <p className="flex min-h-8 items-center gap-2 text-sm font-bold text-ink-soft">
         {listening ? (
           <>
-            <Wave on you bars={9} /> Listening… tap when you’re done
+            <Wave on you bars={9} />{' '}
+            {state === 'wait'
+              ? 'Getting ready…'
+              : state === 'again'
+                ? 'Say it once more, please'
+                : state === 'thinking'
+                  ? 'One moment…'
+                  : 'Listening… tap when you’re done'}
           </>
         ) : (
           'Tap and say it'

@@ -1,7 +1,7 @@
 /**
  * The voice in and out. Lines are said from the recordings that come with the app (recordings.ts),
  * and by the phone's own voice where there is none. For that, and for listening, browsers use Web
- * Speech and the Capacitor apps native plugins, because their web views can't be relied on for either.
+ * Speech and the Capacitor apps native plugins (Android has its own, android.ts), because their web views can't be relied on for either.
  */
 import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
@@ -11,6 +11,7 @@ import type { HeardSpeech, VoiceInput, VoiceOutput } from '../../core/ports.js';
 import { rubyToSpoken } from '../../core/ruby.js';
 import type { Utterance } from '../../core/types.js';
 import { createWebVoiceInput, VoiceError } from '../../core/speech.js';
+import { androidInput } from './android.js';
 import { find, sayRecorded } from './recordings.js';
 import { freshSound } from './sound.js';
 
@@ -115,6 +116,7 @@ const nativeOutput: VoiceOutput = {
 /** For the few lines nobody recorded, such as an unusual name, and until a recording has been fetched. */
 const phoneVoice: VoiceOutput = native ? nativeOutput : createWebVoiceOutput();
 
+/** The iPhone app's. */
 async function listenNative({ signal, stop: release, onPartial }: Parameters<VoiceInput['listen']>[0]): Promise<HeardSpeech> {
   const permission = await SpeechRecognition.requestPermissions();
   if (permission.speechRecognition !== 'granted') throw new VoiceError('denied');
@@ -165,4 +167,4 @@ const nativeInput: VoiceInput = {
   listen: listenNative,
 };
 
-export const voiceInput: VoiceInput = native ? nativeInput : createWebVoiceInput();
+export const voiceInput: VoiceInput = !native ? createWebVoiceInput() : Capacitor.getPlatform() === 'android' ? androidInput : nativeInput;

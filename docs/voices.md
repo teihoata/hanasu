@@ -119,6 +119,10 @@ a few single-word lines heard as another word (千円 as 青年, 駅はあそこ
 own reading of those matched the furigana. They are not added to voices-mismatches.tsv. Nobody has
 listened to them.
 
+**These checks and the app's own recogniser.** The Android app's recogniser is the same model,
+ReazonSpeech. The recordings were accepted by it, so how well it does on them flatters it:
+[speech-model.md](speech-model.md) has harder tests.
+
 ## Making the recordings again
 
 Needed after changing any Japanese line, or `cast.ts`. `tests/voices.test.ts` fails until it is done.
