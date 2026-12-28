@@ -199,11 +199,8 @@ const nativeApp = (page: Page, allowed: boolean) =>
       'Filesystem.deleteFile': ({ path }) => {
         Reflect.deleteProperty(app.files, path);
       },
-      'SpeechRecognition.available': () => ({ available: true }),
-      'SpeechRecognition.requestPermissions': () => ({ speechRecognition: 'granted' }),
-      'SpeechRecognition.start': () => {
-        setTimeout(() => listeners.partialResults?.({ matches: [window.say ?? ''] }), 60);
-      },
+      'HanasuSpeech.status': () => ({ engine: 'phone' }),
+      'HanasuSpeech.listen': () => ({ matches: [window.say ?? ''] }),
       'TextToSpeech.isLanguageSupported': () => ({ supported: true }),
       'TextToSpeech.speak': ({ text }) => {
         window.heard = text;
@@ -213,7 +210,7 @@ const nativeApp = (page: Page, allowed: boolean) =>
       LocalNotifications: ['checkPermissions', 'requestPermissions', 'cancel', 'schedule', 'createChannel', 'removeAllDeliveredNotifications'],
       Filesystem: ['readdir', 'readFile', 'writeFile', 'appendFile', 'deleteFile', 'rmdir'],
       Share: ['share'],
-      SpeechRecognition: ['available', 'requestPermissions', 'start', 'stop', 'removeAllListeners'],
+      HanasuSpeech: ['status', 'listen', 'stop', 'cancel', 'removeAllListeners'],
       TextToSpeech: ['isLanguageSupported', 'speak', 'stop'],
       App: ['exitApp'],
       SystemBars: ['setStyle'],
