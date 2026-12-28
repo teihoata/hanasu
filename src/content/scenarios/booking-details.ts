@@ -46,9 +46,9 @@ const bookingDetails: Scenario = {
     way('afterNumber', 'read-back', 'read-wrong'),
   ],
   introduces: [
-    chunk('tsuzuri-wa', 'つづりは〜です', "It's spelled 〜", 'Then the letters, one by one, with their Japanese names: エス, エム, アイ…', [u('つづりは{K|ケー}{I|アイ}{M|エム}です。', 'tsuzuri wa kee ai emu desu', "It's spelled K-I-M.")]),
-    chunk('denwa-bangou-wa', '{電話番号|でんわばんごう}は〜です', 'My phone number is 〜', 'Digit by digit, with の for the dashes.', [u('{電話番号|でんわばんごう}は{090|ゼロきゅうゼロ}の{1234|いちにさんよん}の{5678|ごろくななはち}です。', 'denwa bangou wa zero kyuu zero no ichi ni san yon no go roku nana hachi desu', 'My phone number is 090-1234-5678.')]),
-    chunk('atte-imasu', '{合|あ}っています', "That's right", 'For checking facts: a name, a number, a date. If it’s wrong: いいえ, then the right one.', [u('はい、{合|あ}っています。', 'hai, atte imasu', "Yes, that's right.")]),
+    chunk('tsuzuri-wa', 'つづりは〜です', 'tsuzuri wa 〜 desu', "It's spelled 〜", 'Then the letters, one by one, with their Japanese names: エス, エム, アイ…', [u('つづりは{K|ケー}{I|アイ}{M|エム}です。', 'tsuzuri wa kee ai emu desu', "It's spelled K-I-M.")]),
+    chunk('denwa-bangou-wa', '{電話番号|でんわばんごう}は〜です', 'denwa bangou wa 〜 desu', 'My phone number is 〜', 'Digit by digit, with の for the dashes.', [u('{電話番号|でんわばんごう}は{090|ゼロきゅうゼロ}の{1234|いちにさんよん}の{5678|ごろくななはち}です。', 'denwa bangou wa zero kyuu zero no ichi ni san yon no go roku nana hachi desu', 'My phone number is 090-1234-5678.')]),
+    chunk('atte-imasu', '{合|あ}っています', 'atte imasu', "That's right", 'For checking facts: a name, a number, a date. If it’s wrong: いいえ, then the right one.', [u('はい、{合|あ}っています。', 'hai, atte imasu', "Yes, that's right.")]),
   ],
   reviews: ['yoyaku-shitai', 'de-onegaishimasu', 'ga-itai-ndesu', 'hajimete-desu', 'shitsurei-shimasu', 'desu-ne'],
   drills: [

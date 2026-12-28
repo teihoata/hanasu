@@ -27,9 +27,9 @@ const makingFriends: Scenario = {
     way('afterName', 'hobby', 'ask-from'),
   ],
   introduces: [
-    chunk('to-moushimasu', '〜と{申|もう}します', "I'm called 〜", 'Humble and polite: for work, the phone and older people. Among peers 〜です is plenty.', [u('<me>と{申|もう}します。', '<me> to moushimasu', "I'm <me>.")]),
-    chunk('ga-suki-nandesu', '〜が{好|す}きなんです', 'I really like 〜', 'が, not を. なんです shares it as something about you.', [u('{映画|えいが}が{好|す}きなんです。', 'eiga ga suki nan desu', 'I love films.')]),
-    chunk('kondo-masenka', '{今度|こんど}〜ませんか', 'Would you like to 〜 sometime?', 'The negative question is a soft invitation.', [u('{今度|こんど}{一緒|いっしょ}に{行|い}きませんか？', 'kondo issho ni ikimasen ka', 'Shall we go together sometime?')]),
+    chunk('to-moushimasu', '〜と{申|もう}します', '〜 to moushimasu', "I'm called 〜", 'Humble and polite: for work, the phone and older people. Among peers 〜です is plenty.', [u('<me>と{申|もう}します。', '<me> to moushimasu', "I'm <me>.")]),
+    chunk('ga-suki-nandesu', '〜が{好|す}きなんです', '〜 ga suki nan desu', 'I really like 〜', 'が, not を. なんです shares it as something about you.', [u('{映画|えいが}が{好|す}きなんです。', 'eiga ga suki nan desu', 'I love films.')]),
+    chunk('kondo-masenka', '{今度|こんど}〜ませんか', 'kondo 〜 masen ka', 'Would you like to 〜 sometime?', 'The negative question is a soft invitation.', [u('{今度|こんど}{一緒|いっしょ}に{行|い}きませんか？', 'kondo issho ni ikimasen ka', 'Shall we go together sometime?')]),
   ],
   reviews: ['desu-ne', 'wa-dou-deshita-ka', 'daijoubu-desu'],
   drills: [

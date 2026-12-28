@@ -24,10 +24,10 @@ const workplace: Scenario = {
     way('afterHelp', 'copy-please', 'nearly-done'),
   ],
   introduces: [
-    chunk('otsukaresama-desu', 'お{疲|つか}れさまです', 'Hello / thanks for your work', 'The all-day greeting at work. When someone goes home it becomes お疲れさまでした.', [u('お{疲|つか}れさまです。', 'otsukaresama desu', 'Hello.')]),
-    chunk('made-ni', '〜までに', 'By 〜', 'に makes it a deadline. まで on its own means you’re at it until then.', [u('{明日|あした}までにできます。', 'ashita made ni dekimasu', 'I can have it done by tomorrow.')]),
-    chunk('mashou-ka', '〜ましょうか', 'Shall I 〜?', 'An offer. Kinder than 〜たいですか, which asks about their wishes.', [u('{手伝|てつだ}いましょうか？', 'tetsudaimashou ka', 'Shall I help?')]),
-    chunk('osaki-ni', 'お{先|さき}に{失礼|しつれい}します', "I'm off now (before you)", 'Said to whoever is still working. They answer お疲れさまでした.', [u('お{先|さき}に{失礼|しつれい}します。', 'osaki ni shitsurei shimasu', "I'm off now.")]),
+    chunk('otsukaresama-desu', 'お{疲|つか}れさまです', 'otsukaresama desu', 'Hello / thanks for your work', 'The all-day greeting at work. When someone goes home it becomes お疲れさまでした.', [u('お{疲|つか}れさまです。', 'otsukaresama desu', 'Hello.')]),
+    chunk('made-ni', '〜までに', '〜 made ni', 'By 〜', 'に makes it a deadline. まで on its own means you’re at it until then.', [u('{明日|あした}までにできます。', 'ashita made ni dekimasu', 'I can have it done by tomorrow.')]),
+    chunk('mashou-ka', '〜ましょうか', '〜 mashou ka', 'Shall I 〜?', 'An offer. Kinder than 〜たいですか, which asks about their wishes.', [u('{手伝|てつだ}いましょうか？', 'tetsudaimashou ka', 'Shall I help?')]),
+    chunk('osaki-ni', 'お{先|さき}に{失礼|しつれい}します', 'osaki ni shitsurei shimasu', "I'm off now (before you)", 'Said to whoever is still working. They answer お疲れさまでした.', [u('お{先|さき}に{失礼|しつれい}します。', 'osaki ni shitsurei shimasu', "I'm off now.")]),
   ],
   reviews: ['daijoubu-desu', 'onegaishimasu', 'desu-ne'],
   drills: [

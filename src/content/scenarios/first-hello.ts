@@ -22,10 +22,10 @@ const firstHello: Scenario = {
     ),
   ],
   introduces: [
-    chunk('ohayou-gozaimasu', 'おはようございます', 'Good morning', 'Said until about 11 in the morning. ございます makes it polite.', [u('おはようございます。', 'ohayou gozaimasu', 'Good morning.')]),
-    chunk('konnichiwa', 'こんにちは', 'Hello', 'The daytime hello. The last sound is written は and said “wa”.', [u('こんにちは。', 'konnichiwa', 'Hello.')]),
-    chunk('konbanwa', 'こんばんは', 'Good evening', 'The hello for after dark. It ends in “wa” too.', [u('こんばんは。', 'konbanwa', 'Good evening.')]),
-    chunk('dewa-mata', 'では、また', 'See you', 'では is “well then” and また is “again”. A light goodbye for someone you will see again.', [u('では、また。', 'dewa, mata', 'See you, then.')]),
+    chunk('ohayou-gozaimasu', 'おはようございます', 'ohayou gozaimasu', 'Good morning', 'Said until about 11 in the morning. ございます makes it polite.', [u('おはようございます。', 'ohayou gozaimasu', 'Good morning.')]),
+    chunk('konnichiwa', 'こんにちは', 'konnichiwa', 'Hello', 'The daytime hello. The last sound is written は and said “wa”.', [u('こんにちは。', 'konnichiwa', 'Hello.')]),
+    chunk('konbanwa', 'こんばんは', 'konbanwa', 'Good evening', 'The hello for after dark. It ends in “wa” too.', [u('こんばんは。', 'konbanwa', 'Good evening.')]),
+    chunk('dewa-mata', 'では、また', 'dewa, mata', 'See you', 'では is “well then” and また is “again”. A light goodbye for someone you will see again.', [u('では、また。', 'dewa, mata', 'See you, then.')]),
   ],
   reviews: [],
   drills: [

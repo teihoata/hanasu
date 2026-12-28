@@ -36,8 +36,8 @@ const firstThis: Scenario = {
     slot('price', price('{百円|ひゃくえん}', 'hyaku en', '100 yen'), price('{二百円|にひゃくえん}', 'nihyaku en', '200 yen'), price('{三百円|さんびゃくえん}', 'sanbyaku en', '300 yen'), price('{五百円|ごひゃくえん}', 'gohyaku en', '500 yen'), price('{六百円|ろっぴゃくえん}', 'roppyaku en', '600 yen'), price('{八百円|はっぴゃくえん}', 'happyaku en', '800 yen'), price('{千円|せんえん}', 'sen en', '1,000 yen')),
   ],
   introduces: [
-    chunk('wo-kudasai', '〜をください', '〜, please', 'Name the thing or point with これ, “this”, or それ, “that”. を shows it is what you want, and ください is “please give me”.', [thisOne]),
-    chunk('ikura-desu-ka', 'いくらですか', 'How much is it?', 'いくら is “how much”; ですか on the end makes it a polite question.', [u('いくらですか？', 'ikura desu ka', 'How much is it?')]),
+    chunk('wo-kudasai', '〜をください', '〜 wo kudasai', '〜, please', 'Name the thing or point with これ, “this”, or それ, “that”. を shows it is what you want, and ください is “please give me”.', [thisOne]),
+    chunk('ikura-desu-ka', 'いくらですか', 'ikura desu ka', 'How much is it?', 'いくら is “how much”; ですか on the end makes it a polite question.', [u('いくらですか？', 'ikura desu ka', 'How much is it?')]),
   ],
   reviews: ['arigatou-gozaimasu', 'desu-ne', 'onegaishimasu'],
   drills: [

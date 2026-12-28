@@ -28,10 +28,10 @@ const restaurant: Scenario = {
     way('afterOrder', 'leek', 'firm', 'leek', 'firm'),
   ],
   introduces: [
-    chunk('nin-desu', '〜{人|にん}です', 'There are 〜 of us', 'One is ひとり and two is ふたり; from three it is さんにん.', [u('{二人|ふたり}です。', 'futari desu', 'Two of us.')]),
-    chunk('osusume-wa', 'おすすめは{何|なん}ですか', 'What do you recommend?', 'Rescues you from a menu you cannot read.', [u('おすすめは{何|なん}ですか？', 'osusume wa nan desu ka', 'What do you recommend?')]),
-    chunk('nuki-de', '〜{抜|ぬ}きでお{願|ねが}いします', 'Without 〜, please', 'For things you do not want in the dish.', [u('ねぎ{抜|ぬ}きでお{願|ねが}いします。', 'negi nuki de onegaishimasu', 'No spring onion, please.')]),
-    chunk('okaikei', 'お{会計|かいけい}お{願|ねが}いします', 'The bill, please', 'Also お勘定. Do not wait for the bill to come by itself.', [u('お{会計|かいけい}お{願|ねが}いします。', 'okaikei onegaishimasu', 'The bill, please.')]),
+    chunk('nin-desu', '〜{人|にん}です', '〜 nin desu', 'There are 〜 of us', 'One is ひとり and two is ふたり; from three it is さんにん.', [u('{二人|ふたり}です。', 'futari desu', 'Two of us.')]),
+    chunk('osusume-wa', 'おすすめは{何|なん}ですか', 'osusume wa nan desu ka', 'What do you recommend?', 'Rescues you from a menu you cannot read.', [u('おすすめは{何|なん}ですか？', 'osusume wa nan desu ka', 'What do you recommend?')]),
+    chunk('nuki-de', '〜{抜|ぬ}きでお{願|ねが}いします', '〜 nuki de onegaishimasu', 'Without 〜, please', 'For things you do not want in the dish.', [u('ねぎ{抜|ぬ}きでお{願|ねが}いします。', 'negi nuki de onegaishimasu', 'No spring onion, please.')]),
+    chunk('okaikei', 'お{会計|かいけい}お{願|ねが}いします', 'okaikei onegaishimasu', 'The bill, please', 'Also お勘定. Do not wait for the bill to come by itself.', [u('お{会計|かいけい}お{願|ねが}いします。', 'okaikei onegaishimasu', 'The bill, please.')]),
   ],
   reviews: ['de-onegaishimasu', 'wo-hitotsu-kudasai', 'daijoubu-desu', 'desu-ne'],
   drills: [

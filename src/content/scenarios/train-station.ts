@@ -29,9 +29,9 @@ const trainStation: Scenario = {
     way('rapid', 'stops', 'skips'),
   ],
   introduces: [
-    chunk('ni-ikitai-ndesu-ga', '〜に{行|い}きたいんですが', 'I want to get to 〜…', 'The trailing が invites help. It is gentler than a bare 行きたいです.', [u('{鎌倉|かまくら}に{行|い}きたいんですが。', 'kamakura ni ikitai ndesu ga', "I'd like to get to Kamakura…")]),
-    chunk('nanbansen', '{何番線|なんばんせん}', 'Which platform', 'どこ gets you an arm waved at the stairs; 何番線 gets you a number.', [u('{何番線|なんばんせん}ですか？', 'nanbansen desu ka', 'Which platform is it?')]),
-    chunk('wa-tomarimasu-ka', '〜に{止|と}まりますか', 'Does it stop at 〜?', 'The question to ask before stepping onto a fast train.', [u('この{電車|でんしゃ}は{鎌倉|かまくら}に{止|と}まりますか？', 'kono densha wa kamakura ni tomarimasu ka', 'Does this train stop at Kamakura?')]),
+    chunk('ni-ikitai-ndesu-ga', '〜に{行|い}きたいんですが', '〜 ni ikitai ndesu ga', 'I want to get to 〜…', 'The trailing が invites help. It is gentler than a bare 行きたいです.', [u('{鎌倉|かまくら}に{行|い}きたいんですが。', 'kamakura ni ikitai ndesu ga', "I'd like to get to Kamakura…")]),
+    chunk('nanbansen', '{何番線|なんばんせん}', 'nanbansen', 'Which platform', 'どこ gets you an arm waved at the stairs; 何番線 gets you a number.', [u('{何番線|なんばんせん}ですか？', 'nanbansen desu ka', 'Which platform is it?')]),
+    chunk('wa-tomarimasu-ka', '〜に{止|と}まりますか', '〜 ni tomarimasu ka', 'Does it stop at 〜?', 'The question to ask before stepping onto a fast train.', [u('この{電車|でんしゃ}は{鎌倉|かまくら}に{止|と}まりますか？', 'kono densha wa kamakura ni tomarimasu ka', 'Does this train stop at Kamakura?')]),
   ],
   reviews: ['daijoubu-desu', 'desu-ne'],
   drills: [

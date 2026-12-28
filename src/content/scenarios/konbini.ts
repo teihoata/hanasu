@@ -37,7 +37,7 @@ const konbini: Scenario = {
     way('wrapUp', 'goodbye', 'ask-receipt', 'goodbye', 'ask-receipt', 'ask-receipt'),
   ],
   introduces: [
-    chunk('de-onegaishimasu', '〜でお{願|ねが}いします', 'With 〜, please', 'Names the way you want something done: by card, iced, to take away.', [
+    chunk('de-onegaishimasu', '〜でお{願|ねが}いします', '〜 de onegaishimasu', 'With 〜, please', 'Names the way you want something done: by card, iced, to take away.', [
       u('カードでお{願|ねが}いします。', 'kaado de onegaishimasu', 'By card, please.'),
       u('{現金|げんきん}でお{願|ねが}いします。', 'genkin de onegaishimasu', 'In cash, please.'),
     ]),

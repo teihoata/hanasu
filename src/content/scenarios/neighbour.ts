@@ -29,9 +29,9 @@ const neighbour: Scenario = {
     way('afterDay', 'who-with', 'know-spot'),
   ],
   introduces: [
-    chunk('hikkoshite-kimashita', '〜に{引|ひ}っ{越|こ}してきました', "I've just moved in 〜", 'てきました is “and here I am”. Before your name it becomes 引っ越してきた〜です.', [u('{隣|となり}に{引|ひ}っ{越|こ}してきました。', 'tonari ni hikkoshite kimashita', "I've just moved in next door.")]),
-    chunk('yoroshiku-onegaishimasu', 'よろしくお{願|ねが}いします', 'I look forward to knowing you', 'Closes every introduction, and any time you will need someone’s goodwill. English has no word for it.', [u('これからよろしくお{願|ねが}いします。', 'kore kara yoroshiku onegaishimasu', 'I hope we’ll get on well.')]),
-    chunk('wa-itsu-desu-ka', '〜はいつですか', 'When is 〜?', 'For days and dates. For clock times, 何時 is better.', [u('{燃|も}えるゴミはいつですか？', 'moeru gomi wa itsu desu ka', 'When is burnable rubbish?')]),
+    chunk('hikkoshite-kimashita', '〜に{引|ひ}っ{越|こ}してきました', '〜 ni hikkoshite kimashita', "I've just moved in 〜", 'てきました is “and here I am”. Before your name it becomes 引っ越してきた〜です.', [u('{隣|となり}に{引|ひ}っ{越|こ}してきました。', 'tonari ni hikkoshite kimashita', "I've just moved in next door.")]),
+    chunk('yoroshiku-onegaishimasu', 'よろしくお{願|ねが}いします', 'yoroshiku onegaishimasu', 'I look forward to knowing you', 'Closes every introduction, and any time you will need someone’s goodwill. English has no word for it.', [u('これからよろしくお{願|ねが}いします。', 'kore kara yoroshiku onegaishimasu', 'I hope we’ll get on well.')]),
+    chunk('wa-itsu-desu-ka', '〜はいつですか', '〜 wa itsu desu ka', 'When is 〜?', 'For days and dates. For clock times, 何時 is better.', [u('{燃|も}えるゴミはいつですか？', 'moeru gomi wa itsu desu ka', 'When is burnable rubbish?')]),
   ],
   reviews: ['to-moushimasu', 'ga-suki-nandesu', 'wa-doko-desu-ka', 'daijoubu-desu', 'desu-ne'],
   drills: [

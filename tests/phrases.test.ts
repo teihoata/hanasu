@@ -31,6 +31,8 @@ test('a phrase is met once copied or practised, under the place that teaches it,
 
 test('search takes English, romaji or Japanese, whatever the case, marks and spaces', () => {
   const met = book(copied('ikura-desu-ka', 'wa-doko-desu-ka', 'konnichiwa', 'daijoubu-desu'));
+  expect(ids(search(book(copied('mou-ichido')), 'mouichidoonegaishimasu'))).toEqual(['mou-ichido']);
+  expect(ids(search(book(copied('mou-ichido')), 'mou ichido onegaishimasu'))).toEqual(['mou-ichido']);
   for (const query of ['how much', 'HOW MUCH?!', 'howmuch', 'ikura desu ka', 'IkuraDesuKa', 'いくらですか', 'いくら ですか？', 'イクラ']) {
     expect(ids(search(met, query)), query).toEqual(['ikura-desu-ka']);
   }

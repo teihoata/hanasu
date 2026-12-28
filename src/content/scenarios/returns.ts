@@ -28,9 +28,9 @@ const returns: Scenario = {
     way('afterReceipt', 'checked', 'used'),
   ],
   introduces: [
-    chunk('henpin-shitai', '{返品|へんぴん}したいんですが', "I'd like to return this", 'Your business, then a trailing が. The desk takes over from there.', [u('これを{返品|へんぴん}したいんですが。', 'kore wo henpin shitai ndesu ga', "I'd like to return this.")]),
-    chunk('nai-ndesu', '〜ないんです', "It won't 〜, you see", 'The plain ない form with んです explains a problem without blaming anyone.', [u('{動|うご}かないんです。', 'ugokanai ndesu', "It doesn't work.")]),
-    chunk('dekimasu-ka', '〜できますか', 'Can I 〜?', 'Goes straight onto action nouns: 交換できますか, 予約できますか, 試着できますか.', [u('{交換|こうかん}できますか？', 'koukan dekimasu ka', 'Can I exchange it?')]),
+    chunk('henpin-shitai', '{返品|へんぴん}したいんですが', 'henpin shitai ndesu ga', "I'd like to return this", 'Your business, then a trailing が. The desk takes over from there.', [u('これを{返品|へんぴん}したいんですが。', 'kore wo henpin shitai ndesu ga', "I'd like to return this.")]),
+    chunk('nai-ndesu', '〜ないんです', '〜 nai ndesu', "It won't 〜, you see", 'The plain ない form with んです explains a problem without blaming anyone.', [u('{動|うご}かないんです。', 'ugokanai ndesu', "It doesn't work.")]),
+    chunk('dekimasu-ka', '〜できますか', '〜 dekimasu ka', 'Can I 〜?', 'Goes straight onto action nouns: 交換できますか, 予約できますか, 試着できますか.', [u('{交換|こうかん}できますか？', 'koukan dekimasu ka', 'Can I exchange it?')]),
   ],
   reviews: ['mou-sukoshi', 'de-onegaishimasu', 'onegaishimasu', 'demo-ii-desu-ka', 'desu-ne'],
   drills: [

@@ -29,9 +29,9 @@ const runningLate: Scenario = {
     way('afterSeat', 'see-you', 'order-for-you'),
   ],
   introduces: [
-    chunk('okuresou', '〜くらい{遅|おく}れそう', "I'll be about 〜 late", 'そう is “it looks as if”. To anyone but a friend: 遅れそうです.', [u('{十分|じゅっぷん}くらい{遅|おく}れそう。', 'juppun kurai okuresou', "I'll be about ten minutes late.")]),
-    chunk('ima-ni-iru', '{今|いま}〜にいる', "I'm in 〜 right now", 'Where people are takes に and いる. Politely, 今〜にいます.', [u('{今|いま}{新宿|しんじゅく}にいる。', 'ima shinjuku ni iru', "I'm in Shinjuku right now.")]),
-    chunk('saki-ni-tete', '{先|さき}に〜てて', 'Go ahead and 〜', 'Short for 〜ていて: do it, and carry on without me. Politely, 先に〜ていてください.', [u('{先|さき}に{食|た}べてて。', 'saki ni tabetete', 'Go ahead and eat.')]),
+    chunk('okuresou', '〜くらい{遅|おく}れそう', '〜 kurai okuresou', "I'll be about 〜 late", 'そう is “it looks as if”. To anyone but a friend: 遅れそうです.', [u('{十分|じゅっぷん}くらい{遅|おく}れそう。', 'juppun kurai okuresou', "I'll be about ten minutes late.")]),
+    chunk('ima-ni-iru', '{今|いま}〜にいる', 'ima 〜 ni iru', "I'm in 〜 right now", 'Where people are takes に and いる. Politely, 今〜にいます.', [u('{今|いま}{新宿|しんじゅく}にいる。', 'ima shinjuku ni iru', "I'm in Shinjuku right now.")]),
+    chunk('saki-ni-tete', '{先|さき}に〜てて', 'saki ni 〜 tete', 'Go ahead and 〜', 'Short for 〜ていて: do it, and carry on without me. Politely, 先に〜ていてください.', [u('{先|さき}に{食|た}べてて。', 'saki ni tabetete', 'Go ahead and eat.')]),
   ],
   reviews: ['ima-ikimasu', 'daijoubu-desu', 'onegaishimasu', 'desu-ne'],
   drills: [

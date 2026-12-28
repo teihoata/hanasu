@@ -15,8 +15,8 @@ const firstThanks: Scenario = {
     slot('drink', v('コーヒー', 'koohii', 'coffee'), v('お{茶|ちゃ}', 'ocha', 'tea'), v('お{水|みず}', 'omizu', 'water')),
   ],
   introduces: [
-    chunk('arigatou-gozaimasu', 'ありがとうございます', 'Thank you', 'ありがとう is thanks; ございます makes it polite.', [u('ありがとうございます。', 'arigatou gozaimasu', 'Thank you.')]),
-    chunk('sumimasen', 'すみません', 'Sorry, or excuse me', 'One word for a small apology and for getting someone’s attention.', [u('すみません。', 'sumimasen', 'Sorry.')]),
+    chunk('arigatou-gozaimasu', 'ありがとうございます', 'arigatou gozaimasu', 'Thank you', 'ありがとう is thanks; ございます makes it polite.', [u('ありがとうございます。', 'arigatou gozaimasu', 'Thank you.')]),
+    chunk('sumimasen', 'すみません', 'sumimasen', 'Sorry, or excuse me', 'One word for a small apology and for getting someone’s attention.', [u('すみません。', 'sumimasen', 'Sorry.')]),
   ],
   reviews: [],
   drills: [

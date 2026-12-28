@@ -27,9 +27,9 @@ const taxi: Scenario = {
     way('afterTime', 'near', 'highway'),
   ],
   introduces: [
-    chunk('made-onegaishimasu', '〜までお{願|ねが}いします', 'To 〜, please', 'まで is “as far as”. You don’t need a verb for going.', [u('{京都駅|きょうとえき}までお{願|ねが}いします。', 'kyouto eki made onegaishimasu', 'To Kyoto Station, please.')]),
-    chunk('dono-kurai', 'どのくらいかかりますか', 'How long does it take?', 'かかる is for time and money alike. どれくらい is just as common.', [u('{駅|えき}までどのくらいかかりますか？', 'eki made dono kurai kakarimasu ka', 'How long does it take to the station?')]),
-    chunk('de-tomete-kudasai', '〜で{止|と}めてください', 'Stop at 〜, please', 'で marks where the stopping happens. すみません first gets the driver’s ear.', [u('{次|つぎ}の{信号|しんごう}で{止|と}めてください。', 'tsugi no shingou de tomete kudasai', 'Stop at the next lights, please.')]),
+    chunk('made-onegaishimasu', '〜までお{願|ねが}いします', '〜 made onegaishimasu', 'To 〜, please', 'まで is “as far as”. You don’t need a verb for going.', [u('{京都駅|きょうとえき}までお{願|ねが}いします。', 'kyouto eki made onegaishimasu', 'To Kyoto Station, please.')]),
+    chunk('dono-kurai', 'どのくらいかかりますか', 'dono kurai kakarimasu ka', 'How long does it take?', 'かかる is for time and money alike. どれくらい is just as common.', [u('{駅|えき}までどのくらいかかりますか？', 'eki made dono kurai kakarimasu ka', 'How long does it take to the station?')]),
+    chunk('de-tomete-kudasai', '〜で{止|と}めてください', '〜 de tomete kudasai', 'Stop at 〜, please', 'で marks where the stopping happens. すみません first gets the driver’s ear.', [u('{次|つぎ}の{信号|しんごう}で{止|と}めてください。', 'tsugi no shingou de tomete kudasai', 'Stop at the next lights, please.')]),
   ],
   reviews: ['onegaishimasu', 'daijoubu-desu', 'de-onegaishimasu', 'ni-ikitai-ndesu-ga', 'desu-ne'],
   drills: [
