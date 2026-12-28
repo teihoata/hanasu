@@ -372,6 +372,8 @@ are read out, so the English meaning isn't heard unless it is read by hand.
 
 ## Tapping a word
 
+## Tapping a word (28/12/2026)
+
 In First steps and the convenience store, each word of “Say this” and of the partner’s line (in the
 guided way) opens a slip with its reading, romaji and meaning.
 
