@@ -42,6 +42,7 @@ test('a word in what to say, or in what they said, opens a slip that closes easi
     await page.getByRole('button', { name: 'Continue' }).click();
   }
   const kudasai = help.getByRole('button', { name: 'ください' });
+  await kudasai.waitFor();
   await page.screenshot({ path: 'output/words-before.png' });
   await kudasai.click();
   const slip = help.locator('.word-slip');
