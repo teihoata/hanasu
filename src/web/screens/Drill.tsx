@@ -24,6 +24,8 @@ export interface DrillItem {
   drill: SentenceDrill;
   /** Ears only: the words stay hidden until the line has been said back. */
   blind?: boolean;
+  /** A listening game: with no voice to hear, the words still wait for her answer. */
+  hidden?: boolean;
 }
 
 const kinds: Record<SentenceDrill['kind'], string> = {
@@ -211,7 +213,7 @@ export function Drill({
   /** Finding out what she knows: nothing is shown unless `offer` and she asks. */
   test?: 'offer' | 'bare';
 }) {
-  const { drill, scene, blind } = item;
+  const { drill, scene, blind, hidden } = item;
   const say = useSay();
   const { progress } = useGame();
   const guided = !test && supportOf(progress) === 'full';
@@ -287,7 +289,7 @@ export function Drill({
     }, { arguable: evaluation.outcome === 'missed' && drill.kind !== 'shadow' && mode !== 'tiles' });
   };
 
-  const readable = !!result || voice === false || (drill.kind === 'shadow' && !blind) || (drill.kind === 'respond' && helping < 3);
+  const readable = !!result || (voice === false && !hidden) || (drill.kind === 'shadow' && !blind) || (drill.kind === 'respond' && helping < 3);
 
   return (
     <div className="enter space-y-5">

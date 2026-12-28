@@ -343,3 +343,18 @@ Unproven:
 - How long the page gets to scroll once many places are met.
 - Nothing here was tried on a real phone or with a real screen reader, and larger text was only
   imitated in a desktop browser.
+
+## Catch the detail (28/12/2026)
+
+A tap-only listening game on each place's page: up to six rounds, each a line the partner says in the
+scene with one detail in it, and three things in English it might have been. No microphone, and nothing
+to read until you have answered. Every line is one the recordings already have (`tests/catch.test.ts`
+checks each). Lines with two different details in them are left out.
+
+Unproven:
+
+- That it helps anyone catch a detail in a conversation. Nobody has tried it.
+- Whether three choices is the right number. Some are easy by ear (fried chicken or tempura), some turn
+  on one sound (そこ or あそこ).
+- Short lines such as お{水|みず}は？ are more a word to recognise than a detail to pick out.
+- How the recorded voices carry a detail on a real phone's speaker, outdoors or on a train.

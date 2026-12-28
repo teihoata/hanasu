@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { catalog } from '../content/catalog.js';
-import { playScene } from '../content/index.js';
+import { playCatch, playScene } from '../content/index.js';
 import { listeningLines } from '../core/drills.js';
 import { Icon } from './components/Icon.js';
 import { SCENARIO_IDS, type Scenario } from '../core/types.js';
@@ -49,7 +49,7 @@ function Screen() {
   // As it will go the next time she plays it. Each screen keeps the one it opened with.
   const scene = sceneId && playScene(sceneId, progress.scenarios[sceneId]?.plays ?? 0, settings.name);
   // Inside a scene there is only the way back, so a thumb can't leave a conversation by accident.
-  const inside = offer || page === 'today' || (first && page === '') || (!!scene && ['scene', 'drill', 'ear', 'talk', 'phrases'].includes(page));
+  const inside = offer || page === 'today' || (first && page === '') || (!!scene && ['scene', 'drill', 'ear', 'catch', 'talk', 'phrases'].includes(page));
   const title = catalog.find((c) => c.id === id)?.title ?? '';
 
   return (
@@ -72,6 +72,8 @@ function Screen() {
         <Drills key={path} title={`${title} warm up`} back={`/scene/${scene.id}`} items={scene.drills.map((drill) => ({ scene, drill }))} onward={{ label: 'Now have the conversation', path: `/talk/${scene.id}` }} />
       ) : page === 'ear' && scene ? (
         <Ear key={path} scene={scene} title={title} />
+      ) : page === 'catch' && scene ? (
+        <Catch key={path} scene={scene} title={title} />
       ) : page === 'talk' && scene ? (
         <Talk key={path} id={scene.id} title={title} twistId={extra} />
       ) : first ? (
@@ -121,4 +123,12 @@ function Ear({ scene, title }: { scene: Scenario; title: string }) {
       .map(([, target], i) => ({ scene, blind, drill: { id: `ear-${i}`, kind: 'shadow', chunkIds: [], prompt: 'Say back what you hear.', target } })),
   );
   return <Drills items={items} title={`${title} by ear`} back={`/scene/${scene.id}`} onward={{ label: 'Now have the conversation', path: `/talk/${scene.id}` }} />;
+}
+
+/** A detail in something they say, by ear alone: a price, a platform, a time. Nothing is said back. */
+function Catch({ scene, title }: { scene: Scenario; title: string }) {
+  const [items] = useState<DrillItem[]>(() => playCatch(scene.id).map((drill) => ({ scene, drill, hidden: true })));
+  // A link to a scene with too little to catch.
+  if (!items.length) return <SceneScreen scene={scene} title={title} />;
+  return <Drills items={items} title={`${title}: catch the detail`} back={`/scene/${scene.id}`} onward={{ label: 'Now have the conversation', path: `/talk/${scene.id}` }} />;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { findChunk } from '../../content/index.js';
+import { findChunk, hasCatch } from '../../content/index.js';
 import type { Scenario, Utterance } from '../../core/types.js';
 import { Avatar } from '../components/Avatar.js';
 import { Backdrop } from '../components/Backdrop.js';
@@ -31,6 +31,7 @@ export function SceneScreen({ scene: opened, title }: { scene: Scenario; title: 
   const say = useSay();
   const [path] = useState(() => modelPath(scene));
   const voice = useCanHear(path[0]?.line);
+  const [detail] = useState(() => hasCatch(scene.id));
   /** Which line is being said, or null when nobody is talking. */
   const [at, setAt] = useState<number | null>(null);
   const [overheard, setOverheard] = useState(false);
@@ -95,6 +96,11 @@ export function SceneScreen({ scene: opened, title }: { scene: Scenario; title: 
             <Button kind="quiet" className="!px-2 !text-base" onClick={() => go(`/ear/${scene.id}`)}>
               <Icon name="ear" /> Train your ear
             </Button>
+            {detail && (
+              <Button kind="quiet" className="col-span-2 !px-2 !text-base" onClick={() => go(`/catch/${scene.id}`)}>
+                <Icon name="sound" /> Catch the detail
+              </Button>
+            )}
           </div>
         </div>
 
