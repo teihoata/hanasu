@@ -16,6 +16,7 @@ export function AnswerHelp({
   frames,
   onShow,
   autoplay,
+  words,
 }: {
   /** 0 once she has asked to be shown. */
   stage: HelpStage;
@@ -25,6 +26,8 @@ export function AnswerHelp({
   onShow: () => void;
   /** Say the answer once, as soon as this is true, so it is heard before it is asked for. */
   autoplay?: boolean;
+  /** Each word of the whole answer can be tapped. */
+  words?: boolean;
 }) {
   const { settings, set } = useGame();
   const say = useSay();
@@ -52,7 +55,7 @@ export function AnswerHelp({
           <p className="text-sm font-bold text-ai-ink">{stage === 0 ? 'Say this' : stage === 1 ? 'Fill the gap, out loud' : 'Say this in Japanese'}</p>
           {stage === 0 && (
             <>
-              <Japanese text={model.jp} className="block text-2xl leading-loose font-bold" />
+              <Japanese text={model.jp} words={words} className="block text-2xl leading-loose font-bold" />
               <Romaji text={model.jp} romaji={model.romaji} />
             </>
           )}

@@ -369,3 +369,21 @@ saved. It pauses when the app is hidden and goes on only by a tap.
 phrases) is long enough for someone who freezes, and not so long that it drags, is a guess. So is whether the
 screen stays on, which depends on the phone. With a screen reader only "Your turn", "Paused" and the finish
 are read out, so the English meaning isn't heard unless it is read by hand.
+
+## Tapping a word (28/12/2026)
+
+In First steps and the convenience store, each word of “Say this” and of the partner’s line (in the
+guided way) opens a slip with its reading, romaji and meaning.
+
+Unproven:
+
+- **The glosses need a native check.** All of them are in `src/content/words.ts`, written by hand and
+  not yet read by a native speaker. Check the particles first (は, を, が, に, で, と, も, の, か, ね,
+  よ), then set phrases kept as one word (お願いします, ありがとうございました, お気をつけて,
+  ご迷惑をおかけします), and the humble and honorific shop verbs. How every line is cut is listed in
+  `tests/words.splits.txt`.
+- A particle has one short meaning, sometimes a second by what follows. It may not fit every line.
+- The slip says を is “o”; the romaji under a whole line still writes “wo”.
+- Whether the dotted underline is noticed, and whether single kana such as は are easy to hit, on a
+  real phone. Nor has it been tried with VoiceOver or TalkBack.
+

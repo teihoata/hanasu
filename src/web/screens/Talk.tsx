@@ -3,6 +3,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { HeardSpeech } from '../../core/ports.js';
 import { catalog } from '../../content/catalog.js';
 import { findChunk, openScene } from '../../content/index.js';
+import { hasWords } from '../../content/words.js';
 import type { AcceptedResponse, InputMode, LearnerTurn, PartnerTurn, ScenarioId, SpeechEvaluation, TurnId, UserProgress, Utterance } from '../../core/types.js';
 import { AnswerHelp } from '../components/AnswerHelp.js';
 import { AnswerPad } from '../components/AnswerPad.js';
@@ -405,7 +406,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
               <ol className="min-w-0 flex-1 space-y-2" aria-live="polite" aria-label="They said">
                 {theirs.map((entry, i) => (
                   <li key={entry.key}>
-                    <Heard line={entry.line} live={talking && i === theirs.length - 1} open={stage < 3} />
+                    <Heard line={entry.line} live={talking && i === theirs.length - 1} open={stage < 3} words={hasWords(scene.id)} />
                   </li>
                 ))}
               </ol>
@@ -522,6 +523,7 @@ function Run({ id, title, twistId, onDone, back = `/scene/${id}`, onAgain }: Tal
                 stage={stage}
                 model={model.utterance}
                 frames={frames}
+                words={hasWords(scene.id)}
                 // Not over their reply to something she said.
                 autoplay={!talking && !aside}
                 onShow={() => {
@@ -597,15 +599,32 @@ function ChunkHint({ id }: { id: string }) {
   );
 }
 
-/** Listen first: a line is sound until it is tapped. Then the Japanese, then the English. `open` shows both at once. */
-function Heard({ line, live, open }: { line: Utterance; live: boolean; open?: boolean }) {
+/**
+ * Listen first: a line is sound until it is tapped. Then the Japanese, then the English. `open` shows both at once.
+ * With `words`, the Japanese is for tapping word by word, and only the line under it moves on.
+ */
+function Heard({ line, live, open, words }: { line: Utterance; live: boolean; open?: boolean; words?: boolean }) {
   const voice = useCanHear(line);
   const [taps, setTaps] = useState(0);
   const [playing, setPlaying] = useState(false);
   // With no voice to listen to, the words are there from the start.
   const shown = open ? 2 : voice === false ? 1 + (taps % 2) : taps % 3;
+  const english = shown === 2 ? line.en : 'Tap for English';
   return (
     <div className="bubble">
+      {words && shown > 0 ? (
+        <div className="min-h-11">
+          <Japanese text={line.jp} words className="spoken-line block" />
+          <Romaji text={line.jp} romaji={line.romaji} />
+          {open ? (
+            <span className="block text-sm text-ink-soft">{english}</span>
+          ) : (
+            <button type="button" autoFocus={taps > 0} className="block min-h-11 w-full text-left text-sm text-ink-soft" onClick={() => setTaps(taps + 1)}>
+              {english}
+            </button>
+          )}
+        </div>
+      ) : (
       <button type="button" className="block min-h-11 w-full text-left" onClick={() => setTaps(taps + 1)}>
         {shown === 0 ? (
           <span className="flex items-center gap-3">
@@ -616,10 +635,11 @@ function Heard({ line, live, open }: { line: Utterance; live: boolean; open?: bo
           <>
             <Japanese text={line.jp} className="spoken-line block" />
             <Romaji text={line.jp} romaji={line.romaji} />
-            <span className="block text-sm text-ink-soft">{shown === 2 ? line.en : 'Tap for English'}</span>
+            <span className="block text-sm text-ink-soft">{english}</span>
           </>
         )}
       </button>
+      )}
       <div className="mt-1 empty:hidden">
         <Replay line={line} onPlay={setPlaying} />
       </div>
