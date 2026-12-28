@@ -4,10 +4,16 @@
  * Nothing is asked for before it has been heard and copied: until then the full answer is on screen.
  */
 import { rubyPieces, rubyToPlain } from './ruby.js';
-import type { HelpStage, RubyText, SpeechOutcome, SupportLevel, Timestamp, UserProgress } from './types.js';
+import type { HelpStage, Pace, RubyText, SpeechOutcome, SupportLevel, Timestamp, UserProgress } from './types.js';
+
+/** Anything else a saved file holds, or nothing, is the usual pace. */
+export const paceOf = (progress: UserProgress): Pace => {
+  const { pace } = progress.settings;
+  return pace === 'gentle' || pace === 'quick' ? pace : 'steady';
+};
 
 /** Said this many times at one stage, a phrase moves on to the next. */
-export const TO_MOVE_ON = 2;
+export const TO_MOVE_ON: Record<Pace, 1 | 2 | 3> = { gentle: 3, steady: 2, quick: 1 };
 
 /** Absent means a learner from before there was a choice: she keeps the game as it was. */
 export const supportOf = (progress: UserProgress): SupportLevel => progress.settings.support ?? 'none';
@@ -58,7 +64,7 @@ export function stepHelp(progress: UserProgress, { keys, stage: used, shown }: H
       help[key] = { stage: Math.max(0, Math.min(before.stage, used) - 1) as HelpStage, good: 0 };
     } else if (right && used >= before.stage) {
       const good = used === before.stage ? before.good + 1 : 1;
-      help[key] = good >= TO_MOVE_ON && used < 3 ? { stage: (used + 1) as HelpStage, good: 0 } : { stage: used, good };
+      help[key] = good >= TO_MOVE_ON[paceOf(progress)] && used < 3 ? { stage: (used + 1) as HelpStage, good: 0 } : { stage: used, good };
     } else help[key] = before;
   }
   return { ...progress, help };

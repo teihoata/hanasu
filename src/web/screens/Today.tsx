@@ -8,6 +8,7 @@ import { DiaryMoment } from '../components/Diary.js';
 import { Icon } from '../components/Icon.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
 import { Koto } from '../components/Koto.js';
+import { HowItFelt } from '../components/Pace.js';
 import { ReminderOffer } from '../components/Reminder.js';
 import { Bar, Button, Doorway, Petals, Replay, TopBar } from '../components/ui.js';
 import { spokenToday, streak } from '../game/progress.js';
@@ -145,6 +146,8 @@ function Finished({ result, said, basics, onAgain }: { result: Result; said: Utt
           </div>
         ))}
       </dl>
+
+      <HowItFelt />
 
       <ThenAndNow growth={growth(progress, now)} />
 
