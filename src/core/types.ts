@@ -397,12 +397,17 @@ export interface UserSettings {
    * before there was a choice, who is offered it once.
    */
   support?: SupportLevel;
+  /** How quickly help fades, as she chose it: see support.ts. Absent means steady. */
+  pace?: Pace;
   /** The scripted partner always works. The AI one needs a connection and a server that offers it. */
   partner: 'scripted' | 'ai';
 }
 
 /** `full` shows everything and takes it away as she gets surer, `some` starts from the meaning, `none` shows nothing. */
 export type SupportLevel = 'full' | 'some' | 'none';
+
+/** `gentle` was too hard and keeps help longer, `quick` was too easy and fades it sooner. */
+export type Pace = 'gentle' | 'steady' | 'quick';
 
 /** 0 the whole answer, 1 the answer with a gap, 2 the English meaning, 3 nothing. */
 export type HelpStage = 0 | 1 | 2 | 3;

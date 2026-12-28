@@ -2,9 +2,9 @@ import { expect, test } from 'vitest';
 import { catalog } from '../src/content/catalog.js';
 import { scenarios } from '../src/content/index.js';
 import { exportProgress, newProgress, parseProgress } from '../src/core/progress.js';
-import { helpStage, isTaught, pastBasics, stepHelp, supportOf, toBasics, withGap } from '../src/core/support.js';
+import { helpStage, isTaught, paceOf, pastBasics, stepHelp, supportOf, toBasics, withGap } from '../src/core/support.js';
 import { buildSession, nextTalk } from '../src/core/today.js';
-import type { HelpStage, SpeechOutcome, UserProgress } from '../src/core/types.js';
+import type { HelpStage, SpeechOutcome, UserProgress, UserSettings } from '../src/core/types.js';
 import { amend, practise } from '../src/web/game/progress.js';
 import { planToday } from '../src/web/game/today.js';
 
@@ -140,4 +140,56 @@ test('the next step of the basics is there the same day', () => {
   const after = toBasics(practised(), start);
   const progress: UserProgress = { ...after, scenarios: { ...after.scenarios, 'first-hello': met }, days: [...after.days, { date: '2027-01-05', sentencesSpoken: 8, practiceMs: 400_000, sessions: 1 }] };
   expect(planToday(progress, start).steps.at(-1)).toMatchObject({ kind: 'talk', sceneId: 'first-thanks' });
+});
+
+const paced = (pace: UserSettings['pace']): UserProgress => {
+  const fresh = newProgress(start);
+  return { ...fresh, settings: { ...fresh.settings, pace } };
+};
+const eight: SpeechOutcome[] = Array.from({ length: 8 }, () => 'natural');
+
+test.each([
+  ['gentle', [0, 0, 1, 1, 1, 2, 2, 2]],
+  ['steady', [0, 1, 1, 2, 2, 3, 3, 3]],
+  ['quick', [1, 2, 3, 3, 3, 3, 3, 3]],
+  [undefined, [0, 1, 1, 2, 2, 3, 3, 3]],
+] as const)('at the %s pace help fades after its own number of good goes', (pace, expected) => {
+  expect(stages(paced(pace), ...eight)).toEqual(expected);
+});
+
+test('a miss brings help back a step at any pace', () => {
+  for (const pace of ['gentle', 'steady', 'quick'] as const) {
+    let progress = paced(pace);
+    for (let i = 0; i < 6; i++) progress = say(progress);
+    const before = helpStage(progress, keys);
+    expect(helpStage(say(progress, 'missed'), keys)).toBe(before - 1);
+  }
+});
+
+test('changing the pace part of the way through counts the good goes already made', () => {
+  const two = say(say(say(paced('gentle'))));
+  expect(two.help?.onegaishimasu).toEqual({ stage: 1, good: 0 });
+  const nearly = say(say(two));
+  expect(nearly.help?.onegaishimasu).toEqual({ stage: 1, good: 2 });
+  const quicker = { ...nearly, settings: { ...nearly.settings, pace: 'quick' as const } };
+  expect(helpStage(say(quicker), keys)).toBe(2);
+});
+
+test('the pace is saved, and going back to the basics keeps it', () => {
+  for (const pace of ['gentle', 'steady', 'quick'] as const) {
+    const loaded = parseProgress(exportProgress(paced(pace)));
+    expect(loaded.settings.pace).toBe(pace);
+    expect(toBasics(loaded, start).settings.pace).toBe(pace);
+  }
+});
+
+test('an old save has no pace, and nonsense there is the usual one', () => {
+  const old = parseProgress(exportProgress(newProgress(start)));
+  expect('pace' in old.settings).toBe(false);
+  expect(paceOf(old)).toBe('steady');
+  for (const pace of ['warp', 'toString', 3, null, {}]) {
+    const loaded = parseProgress(JSON.stringify({ ...old, settings: { ...old.settings, pace } }));
+    expect(paceOf(loaded)).toBe('steady');
+    expect(stages(loaded, ...eight)).toEqual([0, 1, 1, 2, 2, 3, 3, 3]);
+  }
 });

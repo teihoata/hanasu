@@ -317,3 +317,14 @@ Readings chosen where two are common: 七時 しちじ, 十分 じゅっぷん, 
 - That the share sheet offers somewhere safe to put a saved copy, that the file arrives whole with ten
   recordings, and that it restores on the other phone, from Android to iPhone and back.
 - Whether hearing week one again is moving, or just embarrassing.
+
+## How did that feel? (28/12/2026)
+
+At the end of today she can say Too hard, About right or Too easy, or nothing. Too hard means three
+good goes before help fades a step, Too easy means one, and the usual is still two. The same choice is
+in Settings. About right at the end of today keeps whatever she had; in Settings it is the usual pace.
+
+**Not proven.** Whether three or one is the right distance from two, whether she will answer at all, and
+whether “too hard” means the help at all rather than the speed or the newness of a place (how fast new
+places open is unchanged). It does nothing with help set to None, and the line under it says so.
+Nothing is worked out from how she does. Not tried on a real phone or with a screen reader.

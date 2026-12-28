@@ -3,10 +3,12 @@ import { Capacitor } from '@capacitor/core';
 import type { VoiceInputSupport } from '../../core/ports.js';
 import { credits } from '../../content/cast.js';
 import { sample } from '../../content/welcome.js';
+import { Choice } from '../components/Choice.js';
 import { Japanese, Romaji } from '../components/Japanese.js';
 import { DiaryPromise } from '../components/Diary.js';
 import { Icon } from '../components/Icon.js';
 import { NameField } from '../components/NameField.js';
+import { PaceSetting } from '../components/Pace.js';
 import { ReminderSettings } from '../components/Reminder.js';
 import { Replay } from '../components/ui.js';
 import { showSpace, spaceUsed } from '../../core/diary.js';
@@ -27,28 +29,6 @@ function Toggle({ label, help, on, onChange }: { label: string; help: string; on
       </span>
       <input type="checkbox" role="switch" className="switch" checked={on} onChange={(e) => onChange(e.target.checked)} />
     </label>
-  );
-}
-
-function Choice<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }): ReactNode {
-  return (
-    <fieldset className="py-3">
-      <legend className="mb-2 font-bold">{label}</legend>
-      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
-        {options.map(([option, name]) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={value === option}
-            className="chip !rounded-slip !px-1"
-            data-on={value === option}
-            onClick={() => onChange(option)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-    </fieldset>
   );
 }
 
@@ -130,6 +110,7 @@ export function Settings() {
                 : 'Just the moment. “Show me what to say” is still one tap away.'}{' '}
             A new phrase is always shown first.
           </p>
+          <PaceSetting />
           <div className="border-t border-thread">
             <Toggle
               label="I am still learning the basics"
