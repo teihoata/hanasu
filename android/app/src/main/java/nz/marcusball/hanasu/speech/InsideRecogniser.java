@@ -27,6 +27,7 @@ final class InsideRecogniser {
     /** Loading with less than this free risks the app being killed. */
     private static final long NEEDED_BYTES = 450L * 1024 * 1024;
     private static final int WINDOW = 512;
+    private static final float QUIETEST = 0.05f;
 
     /** Where the sound comes from: the microphone, or a file when it is being measured. */
     interface Source {
@@ -103,7 +104,7 @@ final class InsideRecogniser {
     private Vad vad() {
         SileroVadModelConfig silero = new SileroVadModelConfig();
         silero.setModel(FOLDER + "silero_vad.onnx");
-        silero.setThreshold(0.4f);
+        silero.setThreshold(0.5f);
         silero.setMinSilenceDuration(0.25f);
         silero.setMaxSpeechDuration(20f);
         VadModelConfig config = new VadModelConfig();
@@ -126,6 +127,9 @@ final class InsideRecogniser {
             int held = 0;
             int first = -1;
             int last = 0;
+            // Phone microphones are often quiet, and the detector misses quiet talking, so it is given a
+            // copy turned up: by ten times at the most, or a silent room would sound like something.
+            float loudest = QUIETEST;
             while (!control.stop && !control.cancelled && length < all.length) {
                 float[] chunk = new float[WINDOW - held];
                 int read = source.read(chunk);
@@ -137,7 +141,11 @@ final class InsideRecogniser {
                 length += keep;
                 if (held < WINDOW) continue;
                 held = 0;
-                vad.acceptWaveform(window.clone());
+                loudest = Math.max(loudest * 0.995f, QUIETEST);
+                for (float sample : window) loudest = Math.max(loudest, Math.abs(sample));
+                float[] louder = new float[WINDOW];
+                for (int i = 0; i < WINDOW; i++) louder[i] = window[i] * (0.5f / loudest);
+                vad.acceptWaveform(louder);
                 if (vad.isSpeechDetected()) {
                     if (first < 0) first = length;
                     last = length;

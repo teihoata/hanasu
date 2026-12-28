@@ -41,6 +41,9 @@ public class InsideRecogniserTest {
             long start = System.nanoTime();
             String text = recogniser.transcribe(talking);
             report("HEARD\t" + name.replace(".wav", "") + "\t" + (System.nanoTime() - start) / 1_000_000 + "\t" + text);
+            // The same, said a tenth as loud.
+            for (int i = 0; i < sound.length; i++) sound[i] /= 10;
+            report("QUIET\t" + name.replace(".wav", "") + "\t" + recogniser.transcribe(recogniser.record(source(sound), new InsideRecogniser.Control())));
         }
         // Silence and hiss are not words.
         float[] quiet = new float[InsideRecogniser.RATE * 3];
