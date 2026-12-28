@@ -15,6 +15,7 @@ import { DiaryScreen } from './screens/Diary.js';
 import { Home } from './screens/Home.js';
 import { PhrasePractice, Phrases } from './screens/Phrases.js';
 import { ProgressScreen } from './screens/Progress.js';
+import { RepeatScreen } from './screens/Repeat.js';
 import { SceneScreen } from './screens/Scene.js';
 import { Settings } from './screens/Settings.js';
 import { Talk } from './screens/Talk.js';
@@ -49,7 +50,7 @@ function Screen() {
   // As it will go the next time she plays it. Each screen keeps the one it opened with.
   const scene = sceneId && playScene(sceneId, progress.scenarios[sceneId]?.plays ?? 0, settings.name);
   // Inside a scene there is only the way back, so a thumb can't leave a conversation by accident.
-  const inside = offer || page === 'today' || (first && page === '') || (!!scene && ['scene', 'drill', 'ear', 'catch', 'talk', 'phrases'].includes(page));
+  const inside = offer || page === 'today' || (first && page === '') || (!!scene && ['scene', 'drill', 'ear', 'catch', 'talk', 'phrases', 'repeat'].includes(page));
   const title = catalog.find((c) => c.id === id)?.title ?? '';
 
   return (
@@ -74,6 +75,8 @@ function Screen() {
         <Ear key={path} scene={scene} title={title} />
       ) : page === 'catch' && scene ? (
         <Catch key={path} scene={scene} title={title} />
+      ) : page === 'repeat' && scene ? (
+        <RepeatScreen key={path} scene={scene} />
       ) : page === 'talk' && scene ? (
         <Talk key={path} id={scene.id} title={title} twistId={extra} />
       ) : first ? (

@@ -150,7 +150,12 @@ export function SceneScreen({ scene: opened, title }: { scene: Scenario; title: 
         </section>
 
         <section>
-          <h2 className="text-lg font-bold">What you’ll be able to say</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-bold">What you’ll be able to say</h2>
+            <button type="button" className="chip" onClick={() => go(`/repeat/${scene.id}`)}>
+              <Icon name="repeat" size={18} /> Listen and repeat
+            </button>
+          </div>
           <ul className="mt-2 space-y-3">
             {chunks.map((chunk) => (
               <li key={chunk.id} className="slip p-4">
