@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en-NZ">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Hanasu privacy policy</title>
+    <meta name="description" content="What Hanasu keeps on your device, and what can leave it." />
+    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
+    <style>
+      :root { --page: #f2f0e9; --text: #22242b; --soft: #5a5d68; --link: #1f3763; --line: #d5d1c4; }
+      @media (prefers-color-scheme: dark) {
+        :root { --page: #15161b; --text: #ecebe4; --soft: #b4b6c0; --link: #a9bfee; --line: #3a3c46; }
+      }
+      body { margin: 0; background: var(--page); color: var(--text); font: 1.0625rem/1.6 system-ui, sans-serif; overflow-wrap: break-word; }
+      main {
+        max-width: 38rem; margin: 0 auto; padding: 1rem 1.25rem 3rem;
+        padding-top: calc(1rem + var(--safe-area-inset-top, env(safe-area-inset-top, 0px)));
+        padding-bottom: calc(3rem + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+      }
+      h1 { font-size: 1.6rem; line-height: 1.25; margin: 0.5rem 0; }
+      h2 { font-size: 1.15rem; margin: 2rem 0 0.25rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+      a { color: var(--link); }
+      .back { display: inline-block; padding: 0.6rem 0; font-weight: 700; }
+      .soft { color: var(--soft); font-size: 0.95rem; }
+      li { margin: 0.35rem 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="/">← Back to Hanasu</a>
+      <h1>Hanasu privacy policy</h1>
+      <p class="soft">Hanasu is a game for practising spoken Japanese: an Android app, and a website at hanasu.marcusball.nz. Last updated 27/12/2026.</p>
+
+      <h2>In short</h2>
+      <ul>
+        <li>No accounts, no ads, no purchases. We don't sell or share data about you.</li>
+        <li>Your progress, your name and your recordings are kept on your own device. Hanasu has no database of its users and never uploads them to us.</li>
+        <li>Some things can leave your device: speech checking, your phone's own backup, copies you share, and, on the website, the ordinary records of a web visit.</li>
+      </ul>
+
+      <h2>What is kept on your device</h2>
+      <ul>
+        <li><strong>Progress and settings:</strong> the scenes you've played, how well each phrase is going, the days you practised, how much you said and how long you took to start, and your choices in Settings.</li>
+        <li><strong>Your name,</strong> if you choose to type one in, so people in the scenes can say it.</li>
+        <li><strong>Voice diary:</strong> only if you turn it on, the recordings you choose to keep (at most two each of five phrases). Hanasu never uploads them. You can hear and delete them.</li>
+        <li><strong>The app's own files,</strong> such as the voices you hear.</li>
+      </ul>
+      <p>Uninstalling the app, or clearing the website's data in your browser, removes these from the device. A backup or a copy you made earlier is not removed by that.</p>
+
+      <h2>Speech checking</h2>
+      <p>When you tap the microphone, Hanasu asks your phone or browser to turn what you say into text. It uses the speech service built into your phone or browser, run by its maker (for example Google or Apple), and that service may send the audio over the internet to work it out. Their privacy policy covers what they do with it. Hanasu receives the text, uses it to check your answer, and does not save the audio or the text.</p>
+      <p>Speech checking is optional. In quiet mode you answer by typing or by tapping tiles, and the microphone is only used if you choose to record yourself.</p>
+      <p>Lines you hear are recordings that come with Hanasu. Where there is no recording (an unusual name, say), the line is read by your phone's or browser's own text-to-speech voice, which is also its maker's service.</p>
+
+      <h2>Android backup</h2>
+      <p>If your phone's backup or device-to-device transfer is on, Android may include Hanasu's progress, settings and name in it, under your own account with your phone's maker or Google. The voice diary is left out of both.</p>
+
+      <h2>Reminders</h2>
+      <p>The daily reminder is off unless you turn it on. It is scheduled on your phone itself; nothing is sent from a server. Android asks for your permission to show notifications.</p>
+
+      <h2>Saved copies you share</h2>
+      <p>On the Progress screen you can save a copy of your progress. It holds your progress, settings and name, and your voice diary recordings only if you tick that. It goes wherever you send it, through your phone's share sheet or as a download. In the Android app a temporary file stays in the app's cache until the next save or the next start.</p>
+
+      <h2>The website</h2>
+      <p>The website is served from our own server through <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>. To deliver and protect it, Cloudflare handles the usual details of each request, such as your IP address, browser and the file asked for. Cloudflare also provides visit statistics (Cloudflare Web Analytics, and reports of network errors): for example which pages were opened, how fast they loaded, the kind of browser and device, the country and the referring site.</p>
+      <p>If you gave a name, the website may fetch the recording for that name from our server, so the request shows which name was asked for.</p>
+      <p>Your progress and recordings stay in your browser and are not sent to the website. The Android app carries its files with it and does not load the website or its statistics.</p>
+
+      <h2>Permissions in the Android app</h2>
+      <ul>
+        <li><strong>Microphone:</strong> to check your speech and to record your voice diary. Only when you ask.</li>
+        <li><strong>Notifications:</strong> for the daily reminder, if you turn it on.</li>
+        <li><strong>Internet and background tasks:</strong> standard parts of how the app runs and keeps a reminder after a restart.</li>
+      </ul>
+
+      <h2>Children</h2>
+      <p>Hanasu is made for adults learning Japanese. It is not directed at children.</p>
+
+      <h2>Changes and contact</h2>
+      <p>If this policy changes, the new one is posted here with a new date. To ask a question or report a problem, open an issue at <a href="https://github.com/teihoata/hanasu/issues">github.com/teihoata/hanasu/issues</a>. Issues are public, so please leave out anything personal.</p>
+    </main>
+  </body>
+</html>

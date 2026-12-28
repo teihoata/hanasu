@@ -1,5 +1,15 @@
 apply plugin: 'com.android.application'
 
+// The Play upload key lives outside the repository (docs/play-store.md). Without it, debug builds work as
+// ever, and a release build comes out unsigned.
+def keyFile = { String variable, String name ->
+    file(System.getenv(variable) ?: "${System.getProperty('user.home')}/.config/hanasu/${name}")
+}
+def uploadKeystore = keyFile('HANASU_KEYSTORE', 'upload.keystore')
+def uploadPasswordFile = keyFile('HANASU_KEYSTORE_PASSWORD_FILE', 'upload.password')
+def uploadPassword = System.getenv('HANASU_KEYSTORE_PASSWORD') ?: (uploadPasswordFile.isFile() ? uploadPasswordFile.text.trim() : null)
+def canSign = uploadKeystore.isFile() && uploadPassword
+
 android {
     namespace = "nz.marcusball.hanasu"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,10 +26,31 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (canSign) {
+            release {
+                storeFile uploadKeystore
+                storePassword uploadPassword
+                keyAlias 'upload'
+                keyPassword uploadPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            debuggable false
+            if (canSign) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+// An unsigned bundle is no use to Play, so asking for one without the key says why.
+tasks.configureEach { task ->
+    if (task.name == 'bundleRelease') {
+        task.doFirst {
+            if (!canSign) throw new GradleException('No upload key: see docs/play-store.md')
         }
     }
 }
