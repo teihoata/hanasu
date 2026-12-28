@@ -1,16 +1,27 @@
 import { expect, test, type Page } from '@playwright/test';
 import { settled } from './player.js';
 
-/** Notes every line-length sound and everything given to the phone's own voice. */
+/**
+ * Notes every play of a line, as the seconds of sound in it, and everything given to the phone's own
+ * voice. A line can be several recordings, all started in one go, so those count as one play.
+ */
 const listenIn = (page: Page) =>
   page.addInitScript(() => {
-    const heard = { sounds: [] as number[], phone: [] as string[] };
+    const heard = { plays: [] as number[], phone: [] as string[] };
+    let starting = false;
     Object.assign(window, { heard });
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (this: AudioBufferSourceNode, ...when) {
       const data = this.buffer?.getChannelData(0) ?? new Float32Array();
       // The voices are made at 24 kHz; the taps and chimes at the phone's own rate.
-      if (this.buffer?.sampleRate === 24_000 && data.some((v) => Math.abs(v) > 0.1)) heard.sounds.push(this.buffer.duration);
+      if (this.buffer?.sampleRate === 24_000 && data.some((v) => Math.abs(v) > 0.1)) {
+        if (!starting) {
+          starting = true;
+          heard.plays.push(0);
+          queueMicrotask(() => (starting = false));
+        }
+        heard.plays.push((heard.plays.pop() ?? 0) + this.buffer.duration);
+      }
       start.apply(this, when);
     };
     class Line {
@@ -24,7 +35,7 @@ const listenIn = (page: Page) =>
     Object.assign(window, { SpeechSynthesisUtterance: Line });
     Object.defineProperty(window, 'speechSynthesis', { value: voice });
   });
-const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: { sounds: number[]; phone: string[] } }).heard);
+const heard = (page: Page) => page.evaluate(() => (window as unknown as { heard: { plays: number[]; phone: string[] } }).heard);
 
 test('catch the detail at the food stall: six rounds by ear, then the words', async ({ page }) => {
   test.slow();
@@ -43,16 +54,21 @@ test('catch the detail at the food stall: six rounds by ear, then the words', as
     await expect(page.getByRole('progressbar', { name: `Drill ${round} of 6` })).toBeVisible();
     const choices = page.locator('.choice');
     await expect(choices).toHaveCount(3);
-    await expect.poll(async () => (await heard(page)).sounds.length).toBeGreaterThan(0);
+    await expect.poll(async () => (await heard(page)).plays.length).toBeGreaterThan(0);
     // Nothing to read until she has answered.
     await expect(page.locator('.bubble [lang="ja"]')).toHaveCount(0);
     if (round === 1) {
-      const before = (await heard(page)).sounds.length;
-      await page.getByRole('button', { name: 'Play', exact: true }).click();
-      await expect.poll(async () => (await heard(page)).sounds.length).toBe(before + 1);
-      await page.getByRole('button', { name: 'Play slowly' }).click();
-      await expect.poll(async () => (await heard(page)).sounds.length).toBe(before + 2);
-      const [natural = 0, slow = 0] = (await heard(page)).sounds.slice(-2);
+      const before = (await heard(page)).plays.length;
+      /** Waits for the tap's play, then a moment more in case a second one follows. */
+      const playsOnce = async (name: string, count: number) => {
+        await page.getByRole('button', { name, exact: true }).click();
+        await expect.poll(async () => (await heard(page)).plays.length).toBeGreaterThanOrEqual(count);
+        await page.waitForTimeout(500);
+        expect((await heard(page)).plays).toHaveLength(count);
+      };
+      await playsOnce('Play', before + 1);
+      await playsOnce('Play slowly', before + 2);
+      const [natural = 0, slow = 0] = (await heard(page)).plays.slice(-2);
       expect(slow).toBeGreaterThan(natural * 1.3);
       await page.screenshot({ path: 'output/catch/asked.png' });
       // By keyboard.
