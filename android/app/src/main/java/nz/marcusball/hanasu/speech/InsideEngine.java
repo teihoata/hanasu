@@ -5,6 +5,7 @@ import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.os.Handler;
+import android.os.SystemClock;
 import java.util.Collections;
 import java.util.concurrent.ExecutorService;
 
@@ -49,6 +50,21 @@ final class InsideEngine implements Engine {
         control.cancelled = true;
     }
 
+    /** A microphone that has given nothing for this long has stopped working. */
+    private static final long STALLED_MS = 3000;
+
+    /** Waits for sound without blocking, so stop and cancel are always heard. */
+    private int read(AudioRecord microphone, float[] into) {
+        long began = SystemClock.elapsedRealtime();
+        while (!control.stop && !control.cancelled) {
+            int read = microphone.read(into, 0, into.length, AudioRecord.READ_NON_BLOCKING);
+            if (read > 0) return read;
+            if (read < 0 || SystemClock.elapsedRealtime() - began > STALLED_MS) return -1;
+            SystemClock.sleep(10);
+        }
+        return 0;
+    }
+
     // The plugin asks for the microphone before it gets this far.
     @SuppressLint("MissingPermission")
     private void hear(Events events) {
@@ -73,10 +89,7 @@ final class InsideEngine implements Engine {
             }
             main.post(events::ready);
             AudioRecord open = microphone;
-            float[] sound = recogniser.record((into) -> {
-                int read = open.read(into, 0, into.length, AudioRecord.READ_BLOCKING);
-                return read > 0 ? read : -1;
-            }, control);
+            float[] sound = recogniser.record((into) -> read(open, into), control);
             microphone.stop();
             if (control.cancelled) return;
             String text = recogniser.transcribe(sound);
