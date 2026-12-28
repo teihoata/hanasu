@@ -33,11 +33,16 @@ def fetchSpeechModel = tasks.register('fetchSpeechModel') {
             target.parentFile.mkdirs()
             def part = new File("${target}.part")
             logger.lifecycle("Fetching ${target.name}")
-            try {
-                new URL(url).withInputStream { from -> part.withOutputStream { to -> to << from } }
-            } catch (IOException e) {
-                part.delete()
-                throw new GradleException("The app needs its speech model, and ${target.name} couldn't be fetched from ${url}: ${e}")
+            // The hosts now and then answer with an error for a moment.
+            for (int attempt = 1; ; attempt++) {
+                try {
+                    new URL(url).withInputStream { from -> part.withOutputStream { to -> to << from } }
+                    break
+                } catch (IOException e) {
+                    part.delete()
+                    if (attempt == 4) throw new GradleException("The app needs its speech model, and ${target.name} couldn't be fetched from ${url}: ${e.class.simpleName}")
+                    sleep(attempt * 5000)
+                }
             }
             def got = sha256(part)
             if (got != sum) {
