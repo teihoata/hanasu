@@ -19,9 +19,10 @@ import { rubyToReading } from '../core/ruby.js';
 /** A line: Japanese with furigana, its romaji, and what an English speaker would say. */
 export const u = (jp: string, romaji: string, en: string): Utterance => ({ jp, romaji, en });
 
-export const chunk = (id: ChunkId, frame: string, meaning: string, usage: string, examples: Utterance[]): Chunk => ({
+export const chunk = (id: ChunkId, frame: string, romaji: string, meaning: string, usage: string, examples: Utterance[]): Chunk => ({
   id,
   frame,
+  romaji,
   meaning,
   usage,
   examples,

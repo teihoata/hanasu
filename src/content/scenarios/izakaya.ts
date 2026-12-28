@@ -28,9 +28,9 @@ const izakaya: Scenario = {
     slot('last', v('{九時半|くじはん}', 'kuji han', 'half past nine'), v('{十時|じゅうじ}', 'juuji', 'ten'), v('{十時半|じゅうじはん}', 'juuji han', 'half past ten'), v('{九時|くじ}', 'kuji', 'nine')),
   ],
   introduces: [
-    chunk('toriaezu', 'とりあえず〜', '〜 to start with', 'The classic first order while everyone still reads the menu.', [u('とりあえず{生|なま}ビールで。', 'toriaezu nama biiru de', 'Draught beer to start.')]),
-    chunk('mou-ippai', 'もう{一杯|いっぱい}', 'One more glass', 'For food it is もう一つ; for bottles もう一本.', [u('もう{一杯|いっぱい}ください。', 'mou ippai kudasai', 'Another glass, please.')]),
-    chunk('itadakimasu', 'いただきます', "I'll gratefully have this", 'Said before eating or drinking, and when accepting a pour.', [u('いただきます。', 'itadakimasu', "Thank you, I'll have it.")]),
+    chunk('toriaezu', 'とりあえず〜', 'toriaezu 〜', '〜 to start with', 'The classic first order while everyone still reads the menu.', [u('とりあえず{生|なま}ビールで。', 'toriaezu nama biiru de', 'Draught beer to start.')]),
+    chunk('mou-ippai', 'もう{一杯|いっぱい}', 'mou ippai', 'One more glass', 'For food it is もう一つ; for bottles もう一本.', [u('もう{一杯|いっぱい}ください。', 'mou ippai kudasai', 'Another glass, please.')]),
+    chunk('itadakimasu', 'いただきます', 'itadakimasu', "I'll gratefully have this", 'Said before eating or drinking, and when accepting a pour.', [u('いただきます。', 'itadakimasu', "Thank you, I'll have it.")]),
   ],
   reviews: ['wo-hitotsu-kudasai', 'daijoubu-desu', 'osusume-wa', 'okaikei', 'de-onegaishimasu'],
   drills: [

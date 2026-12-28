@@ -27,9 +27,9 @@ const lostProperty: Scenario = {
     way('afterContents', 'found', 'this-one'),
   ],
   introduces: [
-    chunk('wo-nakushita', '〜をなくしてしまったんですが', "I've lost 〜", 'てしまった says it’s a pity it happened. The trailing が asks for help.', [u('{財布|さいふ}をなくしてしまったんですが。', 'saifu wo nakushite shimatta ndesu ga', "I've lost my wallet.")]),
-    chunk('ni-wasuremashita', '〜に{忘|わす}れました', 'I left it 〜', 'に marks where it was left. For something that slipped your mind, use を: 名前を忘れました.', [u('{電車|でんしゃ}の{中|なか}に{忘|わす}れました。', 'densha no naka ni wasuremashita', 'I left it on the train.')]),
-    chunk('ga-haitte-imasu', '〜が{入|はい}っています', "There's 〜 in it", 'What’s inside takes が. It works for bags, food and envelopes.', [u('カメラが{入|はい}っています。', 'kamera ga haitte imasu', "There's a camera in it.")]),
+    chunk('wo-nakushita', '〜をなくしてしまったんですが', '〜 wo nakushite shimatta ndesu ga', "I've lost 〜", 'てしまった says it’s a pity it happened. The trailing が asks for help.', [u('{財布|さいふ}をなくしてしまったんですが。', 'saifu wo nakushite shimatta ndesu ga', "I've lost my wallet.")]),
+    chunk('ni-wasuremashita', '〜に{忘|わす}れました', '〜 ni wasuremashita', 'I left it 〜', 'に marks where it was left. For something that slipped your mind, use を: 名前を忘れました.', [u('{電車|でんしゃ}の{中|なか}に{忘|わす}れました。', 'densha no naka ni wasuremashita', 'I left it on the train.')]),
+    chunk('ga-haitte-imasu', '〜が{入|はい}っています', '〜 ga haitte imasu', "There's 〜 in it", 'What’s inside takes が. It works for bags, food and envelopes.', [u('カメラが{入|はい}っています。', 'kamera ga haitte imasu', "There's a camera in it.")]),
   ],
   reviews: ['desu-ne', 'onegaishimasu', 'wa-doko-desu-ka', 'to-moushimasu'],
   drills: [

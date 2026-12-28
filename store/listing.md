@@ -61,14 +61,12 @@ VOICEVOX:小夜/SAYO
 ## Release notes (500 at most)
 
 ```
-The first test release of Hanasu.
-
-• First steps: eight beginners' lessons before the first shop
-• Shows you what to say first, then steps back as phrases stick
-• Everyday scenes to talk your way through, with recorded voices
-• A daily session, an optional voice diary and an optional reminder
-
-Please tell us where it mishears you, or where a scene leaves you stuck.
+• Tap a word to see what it means
+• Phrases tab: every phrase you’ve met, with search
+• Catch the detail: a quick listening game
+• Listen and repeat: a place’s phrases, hands free
+• Tell Hanasu when a day felt too hard, and you get more help
+• Romaji with clearer spaces between words
 ```
 
 ## Other fields

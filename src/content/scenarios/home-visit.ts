@@ -21,10 +21,10 @@ const homeVisit: Scenario = {
     way('afterTaste', 'more', 'late'),
   ],
   introduces: [
-    chunk('ojama-shimasu', 'お{邪魔|じゃま}します', 'Thank you for having me', 'Said as you step in: “I’ll be in your way”. On the way out it becomes お邪魔しました.', [u('お{邪魔|じゃま}します。', 'ojama shimasu', 'Thank you for having me.')]),
-    chunk('yokattara-douzo', 'よかったら、どうぞ', "Please, if you'd like", 'Offers anything without pushing it: a gift, a seat, a sweet.', [u('これ、よかったら、どうぞ。', 'kore, yokattara, douzo', "This is for you, if you'd like it.")]),
-    chunk('gochisousama', 'ごちそうさまでした', 'Thank you for the meal', 'The other half of いただきます. Works in restaurants too, on your way out.', [u('ごちそうさまでした。', 'gochisousama deshita', 'Thank you for the meal.')]),
-    chunk('sorosoro', 'そろそろ〜', "It's about time to 〜", 'Softens leaving: そろそろ失礼します. Nobody has to look at the clock.', [u('そろそろ{失礼|しつれい}します。', 'sorosoro shitsurei shimasu', 'I should be going.')]),
+    chunk('ojama-shimasu', 'お{邪魔|じゃま}します', 'ojama shimasu', 'Thank you for having me', 'Said as you step in: “I’ll be in your way”. On the way out it becomes お邪魔しました.', [u('お{邪魔|じゃま}します。', 'ojama shimasu', 'Thank you for having me.')]),
+    chunk('yokattara-douzo', 'よかったら、どうぞ', 'yokattara, douzo', "Please, if you'd like", 'Offers anything without pushing it: a gift, a seat, a sweet.', [u('これ、よかったら、どうぞ。', 'kore, yokattara, douzo', "This is for you, if you'd like it.")]),
+    chunk('gochisousama', 'ごちそうさまでした', 'gochisousama deshita', 'Thank you for the meal', 'The other half of いただきます. Works in restaurants too, on your way out.', [u('ごちそうさまでした。', 'gochisousama deshita', 'Thank you for the meal.')]),
+    chunk('sorosoro', 'そろそろ〜', 'sorosoro 〜', "It's about time to 〜", 'Softens leaving: そろそろ失礼します. Nobody has to look at the clock.', [u('そろそろ{失礼|しつれい}します。', 'sorosoro shitsurei shimasu', 'I should be going.')]),
   ],
   reviews: ['itadakimasu', 'temo-ii-desu-ka', 'daijoubu-desu', 'onegaishimasu', 'de-onegaishimasu', 'desu-ne'],
   drills: [

@@ -160,7 +160,7 @@ export function SceneScreen({ scene: opened, title }: { scene: Scenario; title: 
             {chunks.map((chunk) => (
               <li key={chunk.id} className="slip p-4">
                 <Japanese text={chunk.frame} className="text-2xl leading-loose font-bold" />
-                <Romaji text={chunk.frame} />
+                <Romaji text={chunk.frame} romaji={chunk.romaji} />
                 <p className="font-bold text-ai-ink">{chunk.meaning}</p>
                 {chunk.usage && <p className="mt-1 text-sm text-ink-soft">{chunk.usage}</p>}
                 {chunk.examples[0] && (

@@ -22,9 +22,9 @@ const travel: Scenario = {
     way('afterBath', 'key', 'bath-floor'),
   ],
   introduces: [
-    chunk('yoyaku-shita', '{予約|よやく}した〜です', "I'm 〜, I have a booking", 'The past verb sits right before your name.', [u('{予約|よやく}した<me>です。', 'yoyaku shita <me> desu', "I'm <me>, I booked.")]),
-    chunk('wa-nanji-kara', '〜は{何時|なんじ}からですか', 'What time does 〜 start?', 'Pair it with 何時までですか for when it ends.', [u('{夕食|ゆうしょく}は{何時|なんじ}からですか？', 'yuushoku wa nanji kara desu ka', 'What time is dinner from?')]),
-    chunk('wo-azukatte', '〜を{預|あず}かってもらえますか', 'Could you look after 〜?', 'てもらえますか asks a favour politely.', [u('{荷物|にもつ}を{預|あず}かってもらえますか？', 'nimotsu wo azukatte moraemasu ka', 'Could you look after my bags?')]),
+    chunk('yoyaku-shita', '{予約|よやく}した〜です', 'yoyaku shita 〜 desu', "I'm 〜, I have a booking", 'The past verb sits right before your name.', [u('{予約|よやく}した<me>です。', 'yoyaku shita <me> desu', "I'm <me>, I booked.")]),
+    chunk('wa-nanji-kara', '〜は{何時|なんじ}からですか', '〜 wa nanji kara desu ka', 'What time does 〜 start?', 'Pair it with 何時までですか for when it ends.', [u('{夕食|ゆうしょく}は{何時|なんじ}からですか？', 'yuushoku wa nanji kara desu ka', 'What time is dinner from?')]),
+    chunk('wo-azukatte', '〜を{預|あず}かってもらえますか', '〜 wo azukatte moraemasu ka', 'Could you look after 〜?', 'てもらえますか asks a favour politely.', [u('{荷物|にもつ}を{預|あず}かってもらえますか？', 'nimotsu wo azukatte moraemasu ka', 'Could you look after my bags?')]),
   ],
   reviews: ['temo-ii-desu-ka', 'wa-doko-desu-ka', 'desu-ne'],
   drills: [

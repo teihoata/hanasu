@@ -35,9 +35,9 @@ const cafe: Scenario = {
     way('afterOrder', 'ask-here', 'ask-size'),
   ],
   introduces: [
-    chunk('wo-hitotsu-kudasai', '〜を{一|ひと}つください', 'One 〜, please', 'The number goes after を: コーヒーを一つ, not 一つのコーヒー.', [u('コーヒーを{一|ひと}つください。', 'koohii wo hitotsu kudasai', 'One coffee, please.')]),
-    chunk('tennai-de', '{店内|てんない}で', 'For here', 'Answers 店内でお召し上がりですか. To take away is 持ち帰りで.', [u('{店内|てんない}でお{願|ねが}いします。', 'tennai de onegaishimasu', 'For here, please.')]),
-    chunk('mo-onegaishimasu', '〜もお{願|ねが}いします', '〜 as well, please', 'も replaces を: you add to what you already asked for.', [u('クッキーもお{願|ねが}いします。', 'kukkii mo onegaishimasu', 'A cookie too, please.')]),
+    chunk('wo-hitotsu-kudasai', '〜を{一|ひと}つください', '〜 wo hitotsu kudasai', 'One 〜, please', 'The number goes after を: コーヒーを一つ, not 一つのコーヒー.', [u('コーヒーを{一|ひと}つください。', 'koohii wo hitotsu kudasai', 'One coffee, please.')]),
+    chunk('tennai-de', '{店内|てんない}で', 'tennai de', 'For here', 'Answers 店内でお召し上がりですか. To take away is 持ち帰りで.', [u('{店内|てんない}でお{願|ねが}いします。', 'tennai de onegaishimasu', 'For here, please.')]),
+    chunk('mo-onegaishimasu', '〜もお{願|ねが}いします', '〜 mo onegaishimasu', '〜 as well, please', 'も replaces を: you add to what you already asked for.', [u('クッキーもお{願|ねが}いします。', 'kukkii mo onegaishimasu', 'A cookie too, please.')]),
   ],
   reviews: ['onegaishimasu', 'de-onegaishimasu', 'daijoubu-desu', 'desu-ne'],
   drills: [

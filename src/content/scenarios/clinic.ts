@@ -35,9 +35,9 @@ const clinic: Scenario = {
     way('afterSince', 'fever', 'ask-other'),
   ],
   introduces: [
-    chunk('ga-itai-ndesu', '〜が{痛|いた}いんです', 'My 〜 hurts', 'が marks the part that hurts. んです explains why you are here.', [u('{喉|のど}が{痛|いた}いんです。', 'nodo ga itai ndesu', 'My throat hurts.')]),
-    chunk('kara-desu', '〜からです', 'Since 〜', 'After a time, から is “since”.', [u('{昨日|きのう}からです。', 'kinou kara desu', 'Since yesterday.')]),
-    chunk('wa-arimasu-ka', '〜はありますか', 'Do you have 〜?', 'The all-purpose shop question.', [u('{喉|のど}の{薬|くすり}はありますか？', 'nodo no kusuri wa arimasu ka', 'Do you have throat medicine?')]),
+    chunk('ga-itai-ndesu', '〜が{痛|いた}いんです', '〜 ga itai ndesu', 'My 〜 hurts', 'が marks the part that hurts. んです explains why you are here.', [u('{喉|のど}が{痛|いた}いんです。', 'nodo ga itai ndesu', 'My throat hurts.')]),
+    chunk('kara-desu', '〜からです', '〜 kara desu', 'Since 〜', 'After a time, から is “since”.', [u('{昨日|きのう}からです。', 'kinou kara desu', 'Since yesterday.')]),
+    chunk('wa-arimasu-ka', '〜はありますか', '〜 wa arimasu ka', 'Do you have 〜?', 'The all-purpose shop question.', [u('{喉|のど}の{薬|くすり}はありますか？', 'nodo no kusuri wa arimasu ka', 'Do you have throat medicine?')]),
   ],
   reviews: ['daijoubu-desu', 'kore-ni-shimasu', 'desu-ne'],
   drills: [

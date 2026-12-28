@@ -10,7 +10,7 @@ export interface Word {
   /** As the lines write it, readings and all. */
   jp: RubyText;
   meaning: string;
-  /** Only where it isn't said as it is spelled, like は as “wa”. */
+  /** Only where it isn't said as it is spelled, like は as “wa”, or is more than one word in romaji. */
   romaji?: string;
   /** What it means when one of these words comes next, by their plain text. */
   before?: Record<string, string>;

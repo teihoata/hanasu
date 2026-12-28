@@ -26,9 +26,9 @@ const postOffice: Scenario = {
     way('afterContents', 'which-mail', 'form'),
   ],
   introduces: [
-    chunk('wo-okuritai', '〜を{送|おく}りたいんですが', "I'd like to send 〜", 'What you send takes を, where it goes takes に. The trailing が hands over to them.', [u('{荷物|にもつ}を{送|おく}りたいんですが。', 'nimotsu wo okuritai ndesu ga', "I'd like to send a parcel.")]),
-    chunk('wa-ikura-desu-ka', '〜はいくらですか', 'How much is 〜?', 'On its own, いくらですか is enough when you both know what you mean.', [u('これはいくらですか？', 'kore wa ikura desu ka', 'How much is this?')]),
-    chunk('nannichi-kurai', '{何日|なんにち}くらいで〜', 'In about how many days…?', 'で after a length of time is “within”. くらい and ぐらい are the same word.', [u('{何日|なんにち}くらいで{着|つ}きますか？', 'nannichi kurai de tsukimasu ka', 'In about how many days will it arrive?')]),
+    chunk('wo-okuritai', '〜を{送|おく}りたいんですが', '〜 wo okuritai ndesu ga', "I'd like to send 〜", 'What you send takes を, where it goes takes に. The trailing が hands over to them.', [u('{荷物|にもつ}を{送|おく}りたいんですが。', 'nimotsu wo okuritai ndesu ga', "I'd like to send a parcel.")]),
+    chunk('wa-ikura-desu-ka', '〜はいくらですか', '〜 wa ikura desu ka', 'How much is 〜?', 'On its own, いくらですか is enough when you both know what you mean.', [u('これはいくらですか？', 'kore wa ikura desu ka', 'How much is this?')]),
+    chunk('nannichi-kurai', '{何日|なんにち}くらいで〜', 'nannichi kurai de 〜', 'In about how many days…?', 'で after a length of time is “within”. くらい and ぐらい are the same word.', [u('{何日|なんにち}くらいで{着|つ}きますか？', 'nannichi kurai de tsukimasu ka', 'In about how many days will it arrive?')]),
   ],
   reviews: ['de-onegaishimasu', 'onegaishimasu', 'demo-ii-desu-ka', 'daijoubu-desu', 'desu-ne'],
   drills: [

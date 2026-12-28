@@ -27,9 +27,9 @@ const phoneCall: Scenario = {
     slot('open', v('{木曜日|もくようび}', 'mokuyoubi', 'Thursday'), v('{日曜日|にちようび}', 'nichiyoubi', 'Sunday')),
   ],
   introduces: [
-    chunk('yoyaku-shitai', '{予約|よやく}したいんですが', "I'd like to book…", 'State your business first, then wait for the questions.', [u('{予約|よやく}したいんですが。', 'yoyaku shitai ndesu ga', "I'd like to make a booking.")]),
-    chunk('ji-ni', '〜{時|じ}に', 'At 〜 o’clock', 'Clock times take に. 今日 and 明日 do not.', [u('{七時|しちじ}にお{願|ねが}いします。', 'shichiji ni onegaishimasu', 'At seven, please.')]),
-    chunk('shitsurei-shimasu', '{失礼|しつれい}します', 'Goodbye (excuse me)', 'How a polite call ends.', [u('では、{失礼|しつれい}します。', 'dewa, shitsurei shimasu', 'Goodbye, then.')]),
+    chunk('yoyaku-shitai', '{予約|よやく}したいんですが', 'yoyaku shitai ndesu ga', "I'd like to book…", 'State your business first, then wait for the questions.', [u('{予約|よやく}したいんですが。', 'yoyaku shitai ndesu ga', "I'd like to make a booking.")]),
+    chunk('ji-ni', '〜{時|じ}に', '〜 ji ni', 'At 〜 o’clock', 'Clock times take に. 今日 and 明日 do not.', [u('{七時|しちじ}にお{願|ねが}いします。', 'shichiji ni onegaishimasu', 'At seven, please.')]),
+    chunk('shitsurei-shimasu', '{失礼|しつれい}します', 'shitsurei shimasu', 'Goodbye (excuse me)', 'How a polite call ends.', [u('では、{失礼|しつれい}します。', 'dewa, shitsurei shimasu', 'Goodbye, then.')]),
   ],
   reviews: ['nin-desu', 'onegaishimasu', 'de-onegaishimasu', 'desu-ne'],
   drills: [

@@ -22,9 +22,9 @@ const delivery: Scenario = {
     way('afterCount', 'where-put', 'heavy'),
   ],
   introduces: [
-    chunk('ima-ikimasu', '{今|いま}〜ます', "I'll 〜 right now", 'The plain ます form does for “I’ll”. 今行きます answers any door or call.', [u('はい、{今|いま}{行|い}きます。', 'hai, ima ikimasu', "Yes, I'm coming.")]),
-    chunk('demo-ii-desu-ka', '〜でもいいですか', 'Would 〜 do?', 'For offering something other than what they asked for.', [u('サインでもいいですか？', 'sain demo ii desu ka', 'Would a signature do?')]),
-    chunk('ni-oite-kudasai', '〜に{置|お}いてください', 'Put it 〜, please', 'に marks where it ends up. 置いておいてください adds “and leave it there”.', [u('ここに{置|お}いてください。', 'koko ni oite kudasai', 'Put it here, please.')]),
+    chunk('ima-ikimasu', '{今|いま}〜ます', 'ima 〜 masu', "I'll 〜 right now", 'The plain ます form does for “I’ll”. 今行きます answers any door or call.', [u('はい、{今|いま}{行|い}きます。', 'hai, ima ikimasu', "Yes, I'm coming.")]),
+    chunk('demo-ii-desu-ka', '〜でもいいですか', '〜 demo ii desu ka', 'Would 〜 do?', 'For offering something other than what they asked for.', [u('サインでもいいですか？', 'sain demo ii desu ka', 'Would a signature do?')]),
+    chunk('ni-oite-kudasai', '〜に{置|お}いてください', '〜 ni oite kudasai', 'Put it 〜, please', 'に marks where it ends up. 置いておいてください adds “and leave it there”.', [u('ここに{置|お}いてください。', 'koko ni oite kudasai', 'Put it here, please.')]),
   ],
   reviews: ['onegaishimasu', 'daijoubu-desu', 'de-onegaishimasu', 'desu-ne'],
   drills: [

@@ -27,8 +27,8 @@ const firstYes: Scenario = {
     slot('snack', v('お{菓子|かし}', 'okashi', 'sweets'), v('ケーキ', 'keeki', 'cake'), v('りんご', 'ringo', 'apple'), v('パン', 'pan', 'bread'), v('いちご', 'ichigo', 'strawberries')),
   ],
   introduces: [
-    chunk('onegaishimasu', 'お{願|ねが}いします', 'Yes please', 'Say はい, “yes”, then this. It is how you accept an offer; はい alone sounds unfinished.', [yes]),
-    chunk('daijoubu-desu', '〜は{大丈夫|だいじょうぶ}です', "I'm fine without 〜", '大丈夫 means “all right” and です makes it polite. It is the soft way to say no; name the thing first, with は, if you like.', [u('お{茶|ちゃ}は{大丈夫|だいじょうぶ}です。', 'ocha wa daijoubu desu', "I'm fine for tea, thank you.")]),
+    chunk('onegaishimasu', 'お{願|ねが}いします', 'onegaishimasu', 'Yes please', 'Say はい, “yes”, then this. It is how you accept an offer; はい alone sounds unfinished.', [yes]),
+    chunk('daijoubu-desu', '〜は{大丈夫|だいじょうぶ}です', '〜 wa daijoubu desu', "I'm fine without 〜", '大丈夫 means “all right” and です makes it polite. It is the soft way to say no; name the thing first, with は, if you like.', [u('お{茶|ちゃ}は{大丈夫|だいじょうぶ}です。', 'ocha wa daijoubu desu', "I'm fine for tea, thank you.")]),
   ],
   reviews: ['arigatou-gozaimasu'],
   drills: [

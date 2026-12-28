@@ -40,10 +40,10 @@ const firstAbout: Scenario = {
     ),
   ],
   introduces: [
-    chunk('desu-namae', '〜です', "I'm 〜", 'Your name and then です, which is like “am” or “is” said politely. No word for “I” is needed.', [me]),
-    chunk('kara-kimashita', '〜から{来|き}ました', "I'm from 〜", 'The place, then から, “from”, then 来ました, “came”. Literally “I came from 〜”.', [u('ニュージーランドから{来|き}ました。', 'nyuujiirando kara kimashita', "I'm from New Zealand.")]),
-    chunk('ga-suki-desu', '〜が{好|す}きです', 'I like 〜', 'The thing you like, then が to mark it, then 好き, “liked”, and です.', [u('コーヒーが{好|す}きです。', 'koohii ga suki desu', 'I like coffee.')]),
-    chunk('ga-ii-desu', '〜がいいです', "I'd like 〜", 'Choose between things: the one you want, then が, then いいです, “is good”.', [u('お{茶|ちゃ}がいいです。', 'ocha ga ii desu', "I'd like tea.")]),
+    chunk('desu-namae', '〜です', '〜 desu', "I'm 〜", 'Your name and then です, which is like “am” or “is” said politely. No word for “I” is needed.', [me]),
+    chunk('kara-kimashita', '〜から{来|き}ました', '〜 kara kimashita', "I'm from 〜", 'The place, then から, “from”, then 来ました, “came”. Literally “I came from 〜”.', [u('ニュージーランドから{来|き}ました。', 'nyuujiirando kara kimashita', "I'm from New Zealand.")]),
+    chunk('ga-suki-desu', '〜が{好|す}きです', '〜 ga suki desu', 'I like 〜', 'The thing you like, then が to mark it, then 好き, “liked”, and です.', [u('コーヒーが{好|す}きです。', 'koohii ga suki desu', 'I like coffee.')]),
+    chunk('ga-ii-desu', '〜がいいです', '〜 ga ii desu', "I'd like 〜", 'Choose between things: the one you want, then が, then いいです, “is good”.', [u('お{茶|ちゃ}がいいです。', 'ocha ga ii desu', "I'd like tea.")]),
   ],
   reviews: ['wo-kudasai', 'onegaishimasu'],
   drills: [

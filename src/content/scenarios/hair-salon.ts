@@ -22,9 +22,9 @@ const hairSalon: Scenario = {
     way('afterWater', 'finished', 'day-off', 'itchy'),
   ],
   introduces: [
-    chunk('ni-shitai-ndesu-ga', '〜にしたいんですが', "I'd like it 〜", 'にする is making it so: a style, a colour, a day. The trailing が asks what they think.', [u('{短|みじか}めにしたいんですが。', 'mijikame ni shitai ndesu ga', "I'd like it on the short side.")]),
-    chunk('kurai-kitte-kudasai', '〜くらい{切|き}ってください', 'Cut about 〜, please', 'Give a number. 少し can mean one centimetre to you and five to them.', [u('{三|さん}センチくらい{切|き}ってください。', 'san senchi kurai kitte kudasai', 'Cut about three centimetres, please.')]),
-    chunk('choudo-ii-desu', 'ちょうどいいです', "It's just right", 'For water, size, volume, length. It’s warmer than 大丈夫です.', [u('はい、ちょうどいいです。', 'hai, choudo ii desu', "Yes, it's just right.")]),
+    chunk('ni-shitai-ndesu-ga', '〜にしたいんですが', '〜 ni shitai ndesu ga', "I'd like it 〜", 'にする is making it so: a style, a colour, a day. The trailing が asks what they think.', [u('{短|みじか}めにしたいんですが。', 'mijikame ni shitai ndesu ga', "I'd like it on the short side.")]),
+    chunk('kurai-kitte-kudasai', '〜くらい{切|き}ってください', '〜 kurai kitte kudasai', 'Cut about 〜, please', 'Give a number. 少し can mean one centimetre to you and five to them.', [u('{三|さん}センチくらい{切|き}ってください。', 'san senchi kurai kitte kudasai', 'Cut about three centimetres, please.')]),
+    chunk('choudo-ii-desu', 'ちょうどいいです', 'choudo ii desu', "It's just right", 'For water, size, volume, length. It’s warmer than 大丈夫です.', [u('はい、ちょうどいいです。', 'hai, choudo ii desu', "Yes, it's just right.")]),
   ],
   reviews: ['mou-sukoshi', 'daijoubu-desu', 'onegaishimasu', 'de-onegaishimasu', 'desu-ne'],
   drills: [

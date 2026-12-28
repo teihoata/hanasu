@@ -28,8 +28,8 @@ const directions: Scenario = {
     way('afterYes', 'thank', 'ask-walk'),
   ],
   introduces: [
-    chunk('massugu-itte', 'まっすぐ{行|い}って', 'Go straight and…', 'て-form strings the steps together.', [u('まっすぐ{行|い}って、{右|みぎ}です。', 'massugu itte, migi desu', 'Go straight, then it is on the right.')]),
-    chunk('desu-ne', '〜ですね', '〜, right?', 'Repeating the key words back is how people check they heard.', [u('{二|ふた}つ{目|め}を{左|ひだり}ですね。', 'futatsume wo hidari desu ne', 'Left at the second one, right?')]),
+    chunk('massugu-itte', 'まっすぐ{行|い}って', 'massugu itte', 'Go straight and…', 'て-form strings the steps together.', [u('まっすぐ{行|い}って、{右|みぎ}です。', 'massugu itte, migi desu', 'Go straight, then it is on the right.')]),
+    chunk('desu-ne', '〜ですね', '〜 desu ne', '〜, right?', 'Repeating the key words back is how people check they heard.', [u('{二|ふた}つ{目|め}を{左|ひだり}ですね。', 'futatsume wo hidari desu ne', 'Left at the second one, right?')]),
   ],
   reviews: ['daijoubu-desu', 'wa-doko-desu-ka'],
   drills: [

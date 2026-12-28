@@ -27,7 +27,7 @@ const firstWhere: Scenario = {
     slot('way', v('あそこ', 'asoko', 'over there'), v('{右|みぎ}', 'migi', 'on the right'), v('{左|ひだり}', 'hidari', 'on the left'), v('ここ', 'koko', 'here'), v('そこ', 'soko', 'just there')),
   ],
   introduces: [
-    chunk('wa-doko-desu-ka', '〜はどこですか', 'Where is 〜?', 'Name the place, then は (said “wa”) to say what you are asking about, then どこ, “where”, and ですか for a polite question.', [u('トイレはどこですか？', 'toire wa doko desu ka', 'Where is the toilet?')]),
+    chunk('wa-doko-desu-ka', '〜はどこですか', '〜 wa doko desu ka', 'Where is 〜?', 'Name the place, then は (said “wa”) to say what you are asking about, then どこ, “where”, and ですか for a polite question.', [u('トイレはどこですか？', 'toire wa doko desu ka', 'Where is the toilet?')]),
   ],
   reviews: ['sumimasen', 'arigatou-gozaimasu', 'desu-ne'],
   drills: [

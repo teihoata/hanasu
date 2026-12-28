@@ -92,6 +92,8 @@ export interface Chunk {
   id: ChunkId;
   /** The frame, with 〜 where something slots in. */
   frame: RubyText;
+  /** The frame in romaji, spaced as the lines are. Kana alone can't say where the words break. */
+  romaji?: string;
   meaning: string;
   /** When to reach for it, and the trap a Duolingo learner falls into, if there is one. */
   usage?: string;

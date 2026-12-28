@@ -33,9 +33,9 @@ const dailyChat: Scenario = {
     way('afterHow', 'ask-back', 'ask-ate'),
   ],
   introduces: [
-    chunk('ni-ittekimashita', '〜に{行|い}ってきました', 'I went to 〜 (and came back)', 'Warmer than 行きました when telling someone about a trip.', [u('{京都|きょうと}に{行|い}ってきました。', 'kyouto ni itte kimashita', 'I went to Kyoto.')]),
-    chunk('wa-dou-deshita-ka', '〜はどうでしたか', 'How was 〜?', 'どうですか is about now; どうでしたか about the past.', [u('{週末|しゅうまつ}はどうでしたか？', 'shuumatsu wa dou deshita ka', 'How was your weekend?')]),
-    chunk('tsumori-desu', '〜つもりです', 'I plan to 〜', 'Dictionary form plus つもりです: your own firm plan. 〜と思っています is softer, and very common.', [u('{映画|えいが}を{見|み}るつもりです。', 'eiga wo miru tsumori desu', "I'm planning to see a film.")]),
+    chunk('ni-ittekimashita', '〜に{行|い}ってきました', '〜 ni itte kimashita', 'I went to 〜 (and came back)', 'Warmer than 行きました when telling someone about a trip.', [u('{京都|きょうと}に{行|い}ってきました。', 'kyouto ni itte kimashita', 'I went to Kyoto.')]),
+    chunk('wa-dou-deshita-ka', '〜はどうでしたか', '〜 wa dou deshita ka', 'How was 〜?', 'どうですか is about now; どうでしたか about the past.', [u('{週末|しゅうまつ}はどうでしたか？', 'shuumatsu wa dou deshita ka', 'How was your weekend?')]),
+    chunk('tsumori-desu', '〜つもりです', '〜 tsumori desu', 'I plan to 〜', 'Dictionary form plus つもりです: your own firm plan. 〜と思っています is softer, and very common.', [u('{映画|えいが}を{見|み}るつもりです。', 'eiga wo miru tsumori desu', "I'm planning to see a film.")]),
   ],
   reviews: ['desu-ne'],
   drills: [

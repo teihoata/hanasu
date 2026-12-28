@@ -36,9 +36,9 @@ const firstAgain: Scenario = {
     slot('call', v('あの', 'ano', 'um'), v('ちょっといいですか', 'chotto ii desu ka', 'have you got a moment?'), v('すみません', 'sumimasen', 'excuse me')),
   ],
   introduces: [
-    chunk('mou-ichido', 'もう{一度|いちど}お{願|ねが}いします', 'Once more, please', 'もう一度 is “one more time”, and お願いします is please.', [again]),
-    chunk('yukkuri', 'ゆっくりお{願|ねが}いします', 'Slowly, please', 'ゆっくり is “slowly”, and お願いします is please.', [slowly]),
-    chunk('wakarimasen', 'わかりません', "I don't understand", 'わかります is “I understand”; ません on the end turns it into “don’t”.', [u('わかりません。', 'wakarimasen', "I don't understand.")]),
+    chunk('mou-ichido', 'もう{一度|いちど}お{願|ねが}いします', 'mou ichido onegaishimasu', 'Once more, please', 'もう一度 is “one more time”, and お願いします is please.', [again]),
+    chunk('yukkuri', 'ゆっくりお{願|ねが}いします', 'yukkuri onegaishimasu', 'Slowly, please', 'ゆっくり is “slowly”, and お願いします is please.', [slowly]),
+    chunk('wakarimasen', 'わかりません', 'wakarimasen', "I don't understand", 'わかります is “I understand”; ません on the end turns it into “don’t”.', [u('わかりません。', 'wakarimasen', "I don't understand.")]),
   ],
   reviews: ['sumimasen', 'onegaishimasu', 'arigatou-gozaimasu'],
   drills: [

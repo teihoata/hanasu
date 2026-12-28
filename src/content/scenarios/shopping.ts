@@ -23,9 +23,9 @@ const shopping: Scenario = {
     way('afterPay', 'bye', 'ask-tag'),
   ],
   introduces: [
-    chunk('temo-ii-desu-ka', '〜てもいいですか', 'May I 〜?', 'て-form plus もいいですか asks permission for anything.', [u('{着|き}てみてもいいですか？', 'kite mite mo ii desu ka', 'May I try it on?')]),
-    chunk('mou-sukoshi', 'もう{少|すこ}し〜', 'A bit more 〜', 'Follow with 大きい, 安い, ゆっくり…', [u('もう{少|すこ}し{大|おお}きいのはありますか？', 'mou sukoshi ookii no wa arimasu ka', 'Do you have a slightly bigger one?')]),
-    chunk('kore-ni-shimasu', 'これにします', "I'll take this one", 'にする is how you announce a choice.', [u('これにします。', 'kore ni shimasu', "I'll take this.")]),
+    chunk('temo-ii-desu-ka', '〜てもいいですか', '〜 te mo ii desu ka', 'May I 〜?', 'て-form plus もいいですか asks permission for anything.', [u('{着|き}てみてもいいですか？', 'kite mite mo ii desu ka', 'May I try it on?')]),
+    chunk('mou-sukoshi', 'もう{少|すこ}し〜', 'mou sukoshi 〜', 'A bit more 〜', 'Follow with 大きい, 安い, ゆっくり…', [u('もう{少|すこ}し{大|おお}きいのはありますか？', 'mou sukoshi ookii no wa arimasu ka', 'Do you have a slightly bigger one?')]),
+    chunk('kore-ni-shimasu', 'これにします', 'kore ni shimasu', "I'll take this one", 'にする is how you announce a choice.', [u('これにします。', 'kore ni shimasu', "I'll take this.")]),
   ],
   reviews: ['de-onegaishimasu', 'daijoubu-desu', 'onegaishimasu', 'desu-ne'],
   drills: [
