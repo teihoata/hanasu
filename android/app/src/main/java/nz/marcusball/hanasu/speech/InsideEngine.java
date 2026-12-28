@@ -37,6 +37,7 @@ final class InsideEngine implements Engine {
 
     @Override
     public void start(Events events) {
+        android.util.Log.i("HanasuSpeech", "Using the app's own recogniser");
         worker.execute(() -> hear(events));
     }
 

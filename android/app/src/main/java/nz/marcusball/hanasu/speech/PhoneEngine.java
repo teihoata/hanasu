@@ -7,12 +7,14 @@ import android.os.Bundle;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.util.Log;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /** One speech service installed on the phone, asked for Japanese. Used on the main thread only. */
 final class PhoneEngine implements Engine {
+    private static final String TAG = "HanasuSpeech";
     private final Context context;
     /** Null for whichever the phone itself would pick. */
     private final ComponentName service;
@@ -35,6 +37,8 @@ final class PhoneEngine implements Engine {
 
     @Override
     public void start(Events events) {
+        // Only which service and what went wrong are logged, never what was said.
+        Log.i(TAG, "Asking " + id());
         try {
             recognizer = service == null ? SpeechRecognizer.createSpeechRecognizer(context) : SpeechRecognizer.createSpeechRecognizer(context, service);
             recognizer.setRecognitionListener(listener(events));
@@ -108,6 +112,7 @@ final class PhoneEngine implements Engine {
 
             @Override
             public void onError(int error) {
+                Log.i(TAG, id() + " answered with error " + error);
                 cancel();
                 if (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) events.nothing();
                 // A busy service may be fine the next time.
