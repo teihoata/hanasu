@@ -183,6 +183,15 @@ export function Settings() {
             Privacy policy
           </a>
         </section>
+        {Capacitor.getPlatform() === 'android' && (
+          <section className="slip p-4">
+            <h2 className="text-lg font-bold">Speech checking</h2>
+            <p className="mt-1 text-sm">Where the phone’s own can’t, Hanasu uses ReazonSpeech, run by sherpa-onnx on your phone.</p>
+            <a className="flex min-h-11 items-center font-bold text-ai-ink underline" href="/speech-licences.txt">
+              Licences
+            </a>
+          </section>
+        )}
         <section className="slip p-4">
           <h2 className="text-lg font-bold">Voices</h2>
           <p className="mt-1 text-sm">

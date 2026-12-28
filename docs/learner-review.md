@@ -197,7 +197,7 @@ answer only came after a miss.
 
 People already playing are asked once whether to switch, and keep everything either way.
 
-**Known limits.** Speech checking says which words it heard, so reading the answer well and knowing it
+**Known limits.** Speech checking says which words it heard (in the Android app it may be the recogniser that comes with it, which shows no words until she has finished), so reading the answer well and knowing it
 look the same: that is why help fades only over several goes, and why a shown answer never counts as
 said unaided. The gap is placed by rule (the frame's words, else the second half), not by hand. The
 English is meaning, not word for word, so at the meaning-only stage another correct sentence may be
@@ -295,6 +295,10 @@ Readings chosen where two are common: 七時 しちじ, 十分 じゅっぷん, 
 
 ## What only a real phone can show
 
+- Which speech service an Oppo, or any phone, really offers, and whether the change to the app's own
+  goes as it did with stand-ins and on an emulator.
+- How long the app's own recogniser takes to load and answer on a cheap phone, and how much battery and
+  memory it uses.
 - Whether the phone hears a learner's Japanese well enough, above all short answers such as ないです.
 - Whether time to speak is measured well. It relies on the phone saying when it first heard a voice;
   some browsers may say so late or not at all, and then nothing is counted.

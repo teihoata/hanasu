@@ -34,6 +34,17 @@ cp android/app/build/outputs/bundle/release/app-release.aab ~/.config/hanasu/Han
 "$JAVA_HOME/bin/jarsigner" -verify ~/.config/hanasu/Hanasu-<versionName>.aab   # "jar verified."
 ```
 
+## The speech model
+
+The app carries its own speech recogniser. `android/app/speech-model.gradle` fetches it on the first
+build (about 220 MB, from GitHub and Hugging Face, checked by SHA-256) and the build stops if it can't.
+It is not in git. Credits and licences: `src/web/public/speech-licences.txt`, linked from Settings in the
+Android app.
+
+A phone downloads about 197 MB (measured with `bundletool get-size total` on a debug bundle,
+28/12/2026). Google's [limit](https://support.google.com/googleplay/android-developer/answer/9859372) for
+the base module was 500 MB that day. Only ARM phones are built for.
+
 ## Version numbers
 
 `versionCode` in `android/app/build.gradle` **must rise for every upload**: Play refuses a number it
