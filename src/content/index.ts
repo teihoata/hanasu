@@ -2,6 +2,7 @@ import type { Chunk, ChunkId, Scenario, ScenarioId, Surprises } from '../core/ty
 import { kanaToRomaji } from '../core/romaji.js';
 import type { Play } from '../core/surprises.js';
 import { castScene } from '../core/voices.js';
+import { CATCH_FEWEST, catchable, catchRounds } from '../core/catch.js';
 import { type Picks, picksFor, vary, withPicks } from '../core/variation.js';
 
 const surprises = import.meta.glob<Surprises>('./surprises/*.ts', { eager: true, import: 'default' });
@@ -29,6 +30,15 @@ export function openScene(id: ScenarioId, play: number, name?: string): Play | u
   if (!template) return undefined;
   const picks = picksFor(template, play, named(name));
   return { template, picks, scene: withPicks(template, picks) };
+}
+
+/** Whether there is enough in this scene for “Catch the detail”. */
+export const hasCatch = (id: ScenarioId): boolean => templates.some((t) => t.id === id && catchable(t) >= CATCH_FEWEST);
+
+/** A new game of it: see core/catch.ts. */
+export function playCatch(id: ScenarioId) {
+  const template = templates.find((t) => t.id === id);
+  return template ? catchRounds(template) : [];
 }
 
 const named = (name?: string): Picks => (name ? { me: { jp: name, romaji: kanaToRomaji(name), en: name } } : {});
