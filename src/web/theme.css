@@ -585,7 +585,7 @@
     display: flex;
     justify-content: center;
     gap: 0.25rem;
-    padding: 0.35rem 1rem calc(0.35rem + var(--safe-bottom));
+    padding: 0.35rem 0.5rem calc(0.35rem + var(--safe-bottom));
     border-top: 1.5px solid var(--thread);
     background: var(--slip);
   }
@@ -595,11 +595,13 @@
     justify-items: center;
     gap: 0.1rem;
     max-width: 9rem;
+    min-width: 0;
     min-height: 3.25rem;
     padding-block: 0.35rem;
     border-radius: 1rem;
     color: var(--usuzumi);
-    font-size: 0.75rem;
+    /* Grows with larger text, until four of them would no longer fit across a narrow phone. */
+    font-size: min(0.75rem, 4.4vw);
     font-weight: 700;
   }
   .dock-nav a[aria-current='page'] {
